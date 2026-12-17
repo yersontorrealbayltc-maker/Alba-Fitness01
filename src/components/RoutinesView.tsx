@@ -5624,7 +5624,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
         <Suspense fallback={null}>
           <ExerciseGuideModal
             exercise={guideExercise}
-            initialVisualMode="3d"
+            initialVisualMode="svg"
             onClose={() => setGuideExercise(null)}
             onSaveToLibrary={onSaveLibraryItem}
           />

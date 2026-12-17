@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { ExerciseSchematicSvg } from './ExerciseSchematicSvg';
 import { ExerciseGuideModal } from '../ExerciseGuideModal';
 import type { ExerciseItem } from '../../types';
@@ -43,7 +43,7 @@ describe('ExerciseSchematicSvg y ExerciseGuideModal (Paso 5 y Paso 6)', () => {
     expect(screen.getByText(/Sin foto ni video real propio/i)).toBeTruthy();
   });
 
-  it('abre directamente en Animación 3D cuando recibe initialVisualMode="3d" y permite alternar a Anatomía 3D y Esquema 2D', () => {
+  it('renderiza únicamente una tarjeta de Esquema 2D sin pestañas ni rastros de 3D cuando no hay video', () => {
     const legPressItem: ExerciseItem = {
       id: 'ex-leg-press',
       name: 'Prensa de piernas 45°',
@@ -57,17 +57,12 @@ describe('ExerciseSchematicSvg y ExerciseGuideModal (Paso 5 y Paso 6)', () => {
 
     render(<ExerciseGuideModal exercise={legPressItem} initialVisualMode="3d" onClose={vi.fn()} />);
 
-    expect(screen.getByTestId('guide-visual-mode-switcher')).toBeTruthy();
-    expect(screen.getByTestId('guide-3d-stage')).toBeTruthy();
-    expect(screen.getByTestId('guide-mode-3d-btn').getAttribute('aria-pressed')).toBe('true');
-
-    fireEvent.click(screen.getByTestId('guide-mode-anatomy-btn'));
-    expect(screen.getByTestId('guide-mode-anatomy-btn').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByTestId('anatomy-3d-legend')).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId('guide-mode-2d-btn'));
+    expect(screen.queryByTestId('guide-visual-mode-switcher')).toBeNull();
+    expect(screen.queryByTestId('guide-mode-3d-btn')).toBeNull();
+    expect(screen.queryByTestId('guide-mode-anatomy-btn')).toBeNull();
     expect(screen.queryByTestId('guide-3d-stage')).toBeNull();
-    expect(screen.getByTestId('exercise-schematic-svg')).toBeTruthy();
+    expect(screen.queryByText(/Activar 3D igualmente/i)).toBeNull();
+    expect(screen.getAllByTestId('exercise-schematic-svg')).toHaveLength(1);
   });
 
   it('muestra alerta de nivel mínimo y supervisión recomendada en ejercicios de riesgo olímpicos o gimnásticos avanzados', () => {

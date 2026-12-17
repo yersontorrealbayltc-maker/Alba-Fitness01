@@ -692,22 +692,22 @@ export function evaluateExtendedDedicated3DPose(
       const deg = spec.equipment.benchAngleDeg ?? 45;
       const torsoPitch = isReclined ? -((90 - deg) * Math.PI) / 180 : 0.02;
       return {
-        rootY: isReclined ? -0.18 : 0,
+        rootY: isReclined ? -0.28 : 0,
         torsoPitch,
         leftShoulderX: isReclined ? 0.32 : -0.08, // Upper arms hang behind torso on incline bench
         rightShoulderX: isReclined ? 0.32 : -0.08,
-        leftShoulderZ: -0.14,
-        rightShoulderZ: 0.14,
+        leftShoulderZ: 0.12,
+        rightShoulderZ: -0.12,
         leftElbowX: lerp(-0.10, -2.22, p),
         rightElbowX: lerp(-0.10, -2.22, p),
         leftForearmY: forearmGrip || -1.35,
         rightForearmY: -(forearmGrip || -1.35),
-        leftHipX: isReclined ? 1.15 : -0.04,
-        rightHipX: isReclined ? 1.15 : -0.04,
+        leftHipX: isReclined ? -1.42 : -0.04,
+        rightHipX: isReclined ? -1.42 : -0.04,
         leftHipZ: 0.12,
         rightHipZ: -0.12,
-        leftKneeX: isReclined ? 1.42 : 0.08,
-        rightKneeX: isReclined ? 1.42 : 0.08,
+        leftKneeX: isReclined ? 1.45 : 0.08,
+        rightKneeX: isReclined ? 1.45 : 0.08,
       };
     }
 

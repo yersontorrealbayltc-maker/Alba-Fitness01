@@ -7,9 +7,11 @@ import {
   EXERCISE_3D_MODELS,
   extractNormalizedSubNode,
   normalizeGlbObjectToBounds,
+  placeOnFloor,
   resolveGlbApparatusForScene,
   resolveGlbImplementForType,
 } from './exercise3DAssets';
+import { EXERCISE_SCENE_MAP, EXERCISE_SCENES } from '../engine/exerciseScenes';
 import { MUSCLE_REGION_LABELS, type MuscleRegionId } from './routineBuilderUtils';
 import type { EquipmentImplementType, EquipmentSceneType } from './biomechanicalBrain';
 
@@ -68,7 +70,12 @@ describe('Exercise 3D GLB assets placement, catalog & spatial normalization', ()
       expect(spec).not.toBeNull();
       const nodes = readGlbNodeNames(spec!.url);
       if (spec!.nodeName) {
-        expect(nodes.has(spec!.nodeName)).toBe(true);
+        const matchesRawOrSanitized =
+          nodes.has(spec!.nodeName) ||
+          Array.from(nodes).some(
+            (raw) => THREE.PropertyBinding.sanitizeNodeName(raw) === spec!.nodeName
+          );
+        expect(matchesRawOrSanitized).toBe(true);
       }
       if (spec!.animatedSubNodes) {
         for (const sub of spec!.animatedSubNodes) {
@@ -168,6 +175,57 @@ describe('Exercise 3D GLB assets placement, catalog & spatial normalization', ()
         expect(y).toBeLessThan(1.62);
         expect(Math.abs(z)).toBeLessThanOrEqual(0.25);
       }
+    }
+  });
+
+  it('extrae SOLO una máquina aunque GLTFLoader sanitice espacios a guiones bajos y jamás vuelca el pack completo', () => {
+    const packRoot = new THREE.Group();
+    const bench = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial()
+    );
+    bench.name = 'Bench_press_0'; // Nombre sanitizado por Three.js GLTFLoader
+    const treadmill = new THREE.Mesh(
+      new THREE.BoxGeometry(2, 2, 2),
+      new THREE.MeshStandardMaterial()
+    );
+    treadmill.name = 'Treadmill_1';
+    packRoot.add(bench, treadmill);
+
+    // Buscar con el nombre original con espacio debe encontrar SOLO Bench_press_0
+    const single = extractNormalizedSubNode(packRoot, 'Bench press_0');
+    let meshCount = 0;
+    single.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) meshCount++;
+    });
+    expect(meshCount).toBe(1);
+    expect(single.name).toBe('Bench_press_0');
+
+    // Un nodo inexistente lanza error en vez de devolver todas las máquinas juntas
+    expect(() => extractNormalizedSubNode(packRoot, 'Maquina_Inexistente')).toThrow();
+  });
+
+  it('placeOnFloor apoya cualquier modelo flotante exactamente en y = 0 y EXERCISE_SCENES mapea una máquina por ejercicio', () => {
+    const floating = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1.2, 1),
+      new THREE.MeshStandardMaterial()
+    );
+    floating.position.set(0, 3.4, 0);
+    placeOnFloor(floating);
+    const box = new THREE.Box3().setFromObject(floating);
+    expect(box.min.y).toBeCloseTo(0, 4);
+
+    expect(EXERCISE_SCENE_MAP).toBe(EXERCISE_SCENES);
+    const validUrls = new Set(Object.values(EXERCISE_3D_MODELS).map((m) => m.url));
+    for (const entry of Object.values(EXERCISE_SCENES)) {
+      if (entry.machineUrl) {
+        expect(validUrls.has(entry.machineUrl)).toBe(true);
+      }
+      expect(entry.machineOffset).toHaveLength(3);
+      expect(entry.characterOffset).toHaveLength(3);
+      expect(entry.characterRotation).toHaveLength(3);
+      expect(entry.barAnchor).toHaveLength(3);
+      expect(entry.clipName).toBeTruthy();
     }
   });
 });

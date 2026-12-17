@@ -82,6 +82,10 @@ describe('albaCoachAnatomyAvatar — Coach 3D vestido, pintado y riggeado desde 
     expect(coach.boneCount).toBe(15);
     expect(coach.skinnedMesh.isSkinnedMesh).toBe(true);
     expect((coach.skinnedMesh.material as THREE.MeshStandardMaterial).vertexColors).toBe(true);
+    expect(coach.skinnedMesh.geometry.getIndex()).toBeTruthy();
+    expect(coach.skinnedMesh.geometry.getAttribute('position').count).toBe(
+      body.geometry.getAttribute('position').count
+    );
     expect(coach.skinnedMesh.geometry.getAttribute('color')).toBeTruthy();
     expect(coach.skinnedMesh.geometry.getAttribute('skinIndex')).toBeTruthy();
     expect(coach.skinnedMesh.geometry.getAttribute('skinWeight')).toBeTruthy();

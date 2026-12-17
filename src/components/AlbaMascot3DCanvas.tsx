@@ -27,9 +27,15 @@ import {
   loadAlbaAnatomyCoachAvatar,
   type AlbaAnatomyCoachAvatar,
 } from '../utils/albaCoachAnatomyAvatar';
+import { COACH_DEFAULT_MAX_FPS } from '../utils/coachAnimationEngine';
+import {
+  applyExerciseCharacterTransform,
+  resolveExerciseAnchorSpec,
+} from '../utils/exerciseAnchorSpecs';
 import type { MuscleRegionId } from '../utils/routineBuilderUtils';
 import type { AlbaMascotCapabilitiesReport } from './AlbaMascot3D';
 
+const MIN_FRAME_INTERVAL_MS = 1000 / COACH_DEFAULT_MAX_FPS;
 const _leftHandWorld = new THREE.Vector3();
 const _rightHandWorld = new THREE.Vector3();
 
@@ -185,6 +191,7 @@ export const AlbaMascot3DCanvas: React.FC<AlbaMascot3DCanvasProps> = ({
   const onCapabilitiesRef = useRef(onCapabilitiesDetected);
   const onWebGLFailedRef = useRef(onWebGLFailed);
   const reducedMotionRef = useRef<boolean>(false);
+  const forceRenderRef = useRef<boolean>(true);
 
   const [rigBackend, setRigBackend] = useState<AlbaRigBackend>('procedural-threejs');
 
@@ -201,18 +208,22 @@ export const AlbaMascot3DCanvas: React.FC<AlbaMascot3DCanvasProps> = ({
 
   useEffect(() => {
     poseRef.current = pose;
+    forceRenderRef.current = true;
   }, [pose]);
 
   useEffect(() => {
     phaseRef.current = phase;
+    forceRenderRef.current = true;
   }, [phase]);
 
   useEffect(() => {
     controlledProgressRef.current = controlledProgress01;
+    forceRenderRef.current = true;
   }, [controlledProgress01]);
 
   useEffect(() => {
     displayModeRef.current = displayMode;
+    forceRenderRef.current = true;
   }, [displayMode]);
 
   useEffect(() => {
@@ -222,12 +233,14 @@ export const AlbaMascot3DCanvas: React.FC<AlbaMascot3DCanvasProps> = ({
   useEffect(() => {
     primaryMusclesRef.current = primaryMuscles ?? [];
     secondaryMusclesRef.current = secondaryMuscles ?? [];
+    forceRenderRef.current = true;
   }, [primaryMuscles, secondaryMuscles]);
 
   useEffect(() => {
     exerciseSpecRef.current = exerciseSpec;
     cycleElapsedRef.current = 0;
     lastPhaseLabelRef.current = '';
+    forceRenderRef.current = true;
     if (glbRigRef.current && exerciseSpec) {
       glbRigRef.current.setClipByAliases(exerciseSpec.clipAliases, { loop: loopRef.current });
     } else if (glbRigRef.current) {
@@ -277,6 +290,7 @@ export const AlbaMascot3DCanvas: React.FC<AlbaMascot3DCanvasProps> = ({
       controlsRef.current.target.set(0, 0.96, 0);
       controlsRef.current.update();
     }
+    forceRenderRef.current = true;
   }, [cameraAngle, compact]);
 
   useEffect(() => {
@@ -334,6 +348,7 @@ export const AlbaMascot3DCanvas: React.FC<AlbaMascot3DCanvasProps> = ({
     let handleContextLost: ((event: Event) => void) | null = null;
     let handleContextRestored: (() => void) | null = null;
     let handleVisibilityChange: (() => void) | null = null;
+    let handleControlsChange: (() => void) | null = null;
 
     const cleanupResources = () => {
       disposed = true;
@@ -355,6 +370,9 @@ export const AlbaMascot3DCanvas: React.FC<AlbaMascot3DCanvasProps> = ({
         }
       }
       resizeObserver?.disconnect();
+      if (controls && handleControlsChange && typeof controls.removeEventListener === 'function') {
+        controls.removeEventListener('change', handleControlsChange);
+      }
       controls?.dispose();
       controlsRef.current = null;
       cameraRef.current = null;
@@ -475,6 +493,12 @@ export const AlbaMascot3DCanvas: React.FC<AlbaMascot3DCanvasProps> = ({
         controls.minPolarAngle = Math.PI * 0.2;
         controls.maxPolarAngle = Math.PI * 0.62;
         controls.update();
+        if (typeof controls.addEventListener === 'function') {
+          handleControlsChange = () => {
+            forceRenderRef.current = true;
+          };
+          controls.addEventListener('change', handleControlsChange);
+        }
         controlsRef.current = controls;
       }
 
@@ -1050,11 +1074,26 @@ export const AlbaMascot3DCanvas: React.FC<AlbaMascot3DCanvasProps> = ({
         }
       };
 
+      let lastRenderedAtMs = 0;
+
       const renderFrame = () => {
         if (disposed || contextLost || !isElementVisible || !isPageVisible) {
           activeLoopRunning = false;
           return;
         }
+
+        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (
+          !swRenderer &&
+          lastRenderedAtMs > 0 &&
+          !forceRenderRef.current &&
+          nowMs - lastRenderedAtMs < MIN_FRAME_INTERVAL_MS
+        ) {
+          scheduleNextFrame();
+          return;
+        }
+        forceRenderRef.current = false;
+        lastRenderedAtMs = nowMs;
 
         const dt = Math.min(clock.getDelta(), 0.05);
         const t = clock.elapsedTime;
@@ -1131,11 +1170,27 @@ export const AlbaMascot3DCanvas: React.FC<AlbaMascot3DCanvasProps> = ({
         if (glbRig) {
           let matchedClip = false;
           if (spec) {
-            matchedClip = glbRig.setClipByAliases(spec.clipAliases, { loop: loopRef.current });
+            const eqStateForAnchor = spec.evaluateEquipment
+              ? spec.evaluateEquipment(currentProgress01)
+              : null;
+            const anchorSpec = resolveExerciseAnchorSpec(
+              exerciseNameRef.current || spec.label,
+              eqStateForAnchor?.sceneType
+            );
+            const clipAliases = anchorSpec
+              ? [anchorSpec.animationClip, ...spec.clipAliases]
+              : spec.clipAliases;
+            matchedClip = glbRig.setClipByAliases(clipAliases, { loop: loopRef.current });
+            if (matchedClip && anchorSpec) {
+              applyExerciseCharacterTransform(glbRig.scene, anchorSpec);
+            } else {
+              applyExerciseCharacterTransform(glbRig.scene, null);
+            }
             if (!matchedClip) {
               glbRig.applyUnifiedJointPose(target);
             }
           } else {
+            applyExerciseCharacterTransform(glbRig.scene, null);
             glbRig.setMood(poseRef.current);
           }
           glbRig.applyFacialExpression(target.expression, talkPulse, blinkAmt);
@@ -1267,6 +1322,8 @@ export const AlbaMascot3DCanvas: React.FC<AlbaMascot3DCanvasProps> = ({
       const wakeLoopIfNeeded = () => {
         if (!disposed && !contextLost && isElementVisible && isPageVisible && !activeLoopRunning) {
           clock.getDelta();
+          lastRenderedAtMs = 0;
+          forceRenderRef.current = true;
           scheduleNextFrame();
         }
       };

@@ -254,11 +254,23 @@ export function resolveGlbApparatusForScene(
 
   switch (sceneType) {
     case 'flat_bench_0':
+      if (name.includes('remo') || name.includes('row')) {
+        return {
+          key: 'apparatus:row_bench_side',
+          modelId: 'gymEquipmentPack',
+          url: EXERCISE_3D_MODELS.gymEquipmentPack.url,
+          nodeName: 'Bench_press_0',
+          label: 'Banco de apoyo para remo 3D',
+          targetHeightMeters: 1.04,
+          rotationY: 0,
+          offset: [0.46, 0, 0.14],
+        };
+      }
       return {
         key: 'apparatus:flat_bench_0',
         modelId: 'gymEquipmentPack',
         url: EXERCISE_3D_MODELS.gymEquipmentPack.url,
-        nodeName: 'Bench press_0',
+        nodeName: 'Bench_press_0',
         label: 'Banco plano 3D',
         targetHeightMeters: 1.08,
         rotationY: 0,
@@ -271,7 +283,7 @@ export function resolveGlbApparatusForScene(
         key: `apparatus:${sceneType}`,
         modelId: 'gymEquipmentPack',
         url: EXERCISE_3D_MODELS.gymEquipmentPack.url,
-        nodeName: 'Bench press-up_2',
+        nodeName: 'Bench_press-up_2',
         label: 'Banco inclinado 3D',
         targetHeightMeters: 1.22,
         rotationY: 0,
@@ -283,7 +295,7 @@ export function resolveGlbApparatusForScene(
         key: 'apparatus:decline_bench_15',
         modelId: 'gymEquipmentPack',
         url: EXERCISE_3D_MODELS.gymEquipmentPack.url,
-        nodeName: 'Bench press-dn_5',
+        nodeName: 'Bench_press-dn_5',
         label: 'Banco declinado 3D',
         targetHeightMeters: 1.18,
         rotationY: 0,
@@ -295,7 +307,7 @@ export function resolveGlbApparatusForScene(
         key: 'apparatus:preacher_bench',
         modelId: 'gymEquipmentPack',
         url: EXERCISE_3D_MODELS.gymEquipmentPack.url,
-        nodeName: 'Arc Bench_8',
+        nodeName: 'Arc_Bench_8',
         label: 'Banco Scott / curvo 3D',
         targetHeightMeters: 0.94,
         rotationY: Math.PI / 2,
@@ -311,7 +323,7 @@ export function resolveGlbApparatusForScene(
         label: 'Prensa de piernas 45° 3D',
         targetHeightMeters: 1.48,
         rotationY: -Math.PI / 2,
-        offset: [0, 0, 0.14],
+        offset: [0, 0, 0.26],
         animatedSubNodes: ['Foot_Place', 'Bar_XL', 'Bars_Large', 'Bar_Medium', 'Bar_Small'],
         sledTravelVector: [0, 0.3, 0.3],
       };
@@ -400,7 +412,7 @@ export function resolveGlbApparatusForScene(
         key: 'apparatus:prone_arc_bench',
         modelId: 'gymEquipmentPack',
         url: EXERCISE_3D_MODELS.gymEquipmentPack.url,
-        nodeName: 'Arc Bench_8',
+        nodeName: 'Arc_Bench_8',
         label: 'Banco máquina prono 3D',
         targetHeightMeters: 0.92,
         rotationY: Math.PI / 2,
@@ -578,8 +590,30 @@ export function normalizeGlbObjectToBounds(
 }
 
 /**
+ * Apoya cualquier objeto o modelo GLB directamente sobre el piso (y = 0)
+ * corrigiendo orígenes elevados o desplazados propios del archivo 3D.
+ */
+export function placeOnFloor(object: THREE.Object3D): THREE.Box3 {
+  object.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(object);
+  if (!box.isEmpty()) {
+    object.position.y -= box.min.y;
+    object.updateMatrixWorld(true);
+  }
+  return box;
+}
+
+function normalizeNodeLookupKey(name: string): string {
+  return name.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/**
  * Extracts a single named sub-node from a loaded GLTF scene while baking its cumulative
  * world transform (so Sketchfab Z-up -> Y-up and 0.01 FBX parent scales are preserved).
+ *
+ * Resolves exact names, Three.js PropertyBinding-sanitized names (e.g. "Bench press_0" ->
+ * "Bench_press_0"), and alphanumeric fallback names. Never dumps the entire multi-machine
+ * pack when a specific `nodeName` is requested.
  */
 export function extractNormalizedSubNode(
   sceneRoot: THREE.Object3D,
@@ -589,9 +623,24 @@ export function extractNormalizedSubNode(
   if (!nodeName) {
     return sceneRoot.clone(true);
   }
-  const target = sceneRoot.getObjectByName(nodeName);
+
+  const sanitizedName = THREE.PropertyBinding.sanitizeNodeName(nodeName);
+  let target: THREE.Object3D | undefined =
+    sceneRoot.getObjectByName(nodeName) ?? sceneRoot.getObjectByName(sanitizedName);
+
   if (!target) {
-    return sceneRoot.clone(true);
+    const targetKey = normalizeNodeLookupKey(nodeName);
+    sceneRoot.traverse((child) => {
+      if (!target && child.name && normalizeNodeLookupKey(child.name) === targetKey) {
+        target = child;
+      }
+    });
+  }
+
+  if (!target) {
+    throw new Error(
+      `Sub-nodo 3D "${nodeName}" (sanitizado: "${sanitizedName}") no encontrado en el modelo GLB.`
+    );
   }
 
   const worldMat = target.matrixWorld.clone();

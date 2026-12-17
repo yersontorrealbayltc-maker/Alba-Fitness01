@@ -174,49 +174,23 @@ function evaluateDedicated3DPose(
   switch (a) {
     // ── HORIZONTAL PUSHES: FLAT 0° / INCLINE 30°–45° / DECLINE -15° ──
     case 'bench_press': {
-      // Supine flat at 0° (torso horizontal -1.55 rad, feet planted on floor, pressing straight up)
+      // Supine flat at 0° (pelvis flush on 0.45 m bench pad, feet planted on floor y ≈ 0)
       // At p=0: lockout straight up; at p=1: bar touches lower chest (elbows flared ~45°)
       return {
-        rootY: -0.04,
+        rootY: -0.32,
         torsoPitch: -1.55,
         headPitch: 0.12,
         leftShoulderX: lerp(-1.55, -0.45, p),
         rightShoulderX: lerp(-1.55, -0.45, p),
-        leftShoulderZ: lerp(-0.18, -0.82, p),
-        rightShoulderZ: lerp(0.18, 0.82, p),
+        leftShoulderZ: lerp(0.18, 0.56, p),
+        rightShoulderZ: lerp(-0.18, -0.56, p),
         leftElbowX: lerp(-0.08, -1.62, p),
         rightElbowX: lerp(-0.08, -1.62, p),
         leftForearmY: 1.2,
         rightForearmY: -1.2,
         shoulderProtract: lerp(-0.03, -0.05, p),
-        leftHipX: 1.48,
-        rightHipX: 1.48,
-        leftHipZ: 0.16,
-        rightHipZ: -0.16,
-        leftKneeX: 1.55,
-        rightKneeX: 1.55,
-      };
-    }
-
-    case 'bench_press_incline': {
-      // Reclined on exact bench angle (30°, 35°, 45°) -> torsoPitch = -(90 - deg) in radians
-      const angleDeg = spec.equipment.benchAngleDeg ?? 35;
-      const torsoPitch = -((90 - angleDeg) * Math.PI) / 180;
-      return {
-        rootY: -0.14,
-        torsoPitch,
-        headPitch: 0.18,
-        leftShoulderX: lerp(-1.85 - (angleDeg - 30) * 0.012, -0.68, p),
-        rightShoulderX: lerp(-1.85 - (angleDeg - 30) * 0.012, -0.68, p),
-        leftShoulderZ: lerp(-0.2, -0.82, p),
-        rightShoulderZ: lerp(0.2, 0.82, p),
-        leftElbowX: lerp(-0.08, -1.58, p),
-        rightElbowX: lerp(-0.08, -1.58, p),
-        leftForearmY: spec.equipment.implement === 'dumbbells' ? 0.65 : 1.2,
-        rightForearmY: spec.equipment.implement === 'dumbbells' ? -0.65 : -1.2,
-        shoulderProtract: -0.04,
-        leftHipX: 1.32 - (angleDeg - 30) * 0.008,
-        rightHipX: 1.32 - (angleDeg - 30) * 0.008,
+        leftHipX: -1.48,
+        rightHipX: -1.48,
         leftHipZ: 0.16,
         rightHipZ: -0.16,
         leftKneeX: 1.48,
@@ -224,27 +198,53 @@ function evaluateDedicated3DPose(
       };
     }
 
-    case 'bench_press_decline': {
-      // Head slightly lower than hips (-15° bench -> torsoPitch -1.80 rad)
+    case 'bench_press_incline': {
+      // Reclined on exact bench angle (30°, 35°, 45°) -> pelvis seated at 0.48 m, feet planted on floor
+      const angleDeg = spec.equipment.benchAngleDeg ?? 35;
+      const torsoPitch = -((90 - angleDeg) * Math.PI) / 180;
       return {
-        rootY: -0.02,
+        rootY: -0.29,
+        torsoPitch,
+        headPitch: 0.18,
+        leftShoulderX: lerp(-1.85 - (angleDeg - 30) * 0.012, -0.68, p),
+        rightShoulderX: lerp(-1.85 - (angleDeg - 30) * 0.012, -0.68, p),
+        leftShoulderZ: lerp(0.2, 0.58, p),
+        rightShoulderZ: lerp(-0.2, -0.58, p),
+        leftElbowX: lerp(-0.08, -1.58, p),
+        rightElbowX: lerp(-0.08, -1.58, p),
+        leftForearmY: spec.equipment.implement === 'dumbbells' ? 0.65 : 1.2,
+        rightForearmY: spec.equipment.implement === 'dumbbells' ? -0.65 : -1.2,
+        shoulderProtract: -0.04,
+        leftHipX: -(1.38 - (angleDeg - 30) * 0.008),
+        rightHipX: -(1.38 - (angleDeg - 30) * 0.008),
+        leftHipZ: 0.16,
+        rightHipZ: -0.16,
+        leftKneeX: 1.38,
+        rightKneeX: 1.38,
+      };
+    }
+
+    case 'bench_press_decline': {
+      // Head slightly lower than hips (-15° bench -> torsoPitch -1.80 rad, thighs hooked forward)
+      return {
+        rootY: -0.24,
         torsoPitch: -1.80,
         headPitch: 0.2,
         leftShoulderX: lerp(-1.30, -0.28, p),
         rightShoulderX: lerp(-1.30, -0.28, p),
-        leftShoulderZ: lerp(-0.2, -0.82, p),
-        rightShoulderZ: lerp(0.2, 0.82, p),
+        leftShoulderZ: lerp(0.2, 0.58, p),
+        rightShoulderZ: lerp(-0.2, -0.58, p),
         leftElbowX: lerp(-0.08, -1.58, p),
         rightElbowX: lerp(-0.08, -1.58, p),
         leftForearmY: 1.2,
         rightForearmY: -1.2,
         shoulderProtract: -0.04,
-        leftHipX: 1.35,
-        rightHipX: 1.35,
+        leftHipX: -1.35,
+        rightHipX: -1.35,
         leftHipZ: 0.12,
         rightHipZ: -0.12,
-        leftKneeX: 1.65,
-        rightKneeX: 1.65,
+        leftKneeX: 1.45,
+        rightKneeX: 1.45,
       };
     }
 
@@ -398,26 +398,26 @@ function evaluateDedicated3DPose(
     }
 
     case 'one_arm_db_row': {
-      // Hinged unilateral: left arm braced on bench, right arm rowing dumbbell to hip
+      // Standing beside bench in split stance: left arm braced on bench, right arm rowing dumbbell
       return {
         rootY: -0.06,
-        torsoPitch: 1.05,
+        torsoPitch: 0.92,
         torsoYaw: lerp(0.05, -0.14, p),
-        headPitch: -0.45,
-        leftShoulderX: -1.05, // support arm braced straight on bench
-        leftShoulderZ: -0.08,
+        headPitch: -0.38,
+        leftShoulderX: -0.98, // support arm braced straight on side bench
+        leftShoulderZ: 0.24,
         leftElbowX: -0.08,
-        rightShoulderX: lerp(-0.95, 0.52, p),
-        rightShoulderZ: lerp(0.1, 0.26, p),
+        rightShoulderX: lerp(-0.92, 0.48, p),
+        rightShoulderZ: lerp(-0.12, -0.24, p),
         rightElbowX: lerp(-0.08, -1.58, p),
         rightForearmY: 0,
         shoulderProtract: lerp(0.02, -0.04, p),
-        leftHipX: -1.05,
-        rightHipX: -0.78,
+        leftHipX: -0.42,
+        rightHipX: 0.28,
         leftHipZ: 0.12,
         rightHipZ: -0.12,
-        leftKneeX: 0.85,
-        rightKneeX: 0.22,
+        leftKneeX: 0.46,
+        rightKneeX: 0.24,
       };
     }
 
@@ -524,8 +524,8 @@ function evaluateDedicated3DPose(
         torsoPitch: lerp(-0.03, -0.10, p),
         leftShoulderX: isOneArm ? lerp(-0.35, -0.55, p) : lerp(-3.04, -0.82, p),
         rightShoulderX: lerp(-3.04, -0.82, p),
-        leftShoulderZ: isOneArm ? -0.35 : lerp(-0.32, -0.78, p),
-        rightShoulderZ: lerp(0.32, 0.78, p),
+        leftShoulderZ: isOneArm ? 0.35 : lerp(0.32, 0.72, p),
+        rightShoulderZ: lerp(-0.32, -0.72, p),
         leftElbowX: isOneArm ? -0.9 : lerp(-0.08, -2.02, p),
         rightElbowX: lerp(-0.08, -2.02, p),
         leftForearmY: fY,
@@ -542,25 +542,25 @@ function evaluateDedicated3DPose(
 
     // ── KNEE DOMINANT: LEG PRESS 45° / HACK SQUAT / PISTOL / FRONT / GOBLET / OVERHEAD / BULGARIAN ──
     case 'leg_press_45': {
-      // Reclined 45° back pad, pushing sled diagonally up at 45°
+      // Seated in 45° sled seat (pelvis y ≈ 0.48 m), pushing footplate diagonally up at 45°
       return {
-        rootY: -0.16,
+        rootY: -0.29,
         torsoPitch: -0.785, // -45° reclined backrest
         headPitch: 0.25,
         leftShoulderX: 0.15,
         rightShoulderX: 0.15,
-        leftShoulderZ: -0.22,
-        rightShoulderZ: 0.22,
+        leftShoulderZ: 0.18,
+        rightShoulderZ: -0.18,
         leftElbowX: -0.65,
         rightElbowX: -0.65,
-        leftHipX: lerp(-0.92, -2.08, p),
-        rightHipX: lerp(-0.92, -2.08, p),
-        leftHipZ: 0.16,
-        rightHipZ: -0.16,
-        leftKneeX: lerp(0.18, 1.98, p),
-        rightKneeX: lerp(0.18, 1.98, p),
-        leftAnkleX: lerp(-0.1, -0.35, p),
-        rightAnkleX: lerp(-0.1, -0.35, p),
+        leftHipX: lerp(-2.12, -2.52, p),
+        rightHipX: lerp(-2.12, -2.52, p),
+        leftHipZ: 0.14,
+        rightHipZ: -0.14,
+        leftKneeX: lerp(0.18, 1.56, p),
+        rightKneeX: lerp(0.18, 1.56, p),
+        leftAnkleX: lerp(-0.18, -0.38, p),
+        rightAnkleX: lerp(-0.18, -0.38, p),
       };
     }
 
@@ -651,8 +651,8 @@ function evaluateDedicated3DPose(
         torsoPitch: lerp(0.02, 0.22, p),
         leftShoulderX: -3.02,
         rightShoulderX: -3.02,
-        leftShoulderZ: -0.45,
-        rightShoulderZ: 0.45,
+        leftShoulderZ: 0.45,
+        rightShoulderZ: -0.45,
         leftElbowX: -0.06,
         rightElbowX: -0.06,
         leftHipX: lerp(-0.08, -1.56, p),
@@ -826,25 +826,25 @@ function evaluateDedicated3DPose(
 
     // ── ARM ISOLATION: FRENCH PRESS (SUPINE) / OVERHEAD TRICEPS / PREACHER CURL / HAMMER CURL ──
     case 'french_press': {
-      // Supine flat on 0° bench, upper arms vertical (-1.55), elbows flexing to forehead and extending
+      // Supine flat on 0° bench (pelvis y ≈ 0.45 m, feet planted on floor), elbows flexing to forehead
       return {
-        rootY: -0.04,
+        rootY: -0.32,
         torsoPitch: -1.55,
         headPitch: 0.1,
         leftShoulderX: -1.62,
         rightShoulderX: -1.62,
-        leftShoulderZ: -0.08,
-        rightShoulderZ: 0.08,
+        leftShoulderZ: 0.08,
+        rightShoulderZ: -0.08,
         leftElbowX: lerp(-0.08, -1.92, p),
         rightElbowX: lerp(-0.08, -1.92, p),
         leftForearmY: 0.9,
         rightForearmY: -0.9,
-        leftHipX: 1.48,
-        rightHipX: 1.48,
+        leftHipX: -1.48,
+        rightHipX: -1.48,
         leftHipZ: 0.14,
         rightHipZ: -0.14,
-        leftKneeX: 1.55,
-        rightKneeX: 1.55,
+        leftKneeX: 1.48,
+        rightKneeX: 1.48,
       };
     }
 

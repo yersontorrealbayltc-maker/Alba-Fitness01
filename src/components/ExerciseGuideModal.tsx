@@ -6,13 +6,8 @@ import {
   Bookmark,
   BookmarkCheck,
   CheckCircle2,
-  ClipboardCheck,
   GripHorizontal,
   Layers,
-  Pause,
-  Play,
-  Repeat,
-  RotateCcw,
   ShieldCheck,
   Video,
   Wind,
@@ -21,13 +16,6 @@ import {
 import { ExerciseItem } from '../types';
 import { getExerciseMovementGuide } from '../utils/exerciseGuides';
 import { parseEmbedVideoUrl } from '../utils/mediaUtils';
-import { resolveVerifiedExerciseAnimation } from '../utils/albaExerciseAnimations';
-import type { CameraAnglePreset } from '../utils/albaMascotPoses';
-import {
-  computeRoutineMuscleHighlights,
-  MUSCLE_REGION_LABELS,
-} from '../utils/routineBuilderUtils';
-import { AlbaMascot3D, type AlbaMascotCapabilitiesReport } from './AlbaMascot3D';
 import { ExerciseSchematicSvg } from './routines/ExerciseSchematicSvg';
 
 interface ExerciseGuideModalProps {
@@ -48,15 +36,6 @@ interface ExerciseGuideModalProps {
     pinned?: boolean;
   }) => Promise<unknown>;
 }
-
-const CAMERA_ANGLES: Array<{ id: CameraAnglePreset; label: string }> = [
-  { id: 'three_quarter', label: '3/4' },
-  { id: 'front', label: 'Frontal' },
-  { id: 'side', label: 'Lateral' },
-  { id: 'back', label: 'Posterior' },
-];
-
-const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25] as const;
 
 export const ExerciseGuideModal: React.FC<ExerciseGuideModalProps> = ({
   exercise,
@@ -80,73 +59,19 @@ export const ExerciseGuideModal: React.FC<ExerciseGuideModalProps> = ({
       ? guide.media.imageUrl.trim()
       : '';
 
-  const muscleHighlights = useMemo(
-    () => (exercise ? computeRoutineMuscleHighlights([exercise]) : { primary: [], secondary: [] }),
-    [exercise]
+  const [activeTab, setActiveTab] = useState<'esquema2d' | 'video'>(() =>
+    parsedVideo && initialVisualMode !== 'svg' ? 'video' : 'esquema2d'
   );
-
-  const demoResolution = useMemo(
-    () =>
-      exercise && guide
-        ? resolveVerifiedExerciseAnimation(exercise.name, guide.diagramType, {
-            exerciseId: guide.id ?? exercise.id,
-            patternName: guide.patternName,
-            equipmentLabel: guide.equipmentLabel,
-            setup: guide.setup,
-            gripPlacement: guide.gripPlacement,
-            phases: guide.phases,
-            steps: guide.steps,
-            technicalCues: guide.technicalCues,
-            breathing: guide.breathing,
-            muscleGroup: exercise.muscleGroup,
-          })
-        : null,
-    [exercise?.id, exercise?.name, exercise?.muscleGroup, guide]
-  );
-
-  const resolveDefaultVisualMode = (): 'video' | 'svg' | '3d' => {
-    if (parsedVideo) return 'video';
-    if (initialVisualMode === '3d' && demoResolution?.verified) return '3d';
-    return 'svg';
-  };
-
-  const [visualMode, setVisualMode] = useState<'video' | 'svg' | '3d'>(resolveDefaultVisualMode);
-  const [threeDViewMode, setThreeDViewMode] = useState<'exercise' | 'anatomy'>('exercise');
   const [savingToLibrary, setSavingToLibrary] = useState(false);
   const [savedToLibrary, setSavedToLibrary] = useState(false);
-  const [cameraAngle, setCameraAngle] = useState<CameraAnglePreset>(
-    demoResolution?.verified ? demoResolution.spec.defaultCameraAngle : 'three_quarter'
-  );
-  const [paused, setPaused] = useState(false);
-  const [loop, setLoop] = useState(true);
-  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
-  const [restartSignal, setRestartSignal] = useState(0);
   const [controlledPhaseProgress, setControlledPhaseProgress] = useState<number | null>(null);
-  const [phaseLabel, setPhaseLabel] = useState('');
-  const [rigReport, setRigReport] = useState<AlbaMascotCapabilitiesReport | null>(null);
 
   useEffect(() => {
-    setVisualMode(
-      parsedVideo
-        ? 'video'
-        : initialVisualMode === '3d' && demoResolution?.verified
-          ? '3d'
-          : 'svg'
-    );
-    setThreeDViewMode('exercise');
+    setActiveTab(parsedVideo && initialVisualMode !== 'svg' ? 'video' : 'esquema2d');
     setSavedToLibrary(false);
     setSavingToLibrary(false);
-    setPaused(false);
-    setLoop(true);
-    setPlaybackSpeed(1);
     setControlledPhaseProgress(null);
-    setPhaseLabel('');
-    if (demoResolution?.verified) {
-      setCameraAngle(demoResolution.spec.defaultCameraAngle);
-    } else {
-      setCameraAngle('three_quarter');
-    }
-  }, [exercise?.id, exercise?.name, Boolean(parsedVideo), demoResolution?.verified, initialVisualMode]);
+  }, [exercise?.id, exercise?.name, Boolean(parsedVideo), initialVisualMode]);
 
   useEffect(() => {
     if (!exercise) return;
@@ -233,84 +158,46 @@ export const ExerciseGuideModal: React.FC<ExerciseGuideModalProps> = ({
           </div>
         )}
 
-        {/* Visual Header: Prominent Top Mode Switcher + 3D Character / 3D Anatomy / 2D Schematic / Video */}
+        {/* Visual Header: Esquema 2D (única vista por defecto; selector solo si hay Video real) */}
         <div className="mt-5 space-y-3 text-zinc-800 dark:text-zinc-100">
-          {(parsedVideo || demoResolution?.verified) && (
+          {parsedVideo && (
             <div
               data-testid="guide-visual-mode-switcher"
               role="group"
               aria-label="Tipo de demostración visual"
               className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline)]"
             >
-              {demoResolution?.verified && (
-                <>
-                  <button
-                    type="button"
-                    data-testid="guide-mode-3d-btn"
-                    onClick={() => {
-                      setVisualMode('3d');
-                      setThreeDViewMode('exercise');
-                    }}
-                    aria-pressed={visualMode === '3d' && threeDViewMode === 'exercise'}
-                    className={`flex-1 min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                      visualMode === '3d' && threeDViewMode === 'exercise'
-                        ? 'bg-[#F04E23] text-white'
-                        : 'text-[var(--alba-ink-secondary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-                    }`}
-                  >
-                    Animación 3D
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="guide-mode-anatomy-btn"
-                    onClick={() => {
-                      setVisualMode('3d');
-                      setThreeDViewMode('anatomy');
-                    }}
-                    aria-pressed={visualMode === '3d' && threeDViewMode === 'anatomy'}
-                    className={`flex-1 min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                      visualMode === '3d' && threeDViewMode === 'anatomy'
-                        ? 'bg-[#F04E23] text-white'
-                        : 'text-[var(--alba-ink-secondary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-                    }`}
-                  >
-                    Anatomía 3D
-                  </button>
-                </>
-              )}
               <button
                 type="button"
                 data-testid="guide-mode-2d-btn"
-                onClick={() => setVisualMode('svg')}
-                aria-pressed={visualMode === 'svg'}
+                onClick={() => setActiveTab('esquema2d')}
+                aria-pressed={activeTab === 'esquema2d'}
                 className={`flex-1 min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                  visualMode === 'svg'
+                  activeTab === 'esquema2d'
                     ? 'bg-[#111315] dark:bg-white text-white dark:text-[#111315]'
                     : 'text-[var(--alba-ink-secondary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                 }`}
               >
                 Esquema 2D
               </button>
-              {parsedVideo && (
-                <button
-                  type="button"
-                  data-testid="guide-mode-video-btn"
-                  onClick={() => setVisualMode('video')}
-                  aria-pressed={visualMode === 'video'}
-                  className={`flex-1 min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1 transition-colors ${
-                    visualMode === 'video'
-                      ? 'bg-[#F04E23] text-white'
-                      : 'text-[var(--alba-ink-secondary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-                  }`}
-                >
-                  <Video className="w-3.5 h-3.5 shrink-0" />
-                  Video
-                </button>
-              )}
+              <button
+                type="button"
+                data-testid="guide-mode-video-btn"
+                onClick={() => setActiveTab('video')}
+                aria-pressed={activeTab === 'video'}
+                className={`flex-1 min-h-[44px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1 transition-colors ${
+                  activeTab === 'video'
+                    ? 'bg-[#F04E23] text-white'
+                    : 'text-[var(--alba-ink-secondary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                }`}
+              >
+                <Video className="w-3.5 h-3.5 shrink-0" />
+                Video
+              </button>
             </div>
           )}
 
-          {parsedVideo && visualMode === 'video' ? (
+          {parsedVideo && activeTab === 'video' ? (
             parsedVideo.kind === 'youtube' || parsedVideo.kind === 'vimeo' ? (
               <div className="w-full aspect-video rounded-2xl overflow-hidden bg-black border border-[var(--alba-hairline)]">
                 <iframe
@@ -331,225 +218,15 @@ export const ExerciseGuideModal: React.FC<ExerciseGuideModalProps> = ({
                 className="w-full h-52 sm:h-60 rounded-2xl bg-black object-contain border border-[var(--alba-hairline)]"
               />
             )
-          ) : safeImageUrl && visualMode === 'svg' ? (
+          ) : safeImageUrl ? (
             <div className="rounded-2xl overflow-hidden border border-[var(--alba-hairline)] bg-black">
               <img
-                  decoding="async"
-                  loading="lazy"
+                decoding="async"
+                loading="lazy"
                 src={safeImageUrl}
                 alt={`Demostración de ${exercise.name}`}
                 className="w-full max-h-64 object-contain"
               />
-            </div>
-          ) : visualMode === '3d' && demoResolution?.verified ? (
-            <div
-              data-testid="guide-3d-stage"
-              className="rounded-2xl bg-gradient-to-br from-[#171A21] to-[#0D1014] border border-[var(--alba-hairline)] p-3.5 sm:p-4 space-y-3 text-white"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#F04E23]">
-                    <ClipboardCheck className="w-3.5 h-3.5 shrink-0" />
-                    {threeDViewMode === 'anatomy'
-                      ? 'Anatomía 3D · Músculos implicados'
-                      : `Demostración 3D Alba Coach · ${demoResolution.spec.label}`}
-                  </p>
-                  <p className="text-xs text-zinc-400 font-mono-num mt-0.5">
-                    {threeDViewMode === 'anatomy'
-                      ? 'Modelo anatómico 3D interactivo (arrastra para rotar 360°)'
-                      : rigReport?.rigBackend === 'anatomy-coach-3d'
-                        ? 'Coach 3D anatómico Alba + maquinaria y pesas GLB'
-                        : rigReport?.rigBackend === 'glb-rigged'
-                          ? 'Modelo GLB riggeado + equipo 3D'
-                          : 'Rig biomecánico 3D + maquinaria y pesas GLB'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="relative h-64 sm:h-72 w-full rounded-xl overflow-hidden bg-[#0D1014] border border-white/[0.06]">
-                <AlbaMascot3D
-                  pose="idle"
-                  interactive
-                  cameraAngle={cameraAngle}
-                  exerciseSpec={demoResolution.spec}
-                  displayMode={threeDViewMode}
-                  exerciseName={exercise.name}
-                  primaryMuscles={muscleHighlights.primary}
-                  secondaryMuscles={muscleHighlights.secondary}
-                  paused={paused}
-                  loop={loop}
-                  playbackSpeed={playbackSpeed}
-                  restartSignal={restartSignal}
-                  controlledProgress01={controlledPhaseProgress}
-                  fallback2DNode={
-                    <ExerciseSchematicSvg
-                      compact
-                      pattern={guide.schematicPattern}
-                      visual2D={guide.visual2D}
-                      biomechanics={guide.biomechanics}
-                      brainSpec={guide.brainSpec}
-                      coherence={guide.coherence}
-                      exerciseName={exercise.name}
-                    />
-                  }
-                  onPhaseLabelChange={setPhaseLabel}
-                  onCapabilitiesDetected={setRigReport}
-                  className="w-full h-full"
-                  ariaLabel={
-                    threeDViewMode === 'anatomy'
-                      ? `Modelo anatómico 3D de ${exercise.name}`
-                      : `Demostración 3D de ${exercise.name}`
-                  }
-                />
-                {threeDViewMode === 'exercise' && phaseLabel && (
-                  <div className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-lg bg-black/85 px-2.5 py-1 text-xs font-semibold text-white border border-white/10">
-                    {phaseLabel}
-                  </div>
-                )}
-              </div>
-
-              {threeDViewMode === 'anatomy' ? (
-                <div
-                  data-testid="anatomy-3d-legend"
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 py-2 text-xs text-zinc-200"
-                >
-                  <span>
-                    <strong className="text-[#F04E23]">Principales:</strong>{' '}
-                    {muscleHighlights.primary.length > 0
-                      ? muscleHighlights.primary.map((m) => MUSCLE_REGION_LABELS[m]).join(' · ')
-                      : exercise.muscleGroup}
-                  </span>
-                  {muscleHighlights.secondary.length > 0 && (
-                    <span className="text-zinc-300">
-                      <strong className="text-amber-400">Secundarios:</strong>{' '}
-                      {muscleHighlights.secondary.map((m) => MUSCLE_REGION_LABELS[m]).join(' · ')}
-                    </span>
-                  )}
-                </div>
-              ) : (
-                /* Phase Selector synced identically with 2D Kinematic Core */
-                <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Fases del movimiento 3D">
-                  {guide.brainSpec.phases.map((ph) => {
-                    const active =
-                      controlledPhaseProgress !== null &&
-                      Math.abs(controlledPhaseProgress - ph.t) < 0.04;
-                    return (
-                      <button
-                        key={ph.id}
-                        type="button"
-                        onClick={() => {
-                          setPaused(true);
-                          setControlledPhaseProgress(ph.t);
-                        }}
-                        aria-pressed={active}
-                        className={`min-h-[44px] px-2 py-1 rounded-lg text-xs font-bold transition-colors truncate ${
-                          active
-                            ? 'bg-[#F04E23] text-white'
-                            : 'bg-white/[0.07] text-zinc-200 hover:bg-white/[0.14]'
-                        }`}
-                      >
-                        {ph.shortLabel}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Camera Angles & Playback Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Ángulo de cámara">
-                  {CAMERA_ANGLES.map((ang) => (
-                    <button
-                      key={ang.id}
-                      type="button"
-                      onClick={() => setCameraAngle(ang.id)}
-                      className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold transition-colors ${
-                        cameraAngle === ang.id
-                          ? 'bg-[#F04E23] text-white'
-                          : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.14]'
-                      }`}
-                    >
-                      {ang.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (controlledPhaseProgress !== null) {
-                        setControlledPhaseProgress(null);
-                        setPaused(false);
-                      } else {
-                        setPaused((p) => !p);
-                      }
-                    }}
-                    className="min-h-[44px] px-3 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] text-xs font-semibold inline-flex items-center gap-1"
-                  >
-                    {paused || controlledPhaseProgress !== null ? (
-                      <Play className="w-3.5 h-3.5" />
-                    ) : (
-                      <Pause className="w-3.5 h-3.5" />
-                    )}
-                    {paused || controlledPhaseProgress !== null ? 'Reproducir' : 'Pausa'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLoop((v) => !v);
-                    }}
-                    aria-pressed={loop}
-                    className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
-                      loop
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                        : 'bg-white/[0.08] text-zinc-300'
-                    }`}
-                  >
-                    <Repeat className="w-3.5 h-3.5" />
-                    {loop ? 'Bucle' : '1 ciclo'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setControlledPhaseProgress(null);
-                      setPaused(false);
-                      setRestartSignal((n) => n + 1);
-                    }}
-                    aria-label="Repetir demostración desde el inicio"
-                    className="min-h-[44px] px-3 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] text-xs font-semibold inline-flex items-center gap-1"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Repetir
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
-                <span>
-                  {guide.brainSpec.equipment.label}
-                  {guide.brainSpec.equipment.benchAngleDeg !== null
-                    ? ` · ${guide.brainSpec.equipment.benchAngleDeg}°`
-                    : ''}
-                </span>
-                <div className="flex items-center gap-1" role="group" aria-label="Velocidad de reproducción">
-                  <span>Velocidad:</span>
-                  {PLAYBACK_SPEEDS.map((spd) => (
-                    <button
-                      key={spd}
-                      type="button"
-                      onClick={() => setPlaybackSpeed(spd)}
-                      className={`min-h-[44px] min-w-[44px] px-2 rounded-md font-mono-num font-semibold ${
-                        playbackSpeed === spd
-                          ? 'bg-white text-[#111315]'
-                          : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.14]'
-                      }`}
-                    >
-                      {spd}×
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
           ) : (
             <ExerciseSchematicSvg
@@ -564,32 +241,21 @@ export const ExerciseGuideModal: React.FC<ExerciseGuideModalProps> = ({
             />
           )}
 
-          {/* Unified 2D/3D Biomechanical Engine Interpretation Strip */}
+          {/* Unified 2D Biomechanical Engine Interpretation Strip */}
           {guide.biomechanics.confidence >= 0.55 && (
             <div
               data-testid="biomechanical-engine-summary"
               className="rounded-xl border border-[var(--alba-hairline)] bg-[#F4F4F2]/75 dark:bg-[#0D1015]/85 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
             >
               <div className="min-w-0">
-                <span className="font-bold text-[#F04E23]">Motor Biomecánico 2D/3D</span>
+                <span className="font-bold text-[#F04E23]">Motor Biomecánico 2D</span>
                 <span className="text-zinc-500 dark:text-zinc-400"> · </span>
                 <span className="text-zinc-700 dark:text-zinc-200 font-medium">
                   {guide.biomechanics.biomechanicalDetailsSummary || guide.biomechanics.summaryLine}
                 </span>
               </div>
               <span className="text-emerald-700 dark:text-emerald-400 font-semibold shrink-0">
-                2D y 3D sincronizados con la técnica escrita
-              </span>
-            </div>
-          )}
-
-          {demoResolution && !demoResolution.verified && (
-            <div className="flex justify-end">
-              <span
-                data-testid="exercise-3d-pending-validation"
-                className="text-xs font-semibold text-zinc-500 dark:text-zinc-400"
-              >
-                Demo 3D: pendiente de validación técnica
+                Esquema 2D sincronizado con la técnica escrita
               </span>
             </div>
           )}

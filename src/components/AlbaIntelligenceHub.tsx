@@ -27,6 +27,8 @@ import {
   VolumeX,
   XCircle,
 } from 'lucide-react';
+import { FEATURES } from '../config/features';
+import { AiCoachAvatar3D, type AvatarState } from './AiCoachAvatar3D';
 import {
   buildAthleteContextPayload,
   requestHybridCoachChatStream,
@@ -937,22 +939,39 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
     e.currentTarget.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
 
+  const aiAvatarState: AvatarState =
+    loading || busyAction
+      ? 'thinking'
+      : streamingMessageId
+        ? 'talking'
+        : actionFeedback
+          ? 'celebrating'
+          : 'idle';
+
   return (
     <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-4 sm:p-6 space-y-5">
       {/* Unified Brain Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold text-[#F04E23] inline-flex items-center gap-1.5">
-            <Brain className="w-4 h-4" />
-            Alba Intelligence · Conocimiento Abierto y Ciencia del Deporte
-          </p>
-          <h2 className="font-display text-lg sm:text-2xl font-extrabold text-[var(--alba-ink)] tracking-tight">
-            Deporte, fisiología, salud, mitos, ciencia y planificación
-          </h2>
-          <p className="text-xs font-mono-num text-[var(--alba-ink-muted)]">
-            {logs.length} sesiones · {liftLogs.length} marcas · {nutritionLogs.length} comidas ·{' '}
-            {trainingPrograms.length} programas · {coachMemory ? 'Memoria activa' : 'Sin memoria'}
-          </p>
+        <div className="flex items-center gap-3.5 min-w-0">
+          {FEATURES.ENABLE_AI_3D_AVATAR && (
+            <AiCoachAvatar3D
+              state={aiAvatarState}
+              className="w-20 h-20 sm:w-24 sm:h-24 shrink-0"
+            />
+          )}
+          <div className="space-y-1 min-w-0">
+            <p className="text-xs font-semibold text-[#F04E23] inline-flex items-center gap-1.5">
+              <Brain className="w-4 h-4 shrink-0" />
+              Alba Intelligence · Conocimiento Abierto y Ciencia del Deporte
+            </p>
+            <h2 className="font-display text-lg sm:text-2xl font-extrabold text-[var(--alba-ink)] tracking-tight">
+              Deporte, fisiología, salud, mitos, ciencia y planificación
+            </h2>
+            <p className="text-xs font-mono-num text-[var(--alba-ink-muted)]">
+              {logs.length} sesiones · {liftLogs.length} marcas · {nutritionLogs.length} comidas ·{' '}
+              {trainingPrograms.length} programas · {coachMemory ? 'Memoria activa' : 'Sin memoria'}
+            </p>
+          </div>
         </div>
 
         {/* Unified Hub Tabs */}

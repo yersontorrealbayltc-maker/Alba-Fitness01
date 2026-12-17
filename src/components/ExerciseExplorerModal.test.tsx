@@ -250,7 +250,7 @@ describe('ExerciseExplorerModal — Rediseño móvil 100dvh y rendimiento', () =
     expect(screen.getByTestId('explorer-list-scroll')).toBeTruthy();
   });
 
-  it('al abrir un ejercicio verificado en la Biblioteca muestra el visor 3D por defecto con selector Animación 3D, Anatomía 3D y Esquema 2D', () => {
+  it('al abrir un ejercicio en la Biblioteca renderiza una sola tarjeta de Esquema 2D sin pestañas ni rastros de 3D', () => {
     render(<ExerciseExplorerModal onClose={vi.fn()} onSelectForGuide={vi.fn()} />);
 
     const firstCardButton = screen
@@ -258,18 +258,12 @@ describe('ExerciseExplorerModal — Rediseño móvil 100dvh y rendimiento', () =
       .querySelector('article button') as HTMLButtonElement;
     fireEvent.click(firstCardButton);
 
-    expect(screen.getByTestId('explorer-detail-visual-switcher')).toBeTruthy();
-    expect(screen.getByTestId('explorer-3d-stage')).toBeTruthy();
-    expect(screen.getByTestId('explorer-mode-3d-btn').getAttribute('aria-pressed')).toBe('true');
-
-    // Cambiar a Anatomía 3D mantiene el visor 3D y muestra la leyenda de músculos implicados
-    fireEvent.click(screen.getByTestId('explorer-mode-anatomy-btn'));
-    expect(screen.getByTestId('explorer-mode-anatomy-btn').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByTestId('explorer-anatomy-3d-legend')).toBeTruthy();
-
-    // Cambiar a Esquema 2D muestra el esquema biomecánico 2D
-    fireEvent.click(screen.getByTestId('explorer-mode-2d-btn'));
+    expect(screen.queryByTestId('explorer-detail-visual-switcher')).toBeNull();
+    expect(screen.queryByTestId('explorer-mode-3d-btn')).toBeNull();
+    expect(screen.queryByTestId('explorer-mode-anatomy-btn')).toBeNull();
     expect(screen.queryByTestId('explorer-3d-stage')).toBeNull();
-    expect(screen.getAllByTestId('exercise-schematic-svg').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('exercise-hero-visual')).toBeNull();
+    expect(screen.queryByText(/Activar 3D igualmente/i)).toBeNull();
+    expect(screen.getAllByTestId('exercise-schematic-svg')).toHaveLength(1);
   });
 });

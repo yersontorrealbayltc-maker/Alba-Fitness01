@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { UnifiedEquipmentState3D } from './kinematicCore';
 import {
+  applyEquipmentRules,
+  type EquipmentRuleType,
+} from '../engine/equipmentRules';
+import {
   loadNormalizedGlbApparatus,
   loadNormalizedGlbImplement,
   resolveGlbApparatusForScene,
@@ -122,12 +126,22 @@ export function createThreeEquipmentRig(options?: ThreeEquipmentRigOptions): Thr
           loaded.dispose();
           return;
         }
+        const glbUserType =
+          spec.key === 'implement:dumbbells'
+            ? 'dumbbell'
+            : spec.key === 'implement:barbell' || spec.key === 'implement:ez_bar'
+              ? 'barbell'
+              : undefined;
+        if (glbUserType) {
+          loaded.group.userData.type = glbUserType;
+        }
         loaded.group.visible = false;
         glbImplementRoot.add(loaded.group);
 
         let secondary: THREE.Group | undefined;
         if (spec.key === 'implement:dumbbells') {
           secondary = loaded.group.clone(true);
+          secondary.userData.type = 'dumbbell';
           secondary.visible = false;
           glbImplementRoot.add(secondary);
         }
@@ -346,6 +360,7 @@ export function createThreeEquipmentRig(options?: ThreeEquipmentRigOptions): Thr
 
   // ── 10. HAND IMPLEMENTS: BARBELL / DUMBBELLS / KETTLEBELL / LANDMINE ──
   const barbellGroup = new THREE.Group();
+  barbellGroup.userData.type = 'barbell';
   const barShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.56, 12), chromeMat);
   barShaft.rotation.z = Math.PI / 2;
   barbellGroup.add(barShaft);
@@ -367,6 +382,7 @@ export function createThreeEquipmentRig(options?: ThreeEquipmentRigOptions): Thr
 
   const makeDumbbell = () => {
     const g = new THREE.Group();
+    g.userData.type = 'dumbbell';
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.14, 10), chromeMat);
     handle.rotation.z = Math.PI / 2;
     const wGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.065, 6);
@@ -629,6 +645,19 @@ export function createThreeEquipmentRig(options?: ThreeEquipmentRigOptions): Thr
       default:
         break;
     }
+
+    // 3. Enforce strict barbell/dumbbell visibility rules on loaded apparatus sub-nodes
+    const ruleEquipmentType: EquipmentRuleType =
+      state.implement === 'dumbbells'
+        ? 'dumbbell'
+        : state.implement === 'barbell' ||
+            state.implement === 'ez_bar' ||
+            state.implement === 'hex_bar'
+          ? 'barbell'
+          : state.sceneType === 'floor_mat' || state.implement === 'none'
+            ? 'bodyweight'
+            : 'machine';
+    applyEquipmentRules(glbApparatusRoot, ruleEquipmentType);
   }
 
   function dispose(): void {

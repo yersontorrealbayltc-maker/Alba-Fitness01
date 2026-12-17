@@ -5,6 +5,7 @@ import {
   OPEN_HUMANOID_BONE_ALIASES,
   type OpenHumanoidBoneKey,
 } from './openSourceExerciseReferenceAdapter.js';
+import { optimizeAnimationClip } from './coachAnimationEngine.js';
 
 export type HumanoidBoneMap = Partial<Record<OpenHumanoidBoneKey, THREE.Object3D>>;
 
@@ -320,7 +321,7 @@ export async function loadAlbaRiggedGlbModel(
   model.position.z -= center.z;
   model.position.y -= box.min.y;
 
-  const clips = gltf.animations || [];
+  const clips = (gltf.animations || []).map((clip) => optimizeAnimationClip(clip));
   const humanoidBones = extractHumanoidBoneMap(model);
   const mixer = clips.length > 0 ? new THREE.AnimationMixer(model) : null;
   let activeAction: THREE.AnimationAction | null = null;

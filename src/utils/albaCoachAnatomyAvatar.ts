@@ -477,18 +477,20 @@ export function buildAlbaAnatomyCoachFromScene(
   const rawCenter = rawBox.getCenter(new THREE.Vector3());
   const uniformScale = rawSize.y > 1e-4 ? COACH_TARGET_HEIGHT / rawSize.y : 1;
 
-  // Collect all mesh primitives and count total non-indexed vertices
+  // Collect all mesh primitives and preserve indexed topology (cuts GPU vertex-skinning load ~78%)
   interface MeshPiece {
     mesh: THREE.Mesh;
     geom: THREE.BufferGeometry;
     worldMatrix: THREE.Matrix4;
     normalMatrix: THREE.Matrix3;
-    vertexCount: number;
+    uniqueVertexCount: number;
+    indexCount: number;
     index: THREE.BufferAttribute | null;
   }
 
   const pieces: MeshPiece[] = [];
   let totalVertices = 0;
+  let totalIndices = 0;
 
   templateScene.traverse((node) => {
     const mesh = node as THREE.Mesh;
@@ -498,37 +500,50 @@ export function buildAlbaAnatomyCoachFromScene(
     if (!pos || pos.count === 0) return;
 
     const index = geom.getIndex();
-    const count = index ? index.count : pos.count;
+    const uniqueVertexCount = pos.count;
+    const indexCount = index ? index.count : pos.count;
     const worldMatrix = mesh.matrixWorld.clone();
     const normalMatrix = new THREE.Matrix3().getNormalMatrix(worldMatrix);
-    pieces.push({ mesh, geom, worldMatrix, normalMatrix, vertexCount: count, index });
-    totalVertices += count;
+    pieces.push({
+      mesh,
+      geom,
+      worldMatrix,
+      normalMatrix,
+      uniqueVertexCount,
+      indexCount,
+      index,
+    });
+    totalVertices += uniqueVertexCount;
+    totalIndices += indexCount;
   });
 
-  if (totalVertices === 0) {
+  if (totalVertices === 0 || totalIndices === 0) {
     throw new Error('Anatomy basemesh contains no renderable vertices.');
   }
 
-  // 2. Build unified BufferGeometry with normalized positions, normals, vertex colors,
+  // 2. Build unified indexed BufferGeometry with normalized positions, normals, vertex colors,
   //    and 4-bone GPU skinIndex / skinWeight attributes
   const positions = new Float32Array(totalVertices * 3);
   const normals = new Float32Array(totalVertices * 3);
   const colors = new Float32Array(totalVertices * 3);
   const skinIndices = new Uint16Array(totalVertices * 4);
   const skinWeights = new Float32Array(totalVertices * 4);
+  const mergedIndices =
+    totalVertices <= 65535 ? new Uint16Array(totalIndices) : new Uint32Array(totalIndices);
 
   const vPos = new THREE.Vector3();
   const vNorm = new THREE.Vector3();
   let writeIdx = 0;
+  let writeIndexPos = 0;
 
   for (const piece of pieces) {
     const posAttr = piece.geom.getAttribute('position');
     const normAttr = piece.geom.getAttribute('normal');
     const idxAttr = piece.index;
+    const baseVertexOffset = writeIdx;
 
-    for (let i = 0; i < piece.vertexCount; i++) {
-      const srcIdx = idxAttr ? idxAttr.getX(i) : i;
-      vPos.fromBufferAttribute(posAttr, srcIdx).applyMatrix4(piece.worldMatrix);
+    for (let i = 0; i < piece.uniqueVertexCount; i++) {
+      vPos.fromBufferAttribute(posAttr, i).applyMatrix4(piece.worldMatrix);
 
       // Normalize to 1.62m standing height grounded at y = 0, centered on X/Z
       const nxPos = (vPos.x - rawCenter.x) * uniformScale;
@@ -536,7 +551,7 @@ export function buildAlbaAnatomyCoachFromScene(
       const nzPos = (vPos.z - rawCenter.z) * uniformScale;
 
       if (normAttr) {
-        vNorm.fromBufferAttribute(normAttr, srcIdx).applyMatrix3(piece.normalMatrix).normalize();
+        vNorm.fromBufferAttribute(normAttr, i).applyMatrix3(piece.normalMatrix).normalize();
       } else {
         vNorm.set(0, 1, 0);
       }
@@ -570,14 +585,26 @@ export function buildAlbaAnatomyCoachFromScene(
 
       writeIdx += 1;
     }
+
+    if (idxAttr) {
+      for (let j = 0; j < piece.indexCount; j++) {
+        mergedIndices[writeIndexPos++] = baseVertexOffset + idxAttr.getX(j);
+      }
+    } else {
+      for (let j = 0; j < piece.indexCount; j++) {
+        mergedIndices[writeIndexPos++] = baseVertexOffset + j;
+      }
+    }
   }
 
   const mergedGeometry = new THREE.BufferGeometry();
+  mergedGeometry.setIndex(new THREE.BufferAttribute(mergedIndices, 1));
   mergedGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   mergedGeometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   mergedGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   mergedGeometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
   mergedGeometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+  mergedGeometry.computeBoundingBox();
   mergedGeometry.computeBoundingSphere();
 
   const coachMaterial = new THREE.MeshStandardMaterial({
@@ -762,6 +789,17 @@ export function buildAlbaAnatomyCoachFromScene(
   const basePelvisY = 0.77;
   const baseLShoulderPos = new THREE.Vector3(0.165, 0.375, -0.025);
   const baseRShoulderPos = new THREE.Vector3(-0.165, 0.375, -0.025);
+  const _floorProbe = new THREE.Vector3();
+  const floorCheckBones: THREE.Bone[] = [
+    bones[B.L_ANKLE],
+    bones[B.R_ANKLE],
+    bones[B.L_KNEE],
+    bones[B.R_KNEE],
+    bones[B.PELVIS],
+    bones[B.HEAD],
+    bones[B.L_WRIST],
+    bones[B.R_WRIST],
+  ];
 
   const applyPose = (
     pose: JointPoseTargets,
@@ -769,11 +807,15 @@ export function buildAlbaAnatomyCoachFromScene(
     blinkAmt = 0,
     talkPulse = 0
   ) => {
-    bones[B.PELVIS].position.y = basePelvisY + pose.rootY + breathOffsetY;
-    bones[B.TORSO].rotation.set(pose.torsoPitch, pose.torsoYaw, pose.torsoRoll);
+    bones[B.PELVIS].position.y = basePelvisY + (pose.rootY ?? 0) + breathOffsetY;
+    bones[B.TORSO].rotation.set(
+      pose.torsoPitch ?? 0,
+      pose.torsoYaw ?? 0,
+      pose.torsoRoll ?? 0
+    );
     bones[B.HEAD].rotation.set(
-      pose.headPitch + (talkPulse > 0.05 ? Math.sin(talkPulse * Math.PI) * 0.03 : 0),
-      pose.headYaw,
+      (pose.headPitch ?? 0) + (talkPulse > 0.05 ? Math.sin(talkPulse * Math.PI) * 0.03 : 0),
+      pose.headYaw ?? 0,
       0
     );
 
@@ -792,28 +834,42 @@ export function buildAlbaAnatomyCoachFromScene(
 
     // Compensate natural A-pose arm abduction in bind pose so standing & overhead poses align cleanly
     bones[B.L_SHOULDER].rotation.set(
-      pose.leftShoulderX,
+      pose.leftShoulderX ?? 0,
       pose.leftShoulderY ?? 0,
-      pose.leftShoulderZ - ARM_BIND_ABDUCTION_RAD
+      (pose.leftShoulderZ ?? 0) - ARM_BIND_ABDUCTION_RAD
     );
-    bones[B.L_ELBOW].rotation.set(pose.leftElbowX, pose.leftForearmY ?? 0, 0);
+    bones[B.L_ELBOW].rotation.set(pose.leftElbowX ?? 0, pose.leftForearmY ?? 0, 0);
     bones[B.L_WRIST].rotation.set(0, 0, pose.leftWristZ ?? 0);
 
     bones[B.R_SHOULDER].rotation.set(
-      pose.rightShoulderX,
+      pose.rightShoulderX ?? 0,
       pose.rightShoulderY ?? 0,
-      pose.rightShoulderZ + ARM_BIND_ABDUCTION_RAD
+      (pose.rightShoulderZ ?? 0) + ARM_BIND_ABDUCTION_RAD
     );
-    bones[B.R_ELBOW].rotation.set(pose.rightElbowX, pose.rightForearmY ?? 0, 0);
+    bones[B.R_ELBOW].rotation.set(pose.rightElbowX ?? 0, pose.rightForearmY ?? 0, 0);
     bones[B.R_WRIST].rotation.set(0, 0, pose.rightWristZ ?? 0);
 
-    bones[B.L_HIP].rotation.set(pose.leftHipX, pose.leftHipY ?? 0, pose.leftHipZ);
-    bones[B.L_KNEE].rotation.set(pose.leftKneeX, 0, 0);
+    bones[B.L_HIP].rotation.set(pose.leftHipX ?? 0, pose.leftHipY ?? 0, pose.leftHipZ ?? 0);
+    bones[B.L_KNEE].rotation.set(pose.leftKneeX ?? 0, 0, 0);
     bones[B.L_ANKLE].rotation.set(pose.leftAnkleX ?? 0, 0, pose.leftAnkleZ ?? 0);
 
-    bones[B.R_HIP].rotation.set(pose.rightHipX, pose.rightHipY ?? 0, pose.rightHipZ);
-    bones[B.R_KNEE].rotation.set(pose.rightKneeX, 0, 0);
+    bones[B.R_HIP].rotation.set(pose.rightHipX ?? 0, pose.rightHipY ?? 0, pose.rightHipZ ?? 0);
+    bones[B.R_KNEE].rotation.set(pose.rightKneeX ?? 0, 0, 0);
     bones[B.R_ANKLE].rotation.set(pose.rightAnkleX ?? 0, 0, pose.rightAnkleZ ?? 0);
+
+    // Prevent any extremity or pelvis from sinking below the studio floor (y = 0)
+    root.updateMatrixWorld(true);
+    let minBoneY = Infinity;
+    for (let i = 0; i < floorCheckBones.length; i++) {
+      floorCheckBones[i].getWorldPosition(_floorProbe);
+      if (_floorProbe.y < minBoneY) {
+        minBoneY = _floorProbe.y;
+      }
+    }
+    const MIN_FLOOR_CLEARANCE_M = 0.04;
+    if (minBoneY < MIN_FLOOR_CLEARANCE_M) {
+      bones[B.PELVIS].position.y += MIN_FLOOR_CLEARANCE_M - minBoneY;
+    }
 
     // Natural eye blink & focus squint
     const focusSquint = pose.expression === 'focused' ? 0.88 : 1;

@@ -18,6 +18,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { FEATURES } from '../config/features';
 import { AlbaMascot3D } from './AlbaMascot3D';
 import {
   buildAthleteContextPayload,
@@ -653,15 +654,17 @@ export const MiniAlbaCoach3D: React.FC<MiniAlbaCoach3DProps> = ({
           {/* Unified Alba Intelligence / Mini Coach 3D Header */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div className="flex items-start gap-4 min-w-0">
-              <div className="rounded-2xl ring-1 ring-white/[0.12] bg-white/[0.04] p-0.5 shrink-0">
-                <AlbaMascot3D
-                  pose={coachMood}
-                  phase={phaseTick}
-                  compact
-                  ariaLabel="Alba Intelligence Coach 3D"
-                  className="w-16 h-16 sm:w-[74px] sm:h-[74px] shrink-0 rounded-[14px]"
-                />
-              </div>
+              {FEATURES.ENABLE_AI_3D_AVATAR && (
+                <div className="rounded-2xl ring-1 ring-white/[0.12] bg-white/[0.04] p-0.5 shrink-0">
+                  <AlbaMascot3D
+                    pose={coachMood}
+                    phase={phaseTick}
+                    compact
+                    ariaLabel="Alba Intelligence Coach 3D"
+                    className="w-16 h-16 sm:w-[74px] sm:h-[74px] shrink-0 rounded-[14px]"
+                  />
+                </div>
+              )}
               <div className="min-w-0 space-y-1">
                 <p className="text-xs font-semibold text-[#F04E23] inline-flex items-center gap-1.5">
                   <Brain className="w-3.5 h-3.5" />
@@ -809,17 +812,19 @@ export const MiniAlbaCoach3D: React.FC<MiniAlbaCoach3DProps> = ({
         /* Compact Non-Invasive Strip (Inside Active Workout Cockpit) */
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <AlbaMascot3D
-              pose={coachMood}
-              phase={phaseTick}
-              compact
-              ariaLabel="Mini Coach 3D Alba Intelligence"
-              className={
-                compactInCockpit
-                  ? 'w-14 h-14 shrink-0 rounded-xl'
-                  : 'w-16 h-16 shrink-0 rounded-xl'
-              }
-            />
+            {FEATURES.ENABLE_AI_3D_AVATAR && (
+              <AlbaMascot3D
+                pose={coachMood}
+                phase={phaseTick}
+                compact
+                ariaLabel="Mini Coach 3D Alba Intelligence"
+                className={
+                  compactInCockpit
+                    ? 'w-14 h-14 shrink-0 rounded-xl'
+                    : 'w-16 h-16 shrink-0 rounded-xl'
+                }
+              />
+            )}
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-bold text-[#111315] dark:text-white truncate">
