@@ -1,0 +1,2470 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil fitness, metas semanales y configuración de recordatorios por inactividad de cada usuario.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID único de Firebase Auth del usuario."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Nombre del socio en el gimnasio."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_.]{3,30}$",
+          "description": "Nombre de usuario público único estilo Instagram."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 220,
+          "description": "Biografía pública del perfil."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 260000,
+          "description": "URL, preset o imagen comprimida de foto de perfil."
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 320000,
+          "description": "URL, preset o imagen comprimida de foto de portada."
+        },
+        "goal": {
+          "type": "string",
+          "enum": ["hypertrophy", "strength", "fat_loss", "endurance"],
+          "description": "Objetivo principal de entrenamiento."
+        },
+        "level": {
+          "type": "string",
+          "enum": ["beginner", "intermediate", "advanced"],
+          "description": "Nivel de experiencia."
+        },
+        "weeklyTargetDays": {
+          "type": "integer",
+          "description": "Meta semanal de días de asistencia (1 a 7)."
+        },
+        "inactivityThresholdDays": {
+          "type": "integer",
+          "description": "Días sin asistir antes de emitir recordatorio (1 a 14)."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Estado de notificaciones de recordatorio."
+        },
+        "socialNotificationsEnabled": {
+          "type": "boolean",
+          "description": "Alertas de mensajes, seguidores y festejos de racha."
+        },
+        "notificationPrefs": {
+          "type": "object",
+          "description": "Preferencias granulares de notificaciones por tipo de evento.",
+          "properties": {
+            "workouts": { "type": "boolean" },
+            "streaks": { "type": "boolean" },
+            "social": { "type": "boolean" },
+            "messages": { "type": "boolean" },
+            "invites": { "type": "boolean" },
+            "renewals": { "type": "boolean" },
+            "creatorPayouts": { "type": "boolean" }
+          },
+          "required": ["workouts", "streaks", "social", "messages", "invites", "renewals", "creatorPayouts"]
+        },
+        "reminderHour": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Hora preferida de recordatorio HH:mm."
+        },
+        "lastAttendanceDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Última fecha registrada YYYY-MM-DD o vacío."
+        },
+        "heightCm": {
+          "type": "integer",
+          "description": "Estatura del usuario en centímetros (100 a 250)."
+        },
+        "age": {
+          "type": "integer",
+          "description": "Edad del usuario en años (13 a 100)."
+        },
+        "sex": {
+          "type": "string",
+          "enum": ["male", "female"],
+          "description": "Sexo biológico de referencia para el cálculo metabólico."
+        },
+        "membershipTier": {
+          "type": "string",
+          "enum": ["promedio", "pro", "elite"],
+          "description": "Nivel de membresía del usuario: promedio (con anuncios), pro (suscripción mensual sin anuncios) o elite (miembro verificado de Alba Fitness por QR)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "coach", "staff", "user"],
+          "description": "Rol operativo separado de la membresía comercial."
+        },
+        "homeGymId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Identificador de la sede o gimnasio principal del usuario."
+        },
+        "coachInviteCode": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Código de invitación canjeado para activar el rol de coach."
+        },
+        "elitePassCode": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^$|^[a-zA-Z0-9_\\-]+$",
+          "description": "Código del pase QR exclusivo escaneado para membresía Elite."
+        },
+        "proStatus": {
+          "type": "string",
+          "enum": ["none", "pending", "active", "expired"],
+          "description": "Estado de solicitud o suscripción Pro mensual."
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["inactive", "active", "canceled", "expired"],
+          "description": "Estado normalizado de la suscripción vigente o cancelada."
+        },
+        "canceledAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha en la que el usuario canceló voluntariamente su plan Pro o Elite."
+        },
+        "proReference": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Referencia o comprobante de pago Pro mensual."
+        },
+        "proExpiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha y hora de vencimiento de la mensualidad Pro (nulo si no aplica)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "goal",
+        "level",
+        "weeklyTargetDays",
+        "inactivityThresholdDays",
+        "notificationsEnabled",
+        "reminderHour",
+        "lastAttendanceDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Perfil social público estilo Instagram visible para miembros verificados.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-z0-9_.]{3,30}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 320000
+        },
+        "goal": {
+          "type": "string",
+          "enum": ["hypertrophy", "strength", "fat_loss", "endurance"]
+        },
+        "level": {
+          "type": "string",
+          "enum": ["beginner", "intermediate", "advanced"]
+        },
+        "membershipTier": {
+          "type": "string",
+          "enum": ["promedio", "pro", "elite"]
+        },
+        "isVerifiedPro": {
+          "type": "boolean"
+        },
+        "isCoach": {
+          "type": "boolean"
+        },
+        "streakDays": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "displayName",
+        "goal",
+        "level",
+        "membershipTier",
+        "isVerifiedPro",
+        "streakDays",
+        "updatedAt"
+      ]
+    },
+    "StoryHighlight": {
+      "title": "StoryHighlight",
+      "description": "Historia destacada permanente en el perfil estilo Instagram.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "items": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "items", "createdAt", "updatedAt"]
+    },
+    "UserFollow": {
+      "title": "UserFollow",
+      "description": "Relación de seguimiento entre usuarios (seguidores, seguidos y amigos mutuos).",
+      "type": "object",
+      "properties": {
+        "followerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["followerId", "targetId", "createdAt"]
+    },
+    "UserStory": {
+      "title": "UserStory",
+      "description": "Historia efímera de 24 horas en Alba Fitness.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorUsername": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "authorPhotoUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "authorVerified": {
+          "type": "boolean"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video", "text"]
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 550000
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "bgGradient": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["all", "best_friends"]
+        },
+        "pollQuestion": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "pollOptions": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorVerified",
+        "mediaType",
+        "createdAt",
+        "expiresAt"
+      ]
+    },
+    "StoryInteraction": {
+      "title": "StoryInteraction",
+      "description": "Vista, reacción, respuesta o voto de encuesta sobre una historia de 24 horas.",
+      "type": "object",
+      "properties": {
+        "storyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "viewerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "viewerName": { "type": "string", "maxLength": 80 },
+        "viewerPhotoUrl": { "type": "string", "maxLength": 260000 },
+        "kind": { "type": "string", "enum": ["view", "reaction", "reply", "poll_vote"] },
+        "emoji": { "type": "string", "maxLength": 16 },
+        "replyText": { "type": "string", "maxLength": 240 },
+        "pollOptionId": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storyId", "authorId", "viewerId", "kind", "createdAt"]
+    },
+    "DirectConversation": {
+      "title": "DirectConversation",
+      "description": "Conversación 1 a 1 entre usuarios con control de racha de chat diaria.",
+      "type": "object",
+      "properties": {
+        "participants": {
+          "type": "array"
+        },
+        "user1Id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "user2Id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "user1Name": { "type": "string", "maxLength": 80 },
+        "user2Name": { "type": "string", "maxLength": 80 },
+        "user1Username": { "type": "string", "maxLength": 30 },
+        "user2Username": { "type": "string", "maxLength": 30 },
+        "user1Photo": { "type": "string", "maxLength": 260000 },
+        "user2Photo": { "type": "string", "maxLength": 260000 },
+        "user1Verified": { "type": "boolean" },
+        "user2Verified": { "type": "boolean" },
+        "user1Days": { "type": "array" },
+        "user2Days": { "type": "array" },
+        "lastMessageText": { "type": "string", "maxLength": 300 },
+        "lastSenderId": { "type": "string", "maxLength": 128 },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "streakCount": { "type": "integer" },
+        "lastCelebratedStreak": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "participants",
+        "user1Id",
+        "user2Id",
+        "user1Days",
+        "user2Days",
+        "streakCount",
+        "lastCelebratedStreak",
+        "updatedAt"
+      ]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Mensaje individual de texto, foto o audio dentro de una conversación.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string", "minLength": 3, "maxLength": 260 },
+        "participants": { "type": "array" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "text": { "type": "string", "maxLength": 600 },
+        "mediaType": { "type": "string", "enum": ["text", "image", "audio"] },
+        "mediaUrl": { "type": "string", "maxLength": 300000 },
+        "reactions": { "type": "object" },
+        "replyToId": { "type": "string", "maxLength": 128 },
+        "replyToText": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "participants", "senderId", "mediaType", "createdAt"]
+    },
+    "DirectTypingStatus": {
+      "title": "DirectTypingStatus",
+      "description": "Estado efímero en tiempo real de escritura o respuesta de un participante dentro de una conversación.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string", "minLength": 3, "maxLength": 260 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "isTyping": { "type": "boolean" },
+        "replying": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "userId", "isTyping", "updatedAt"]
+    },
+    "BodyMeasurementLog": {
+      "title": "BodyMeasurementLog",
+      "description": "Registro histórico de medidas corporales privadas por usuario.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "waistCm": { "type": "number" },
+        "chestCm": { "type": "number" },
+        "hipsCm": { "type": "number" },
+        "armLeftCm": { "type": "number" },
+        "armRightCm": { "type": "number" },
+        "thighLeftCm": { "type": "number" },
+        "thighRightCm": { "type": "number" },
+        "calfCm": { "type": "number" },
+        "neckCm": { "type": "number" },
+        "shouldersCm": { "type": "number" },
+        "bodyFatPct": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "dateKey", "createdAt", "updatedAt"]
+    },
+    "ProgressPhotoRecord": {
+      "title": "ProgressPhotoRecord",
+      "description": "Fotografía privada de progreso físico visible exclusivamente por su propietario.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "pose": { "type": "string", "enum": ["front", "side", "back", "custom"] },
+        "photoUrl": { "type": "string", "maxLength": 320000 },
+        "visibility": { "type": "string", "enum": ["private"] },
+        "weightKgSnapshot": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "dateKey", "pose", "photoUrl", "visibility", "createdAt"]
+    },
+    "UserAppPreferences": {
+      "title": "UserAppPreferences",
+      "description": "Preferencias de idioma, unidades, accesibilidad, descanso semanal y moderación social.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "language": { "type": "string", "enum": ["es", "en", "pt", "fr", "de", "it"] },
+        "weightUnit": { "type": "string", "enum": ["kg", "lb"] },
+        "lengthUnit": { "type": "string", "enum": ["cm", "in"] },
+        "largeText": { "type": "boolean" },
+        "highContrast": { "type": "boolean" },
+        "reducedMotion": { "type": "boolean" },
+        "isPrivateAccount": { "type": "boolean" },
+        "hideLikeAndViewCounts": { "type": "boolean" },
+        "hideActivityStatus": { "type": "boolean" },
+        "allowDirectMessagesFrom": { "type": "string", "enum": ["everyone", "following", "none"] },
+        "allowStoryRepliesFrom": { "type": "string", "enum": ["everyone", "following", "none"] },
+        "teenSafeMode": { "type": "boolean" },
+        "hiddenWords": { "type": "array" },
+        "mutedTags": { "type": "array" },
+        "restrictedUserIds": { "type": "array" },
+        "bestFriendIds": { "type": "array" },
+        "savedPostIds": { "type": "array" },
+        "interestTopics": { "type": "array" },
+        "quickMoodNote": { "type": "string", "maxLength": 80 },
+        "quickMoodNoteExpiresAtMs": { "type": "number" },
+        "restDaysPerWeek": { "type": "integer" },
+        "restDayCodes": { "type": "array" },
+        "streakProtectorMonthKey": { "type": "string", "maxLength": 10 },
+        "streakProtectorsUsedThisMonth": { "type": "integer" },
+        "streakProtectedDateKeys": { "type": "array" },
+        "vacationModeEnabled": { "type": "boolean" },
+        "vacationStartDateKey": { "type": "string", "maxLength": 10, "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$" },
+        "vacationEndDateKey": { "type": "string", "maxLength": 10, "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$" },
+        "targetWeightKg": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "language", "weightUnit", "lengthUnit", "updatedAt"]
+    },
+    "DailyCheckInLog": {
+      "title": "DailyCheckInLog",
+      "description": "Chequeo diario rápido de 30 segundos (energía, sueño, dolor y estrés) indexado por YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "energy": { "type": "integer" },
+        "sleepQuality": { "type": "integer" },
+        "sleepHours": { "type": "number" },
+        "soreness": { "type": "integer" },
+        "stress": { "type": "integer" },
+        "notes": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "dateKey", "energy", "sleepQuality", "soreness", "stress", "createdAt", "updatedAt"]
+    },
+    "HydrationLog": {
+      "title": "HydrationLog",
+      "description": "Registro diario sincronizado en la nube de hidratación (ml consumidos y meta diaria).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "waterMl": { "type": "integer" },
+        "targetMl": { "type": "integer" },
+        "climate": { "type": "string", "enum": ["templado", "caluroso"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "dateKey", "waterMl", "targetMl", "createdAt", "updatedAt"]
+    },
+    "AttendanceLog": {
+      "title": "AttendanceLog",
+      "description": "Registro diario de asistencia al gimnasio para un usuario.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "routineId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "routineName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "durationMinutes": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "feeling": {
+          "type": "string",
+          "enum": ["", "ligero", "optimo", "exigente", "fatigado"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "routineName",
+        "durationMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutRoutine": {
+      "title": "WorkoutRoutine",
+      "description": "Rutina personalizada de entrenamiento para un usuario específico.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "focus": {
+          "type": "string",
+          "enum": ["strength", "hypertrophy", "cardio", "mobility", "fullbody"]
+        },
+        "discipline": {
+          "type": "string",
+          "enum": [
+            "hypertrophy",
+            "strength",
+            "cardio",
+            "mobility",
+            "fullbody",
+            "calisthenics",
+            "weighted_calisthenics",
+            "gymnastics",
+            "conditioning",
+            "endurance",
+            "hiit",
+            "tabata",
+            "emom",
+            "speed_power",
+            "sports"
+          ]
+        },
+        "phaseLabel": {
+          "type": "string",
+          "enum": ["", "adaptacion", "acumulacion", "intensificacion", "pico", "descarga", "volumen", "fuerza", "mantenimiento"]
+        },
+        "level": {
+          "type": "string",
+          "enum": ["beginner", "intermediate", "advanced"]
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "methodologyId": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "scheduledDays": {
+          "type": "array"
+        },
+        "estimatedMinutes": {
+          "type": "integer"
+        },
+        "intervals": {
+          "type": "object",
+          "description": "Configuración opcional de intervalos (workSeconds, restSeconds, rounds) para HIIT, Tabata o EMOM."
+        },
+        "exercises": {
+          "type": "array",
+          "description": "Lista de ejercicios con sets, reps, weightKg, restSeconds y campos opcionales targetRpe, targetRir, tempoOrNotes, techniqueId, setType, repRange, supersetGroupId, tempo, customExerciseId, setRows, holdSeconds, distanceMeters, paceOrTarget, targetCapability, selectionReason y videoUrl."
+        },
+        "assignedByCoach": {
+          "type": "boolean"
+        },
+        "programId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "sessionRole": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "sessionPurpose": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "focus",
+        "scheduledDays",
+        "estimatedMinutes",
+        "exercises",
+        "assignedByCoach",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoutineFolder": {
+      "title": "RoutineFolder",
+      "description": "Carpeta personal para organizar rutinas en Mis Rutinas.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "color": { "type": "string", "maxLength": 20 },
+        "order": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "order", "createdAt", "updatedAt"]
+    },
+    "CustomExercise": {
+      "title": "CustomExercise",
+      "description": "Ejercicio personalizado creado por el usuario con músculos, equipamiento y multimedia opcional.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "muscleGroup": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "secondaryMuscles": { "type": "array" },
+        "equipment": { "type": "string", "maxLength": 60 },
+        "loadType": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "mediaUrl": { "type": "string", "maxLength": 550000 },
+        "mediaType": { "type": "string", "enum": ["none", "image", "video"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "muscleGroup", "loadType", "difficulty", "createdAt", "updatedAt"]
+    },
+    "ReminderNotification": {
+      "title": "ReminderNotification",
+      "description": "Historial de notificaciones y alertas por inactividad enviadas al usuario.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "daysInactive": {
+          "type": "integer"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "inactivity_alert",
+            "coach_nudge",
+            "test_alert",
+            "streak_milestone",
+            "social_follow",
+            "social_comment",
+            "membership_alert",
+            "creator_payout"
+          ]
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "message",
+        "daysInactive",
+        "type",
+        "read",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WeightLog": {
+      "title": "WeightLog",
+      "description": "Registro periódico/semanal de peso corporal del usuario.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "weightKg": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "weightKg",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GymPass": {
+      "title": "GymPass",
+      "description": "Pase QR exclusivo del propietario para validar a miembros Elite de Alba Fitness.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "gymId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "singleUse": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["disponible", "utilizado", "expirado", "revocado"]
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "usedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "usedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MonetizationSettings": {
+      "title": "MonetizationSettings",
+      "description": "Configuración de anuncios, intersticiales, tarifa Pro/Elite y parámetros del Programa de Creadores administrada por el propietario.",
+      "type": "object",
+      "properties": {
+        "adsEnabled": {
+          "type": "boolean"
+        },
+        "adTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "adDescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "adCtaText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "adTargetUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "proPriceUsd": {
+          "type": "number"
+        },
+        "eliteMonthlyPriceUsd": {
+          "type": "number"
+        },
+        "proCheckoutUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "interstitialEnabled": {
+          "type": "boolean"
+        },
+        "interstitialSkipSeconds": {
+          "type": "integer"
+        },
+        "interstitialCooldownSeconds": {
+          "type": "integer"
+        },
+        "proPromoEveryNAds": {
+          "type": "integer"
+        },
+        "rewardedUnlockEnabled": {
+          "type": "boolean"
+        },
+        "creatorProgramEnabled": {
+          "type": "boolean"
+        },
+        "creatorMinFollowers": {
+          "type": "integer"
+        },
+        "creatorMinAccountDays": {
+          "type": "integer"
+        },
+        "creatorMinActivityCount": {
+          "type": "integer"
+        },
+        "creatorMinEngagements": {
+          "type": "integer"
+        },
+        "platformCommissionPct": {
+          "type": "number"
+        },
+        "creatorMinPayoutUsd": {
+          "type": "number"
+        },
+        "minVideoWatchSeconds": {
+          "type": "integer"
+        },
+        "creatorViewsBlockSize": {
+          "type": "integer"
+        },
+        "creatorGrossUsdPerBlock": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "adsEnabled",
+        "adTitle",
+        "adDescription",
+        "adCtaText",
+        "adTargetUrl",
+        "proPriceUsd",
+        "proCheckoutUrl",
+        "updatedAt"
+      ]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Publicación o video social de Alba Fitness con soporte de likes, dislikes y comentarios multimedia.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorUsername": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "authorPhotoUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "authorTier": {
+          "type": "string",
+          "enum": ["promedio", "pro", "elite", "coach"]
+        },
+        "authorVerified": {
+          "type": "boolean"
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["pro_elite", "all_members"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["entrenamiento", "logro", "pregunta", "anuncio"]
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["none", "image", "video"]
+        },
+        "videoFormat": {
+          "type": "string",
+          "enum": ["", "short", "long"]
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 550000
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "workoutSummary": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "isPinned": {
+          "type": "boolean"
+        },
+        "likesCount": {
+          "type": "integer"
+        },
+        "dislikesCount": {
+          "type": "integer"
+        },
+        "commentsCount": {
+          "type": "integer"
+        },
+        "syncCommentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorTier",
+        "audience",
+        "category",
+        "content",
+        "isPinned",
+        "likesCount",
+        "commentsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityReaction": {
+      "title": "CommunityReaction",
+      "description": "Reacción (like o dislike) de un usuario en una publicación o video.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["like", "dislike"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["postId", "userId", "createdAt"]
+    },
+    "CommunityComment": {
+      "title": "CommunityComment",
+      "description": "Comentario escrito, con foto o con audio en una publicación.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorUsername": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "authorPhotoUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "authorTier": {
+          "type": "string",
+          "enum": ["promedio", "pro", "elite", "coach"]
+        },
+        "authorVerified": {
+          "type": "boolean"
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["none", "image", "audio"]
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "postId",
+        "authorId",
+        "authorName",
+        "authorTier",
+        "content",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityStudy": {
+      "title": "CommunityStudy",
+      "description": "Publicación científica revisada por pares sobre entrenamiento, nutrición o recuperación exclusiva para miembros Pro y Elite.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "authors": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "journal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "year": {
+          "type": "integer"
+        },
+        "topic": {
+          "type": "string",
+          "enum": ["hipertrofia", "fuerza", "nutricion", "recuperacion", "tecnica"]
+        },
+        "evidenceLevel": {
+          "type": "string",
+          "enum": ["meta_analisis", "ensayo_clinico", "revision_sistematica"]
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["pro_elite"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "practicalTakeaway": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 350
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "authors",
+        "journal",
+        "year",
+        "topic",
+        "evidenceLevel",
+        "audience",
+        "summary",
+        "practicalTakeaway",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserControlStaff": {
+      "title": "UserControlStaff",
+      "description": "Correos electrónicos autorizados por el propietario para acceder a Control de Usuarios y/o generar códigos QR Elite.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Correo electrónico autorizado normalizado en minúsculas."
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Nombre o cargo del empleado autorizado (ej. Recepción tarde)."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Indica si el permiso del personal autorizado está activo o revocado/pausado."
+        },
+        "gymId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Identificador de la sede del gimnasio asignada."
+        },
+        "permissions": {
+          "type": "object",
+          "description": "Permisos granulares otorgados al personal autorizado.",
+          "properties": {
+            "canManageMembers": { "type": "boolean" },
+            "canAssignRoutines": { "type": "boolean" },
+            "canScanQr": { "type": "boolean" },
+            "canGenerateQr": { "type": "boolean" },
+            "canManageBilling": { "type": "boolean" }
+          }
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha opcional de vencimiento del acceso delegado."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "revoked"],
+          "description": "Estado operativo del acceso del personal."
+        },
+        "grantedByEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Correo del propietario que otorgó el acceso."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "email",
+        "active",
+        "grantedByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LiftLog": {
+      "title": "LiftLog",
+      "description": "Anotación de ejercicio, peso levantado, series y repeticiones del usuario.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "exerciseName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "muscleGroup": {
+          "type": "string",
+          "enum": ["Pecho", "Espalda", "Piernas", "Hombros", "Brazos", "Core", "Full Body"]
+        },
+        "weightKg": {
+          "type": "number"
+        },
+        "sets": {
+          "type": "integer"
+        },
+        "reps": {
+          "type": "integer"
+        },
+        "rpe": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "exerciseName",
+        "muscleGroup",
+        "weightKg",
+        "sets",
+        "reps",
+        "dateKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSecurityMfa": {
+      "title": "UserSecurityMfa",
+      "description": "Estado público proyectado por servidor de 2FA (los secretos AES-256-GCM y hashes scrypt residen solo en userMfaSecrets del servidor).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "totpEnabled": {
+          "type": "boolean"
+        },
+        "totpEnrolledAtMs": {
+          "type": "integer"
+        },
+        "biometricEnabled": {
+          "type": "boolean"
+        },
+        "biometricCredentialId": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "biometricDeviceLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "biometricEnrolledAtMs": {
+          "type": "integer"
+        },
+        "recoveryCodesRemaining": {
+          "type": "integer"
+        },
+        "requireOnSensitiveActions": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "enabled",
+        "totpEnabled",
+        "biometricEnabled",
+        "requireOnSensitiveActions",
+        "updatedAt"
+      ]
+    },
+    "ContentReport": {
+      "title": "ContentReport",
+      "description": "Reporte de moderación sobre publicaciones o comentarios de la comunidad.",
+      "type": "object",
+      "properties": {
+        "reporterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["post", "comment"]
+        },
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "commentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "reportedUserId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["spam", "contenido_inapropiado", "acoso"]
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "reviewed", "dismissed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "reporterId",
+        "targetType",
+        "postId",
+        "reportedUserId",
+        "reason",
+        "status",
+        "createdAt"
+      ]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "Registro privado de usuario bloqueado por el usuario autenticado para ocultar su contenido en el feed.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "blockedId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "blockedName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "blockedUsername": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "blockedId", "createdAt"]
+    },
+    "WebRtcCall": {
+      "title": "WebRtcCall",
+      "description": "Sesión de señalización WebRTC para llamadas de voz o videollamadas 1 a 1.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string", "minLength": 3, "maxLength": 260 },
+        "participants": { "type": "array" },
+        "callerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "callerName": { "type": "string", "maxLength": 80 },
+        "callerPhoto": { "type": "string", "maxLength": 260000 },
+        "calleeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "calleeName": { "type": "string", "maxLength": 80 },
+        "callType": { "type": "string", "enum": ["audio", "video"] },
+        "status": { "type": "string", "enum": ["ringing", "active", "ended", "declined", "missed"] },
+        "offerSdp": { "type": "string", "maxLength": 16000 },
+        "answerSdp": { "type": "string", "maxLength": 16000 },
+        "audioOnlyFallback": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "participants", "callerId", "calleeId", "callType", "status", "createdAt", "updatedAt"]
+    },
+    "WebRtcCandidate": {
+      "title": "WebRtcCandidate",
+      "description": "Candidato ICE intercambiado durante una llamada WebRTC.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string", "minLength": 3, "maxLength": 260 },
+        "callId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "participants": { "type": "array" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "candidateJson": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "callId", "participants", "senderId", "candidateJson", "createdAt"]
+    },
+    "CreatorLedgerEntry": {
+      "title": "CreatorLedgerEntry",
+      "description": "Registro inmutable acreditado por administración con desglose bruto, comisión de plataforma, reversos y neto del creador Pro/Elite.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["video_views", "sponsorship_pool", "bonus", "adjustment", "refund", "chargeback", "invalid_traffic_adjustment", "tax_withholding"] },
+        "grossUsd": { "type": "number" },
+        "platformCommissionPct": { "type": "number" },
+        "commissionUsd": { "type": "number" },
+        "netCreatorUsd": { "type": "number" },
+        "sourceSummary": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "blockNumber": { "type": "integer" },
+        "viewsCounted": { "type": "integer" },
+        "settledPeriod": { "type": "string", "maxLength": 40 },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "createdByAdminEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "kind",
+        "grossUsd",
+        "platformCommissionPct",
+        "commissionUsd",
+        "netCreatorUsd",
+        "sourceSummary",
+        "createdByAdminEmail",
+        "createdAt"
+      ]
+    },
+    "CreatorPayoutRequest": {
+      "title": "CreatorPayoutRequest",
+      "description": "Solicitud de liquidación de saldo del Programa de Creadores sujeta a flujo de revisión administrativa.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "creatorUsername": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "requestedUsd": { "type": "number" },
+        "payoutDestination": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "status": { "type": "string", "enum": ["pending_review", "in_review", "approved", "processing", "paid", "rejected"] },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "adminNote": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "creatorName",
+        "creatorUsername",
+        "requestedUsd",
+        "payoutDestination",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GymEntity": {
+      "title": "GymEntity",
+      "description": "Sede o gimnasio registrado dentro de la plataforma multi-gym Alba Fitness.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 60 },
+        "country": { "type": "string", "maxLength": 60 },
+        "active": { "type": "boolean" },
+        "eliteMonthlyPriceUsd": { "type": "number" },
+        "ownerEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "active", "eliteMonthlyPriceUsd", "ownerEmail", "createdAt", "updatedAt"]
+    },
+    "CoachInvite": {
+      "title": "CoachInvite",
+      "description": "Invitación revocable por código para otorgar el rol de coach certificado en una sede.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "label": { "type": "string", "maxLength": 80 },
+        "gymId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "revoked", "expired"] },
+        "invitedByEmail": { "type": "string", "maxLength": 160 },
+        "acceptedByUid": { "type": "string", "maxLength": 128 },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "email", "label", "gymId", "status", "invitedByEmail", "createdAt", "updatedAt"]
+    },
+    "CoachAthleteLink": {
+      "title": "CoachAthleteLink",
+      "description": "Vínculo estricto entre entrenador y atleta asignado.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "coachUid": { "type": "string", "maxLength": 128 },
+        "coachEmail": { "type": "string", "maxLength": 160 },
+        "athleteUid": { "type": "string", "maxLength": 128 },
+        "athleteName": { "type": "string", "maxLength": 80 },
+        "gymId": { "type": "string", "maxLength": 128 },
+        "active": { "type": "boolean" },
+        "assignedByEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "coachUid", "athleteUid", "gymId", "active", "assignedByEmail", "createdAt", "updatedAt"]
+    },
+    "SubscriptionRecord": {
+      "title": "SubscriptionRecord",
+      "description": "Historial centralizado de suscripciones Pro, Elite por QR y cancelaciones.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "tier": { "type": "string", "enum": ["promedio", "pro", "elite"] },
+        "status": { "type": "string", "enum": ["active", "canceled", "expired", "past_due"] },
+        "provider": { "type": "string", "enum": ["stripe_webhook", "qr_gym_pass", "self_downgrade", "admin_manual"] },
+        "priceUsd": { "type": "number" },
+        "gymId": { "type": "string", "maxLength": 128 },
+        "passCode": { "type": "string", "maxLength": 64 },
+        "externalRef": { "type": "string", "maxLength": 128 },
+        "startedAtMs": { "type": "integer" },
+        "expiresAtMs": { "type": "integer" },
+        "canceledAtMs": { "type": "integer" },
+        "lastStripeEventCreatedSec": { "type": "integer" },
+        "lastStripeEventId": { "type": "string", "maxLength": 128 },
+        "lastStripeEventType": { "type": "string", "maxLength": 120 },
+        "lastAction": { "type": "string", "maxLength": 80 },
+        "lastPaidInvoiceId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "tier", "status", "provider", "priceUsd", "startedAtMs", "updatedAt"]
+    },
+    "AdRewardClaim": {
+      "title": "AdRewardClaim",
+      "description": "Recompensa temporal de 24h sin anuncios reclamada por usuarios Promedio.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "source": { "type": "string", "enum": ["rewarded_video", "promo_trial"] },
+        "status": { "type": "string", "enum": ["pending", "completed"] },
+        "expiresAtMs": { "type": "integer" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "source", "expiresAtMs", "createdAt"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Bitácora inmutable de acciones administrativas, cambios de membresía y moderación.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "actorRole": { "type": "string", "enum": ["admin", "coach", "staff", "user"] },
+        "action": { "type": "string", "maxLength": 60 },
+        "targetCollection": { "type": "string", "maxLength": 60 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 220 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "actorEmail", "actorRole", "action", "targetCollection", "targetId", "summary", "createdAt"]
+    },
+    "CreatorMonetizationStats": {
+      "title": "CreatorMonetizationStats",
+      "description": "Contadores verificados de visualizaciones acumuladas para liquidación por bloques 80/20.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "unsettledValidViews": { "type": "integer" },
+        "totalValidAdViews": { "type": "integer" },
+        "totalOrganicViews": { "type": "integer" },
+        "settledBlocksCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "unsettledValidViews", "totalValidAdViews", "totalOrganicViews", "settledBlocksCount", "updatedAt"]
+    },
+    "CreatorVideoViewRecord": {
+      "title": "CreatorVideoViewRecord",
+      "description": "Registro inmutable deduplicado cada 24h por usuario y video para auditar vistas monetizables con anuncio.",
+      "type": "object",
+      "properties": {
+        "dedupeId": { "type": "string", "minLength": 5, "maxLength": 128 },
+        "videoId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creatorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "viewerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "watchSeconds": { "type": "integer" },
+        "adCompleted": { "type": "boolean" },
+        "viewerTier": { "type": "string", "enum": ["promedio", "pro", "elite"] },
+        "monetizable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dedupeId", "videoId", "creatorId", "viewerUid", "dateKey", "watchSeconds", "adCompleted", "viewerTier", "monetizable", "createdAt"]
+    },
+    "NutritionLog": {
+      "title": "NutritionLog",
+      "description": "Registro nutricional diario con origen explícito (Open Food Facts, USDA FoodData Central o estimación visual IA).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "mealSlot": { "type": "string", "enum": ["desayuno", "almuerzo", "cena", "snack"] },
+        "dishTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "entryMethod": { "type": "string", "enum": ["photo_ai", "barcode", "text_search", "manual"] },
+        "photoUrl": { "type": "string", "maxLength": 300 },
+        "items": { "type": "array" },
+        "totalCalories": { "type": "number" },
+        "totalProteinG": { "type": "number" },
+        "totalCarbsG": { "type": "number" },
+        "totalFatG": { "type": "number" },
+        "totalFiberG": { "type": "number" },
+        "totalSodiumMg": { "type": "number" },
+        "totalSugarsG": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "mealSlot",
+        "dishTitle",
+        "entryMethod",
+        "items",
+        "totalCalories",
+        "totalProteinG",
+        "totalCarbsG",
+        "totalFatG",
+        "totalFiberG",
+        "totalSodiumMg",
+        "totalSugarsG",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrainingProgram": {
+      "title": "TrainingProgram",
+      "description": "Programa deportivo versionado generado por Alba Intelligence Training Engine.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "disciplineId": {
+          "type": "string",
+          "enum": [
+            "hypertrophy",
+            "strength",
+            "cardio",
+            "mobility",
+            "fullbody",
+            "calisthenics",
+            "weighted_calisthenics",
+            "gymnastics",
+            "conditioning",
+            "endurance",
+            "hiit",
+            "tabata",
+            "emom",
+            "speed_power",
+            "sports"
+          ]
+        },
+        "subTrack": { "type": "string", "maxLength": 40 },
+        "objectiveId": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "objectiveLabel": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "methodologyId": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "methodologyLabel": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "evaluatedLevel": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "daysPerWeek": { "type": "integer" },
+        "sessionDurationMin": { "type": "integer" },
+        "status": { "type": "string", "enum": ["active", "deload", "archived"] },
+        "currentVersion": { "type": "integer" },
+        "equipmentProfileJson": { "type": "string", "maxLength": 4000 },
+        "assessmentJson": { "type": "string", "maxLength": 6000 },
+        "periodizationJson": { "type": "string", "maxLength": 6000 },
+        "sessionsSummaryJson": { "type": "string", "maxLength": 12000 },
+        "versionsJson": { "type": "string", "maxLength": 16000 },
+        "aiExplanation": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "disciplineId",
+        "objectiveId",
+        "objectiveLabel",
+        "methodologyId",
+        "methodologyLabel",
+        "evaluatedLevel",
+        "daysPerWeek",
+        "sessionDurationMin",
+        "status",
+        "currentVersion",
+        "equipmentProfileJson",
+        "assessmentJson",
+        "periodizationJson",
+        "sessionsSummaryJson",
+        "versionsJson",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoachMemory": {
+      "title": "CoachMemory",
+      "type": "object",
+      "description": "Memoria persistente de Alba Intelligence sobre preferencias de entrenamiento, equipamiento y limitaciones del atleta.",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "preferredDiscipline": { "type": "string", "maxLength": 40 },
+        "preferredEquipment": { "type": "array", "maxItems": 12, "items": { "type": "string", "maxLength": 40 } },
+        "jointLimitations": { "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 40 } },
+        "preferredExercises": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 80 } },
+        "avoidedExercises": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 80 } },
+        "weeklyDaysPreference": { "type": "integer" },
+        "sessionMinutesPreference": { "type": "integer" },
+        "coachingNotes": { "type": "string", "maxLength": 800 },
+        "lastSummary": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "preferredEquipment",
+        "jointLimitations",
+        "preferredExercises",
+        "avoidedExercises",
+        "coachingNotes",
+        "lastSummary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoachThread": {
+      "title": "CoachThread",
+      "type": "object",
+      "description": "Hilo conversacional persistido de Alba Intelligence con tema activo, temas pausados y mensajes.",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "activeTopicId": {
+          "type": "string",
+          "enum": [
+            "hypertrophy",
+            "strength",
+            "calisthenics_basic",
+            "calisthenics",
+            "weighted_calisthenics",
+            "gymnastics",
+            "mobility",
+            "cardio_endurance",
+            "speed_power",
+            "sports",
+            "nutrition",
+            "supplementation",
+            "recovery_sleep",
+            "challenges_stats",
+            "exercise_technique",
+            "routine_adjustment",
+            "sexuality_performance",
+            "masturbation_sexual_activity",
+            "hormonal_health",
+            "mens_health",
+            "womens_health",
+            "menstruation_exercise",
+            "pregnancy_activity",
+            "illness_training",
+            "infections_recovery",
+            "injuries_rehab",
+            "pain_red_flags",
+            "sports_psychology",
+            "body_image_esteem",
+            "substances_doping",
+            "alcohol_nicotine_drugs",
+            "sports_myths",
+            "human_physiology",
+            "anatomy_biomechanics",
+            "general_science",
+            "daily_habits",
+            "curiosities_hypotheses",
+            "general_unclassified",
+            "general_planning"
+          ]
+        },
+        "activeTopicLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "pausedTopicIds": { "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 40 } },
+        "lastMessagePreview": { "type": "string", "maxLength": 220 },
+        "messagesCount": { "type": "integer" },
+        "messagesJson": { "type": "string", "minLength": 2, "maxLength": 24000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "activeTopicId",
+        "activeTopicLabel",
+        "pausedTopicIds",
+        "lastMessagePreview",
+        "messagesCount",
+        "messagesJson",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoachLibraryItem": {
+      "title": "CoachLibraryItem",
+      "type": "object",
+      "description": "Elemento guardado en la Biblioteca de Alba Intelligence (consulta guardada, ficha técnica biomecánica o nota temática).",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["coach_qa", "exercise_guide", "topic_note"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "topicId": {
+          "type": "string",
+          "enum": [
+            "hypertrophy",
+            "strength",
+            "calisthenics_basic",
+            "calisthenics",
+            "weighted_calisthenics",
+            "gymnastics",
+            "mobility",
+            "cardio_endurance",
+            "speed_power",
+            "sports",
+            "nutrition",
+            "supplementation",
+            "recovery_sleep",
+            "challenges_stats",
+            "exercise_technique",
+            "routine_adjustment",
+            "sexuality_performance",
+            "masturbation_sexual_activity",
+            "hormonal_health",
+            "mens_health",
+            "womens_health",
+            "menstruation_exercise",
+            "pregnancy_activity",
+            "illness_training",
+            "infections_recovery",
+            "injuries_rehab",
+            "pain_red_flags",
+            "sports_psychology",
+            "body_image_esteem",
+            "substances_doping",
+            "alcohol_nicotine_drugs",
+            "sports_myths",
+            "human_physiology",
+            "anatomy_biomechanics",
+            "general_science",
+            "daily_habits",
+            "curiosities_hypotheses",
+            "general_unclassified",
+            "general_planning"
+          ]
+        },
+        "topicLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "summary": { "type": "string", "maxLength": 260 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "exerciseName": { "type": "string", "maxLength": 80 },
+        "muscleGroup": { "type": "string", "maxLength": 40 },
+        "evidenceIds": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 64 } },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "kind",
+        "title",
+        "topicId",
+        "topicLabel",
+        "summary",
+        "content",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SportGroup": {
+      "title": "SportGroup",
+      "description": "Grupo deportivo público o privado por disciplina en Alba Social.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "discipline": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "description": { "type": "string", "minLength": 4, "maxLength": 400 },
+        "rules": { "type": "string", "maxLength": 600 },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "creatorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "memberCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "discipline", "description", "visibility", "creatorId", "creatorName", "memberCount", "createdAt", "updatedAt"]
+    },
+    "SportGroupMember": {
+      "title": "SportGroupMember",
+      "description": "Membresía (activa o pendiente de aprobación) y rol de moderación dentro de un grupo deportivo.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoUrl": { "type": "string", "maxLength": 260000 },
+        "role": { "type": "string", "enum": ["owner", "moderator", "member"] },
+        "status": { "type": "string", "enum": ["active", "pending"] },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "userId", "displayName", "role", "status", "joinedAt", "updatedAt"]
+    },
+    "SportGroupPost": {
+      "title": "SportGroupPost",
+      "description": "Publicación o actividad compartida dentro de un grupo deportivo específico.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorPhoto": { "type": "string", "maxLength": 260000 },
+        "content": { "type": "string", "minLength": 2, "maxLength": 800 },
+        "workoutSummary": { "type": "string", "maxLength": 220 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "authorId", "authorName", "content", "createdAt"]
+    },
+    "CommunityChallenge": {
+      "title": "CommunityChallenge",
+      "description": "Reto comunitario verificable contra registros reales de entrenamiento en Alba Fitness.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 90 },
+        "description": { "type": "string", "minLength": 4, "maxLength": 400 },
+        "discipline": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "metricType": { "type": "string", "enum": ["sessions_count", "total_minutes", "lift_logs_count"] },
+        "targetValue": { "type": "integer" },
+        "startDateKey": { "type": "string" },
+        "endDateKey": { "type": "string" },
+        "creatorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "visibility": { "type": "string", "enum": ["public", "group"] },
+        "groupId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "discipline", "metricType", "targetValue", "startDateKey", "endDateKey", "creatorId", "creatorName", "visibility", "createdAt", "updatedAt"]
+    },
+    "CommunityChallengeParticipant": {
+      "title": "CommunityChallengeParticipant",
+      "description": "Progreso sincronizado y verificable de un atleta inscrito en un reto comunitario.",
+      "type": "object",
+      "properties": {
+        "challengeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoUrl": { "type": "string", "maxLength": 260000 },
+        "verifiedProgressValue": { "type": "integer" },
+        "verifiedLogsCount": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "lastSyncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["challengeId", "userId", "displayName", "verifiedProgressValue", "verifiedLogsCount", "completed", "lastSyncedAt"]
+    },
+    "TrainingPartnerProfile": {
+      "title": "TrainingPartnerProfile",
+      "description": "Perfil estrictamente opt-in para encontrar compañeros de entrenamiento compatibles sin exponer datos privados.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "enabled": { "type": "boolean" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoUrl": { "type": "string", "maxLength": 260000 },
+        "discipline": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "level": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "goal": { "type": "string", "enum": ["hypertrophy", "strength", "fat_loss", "endurance"] },
+        "modality": { "type": "string", "enum": ["presencial", "online", "hibrido"] },
+        "availabilityLabel": { "type": "string", "maxLength": 80 },
+        "cityOrArea": { "type": "string", "maxLength": 60 },
+        "bioShort": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "enabled", "displayName", "discipline", "level", "goal", "modality", "availabilityLabel", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil privado y configuración de recordatorios del usuario."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Perfil social estilo Instagram accesible entre usuarios."
+    },
+    "/publicProfiles/{userId}/highlights/{highlightId}": {
+      "schema": { "$ref": "#/entities/StoryHighlight" },
+      "description": "Historias destacadas fijadas en el perfil de cada usuario."
+    },
+    "/follows/{followId}": {
+      "schema": { "$ref": "#/entities/UserFollow" },
+      "description": "Seguidores, seguidos y amigos mutuos."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/UserStory" },
+      "description": "Historias efímeras de 24 horas."
+    },
+    "/stories/{storyId}/interactions/{interactionId}": {
+      "schema": { "$ref": "#/entities/StoryInteraction" },
+      "description": "Vistas, reacciones, respuestas y votos de encuesta por historia."
+    },
+    "/conversations/{convId}": {
+      "schema": { "$ref": "#/entities/DirectConversation" },
+      "description": "Chats privados entre dos usuarios con racha diaria."
+    },
+    "/conversations/{convId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Mensajes de texto, foto o audio dentro de una conversación."
+    },
+    "/conversations/{convId}/calls/{callId}": {
+      "schema": { "$ref": "#/entities/WebRtcCall" },
+      "description": "Señalización de llamadas de voz y videollamadas WebRTC."
+    },
+    "/conversations/{convId}/calls/{callId}/candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/WebRtcCandidate" },
+      "description": "Candidatos ICE para establecer conexión WebRTC peer-to-peer."
+    },
+    "/users/{userId}/attendance/{dateId}": {
+      "schema": { "$ref": "#/entities/AttendanceLog" },
+      "description": "Registros de días asistidos al gimnasio indexados por YYYY-MM-DD."
+    },
+    "/users/{userId}/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/WorkoutRoutine" },
+      "description": "Rutinas personalizadas de cada usuario."
+    },
+    "/users/{userId}/routineFolders/{folderId}": {
+      "schema": { "$ref": "#/entities/RoutineFolder" },
+      "description": "Carpetas personales para organizar rutinas del usuario."
+    },
+    "/users/{userId}/customExercises/{exerciseId}": {
+      "schema": { "$ref": "#/entities/CustomExercise" },
+      "description": "Ejercicios personalizados creados por el usuario."
+    },
+    "/users/{userId}/trainingPrograms/{programId}": {
+      "schema": { "$ref": "#/entities/TrainingProgram" },
+      "description": "Programas estructurados, periodización e historial de adaptaciones de Alba Intelligence Training Engine."
+    },
+    "/users/{userId}/coachMemory/{memoryId}": {
+      "schema": { "$ref": "#/entities/CoachMemory" },
+      "description": "Memoria persistente de Alba Intelligence (equipamiento, molestias, ejercicios preferidos y notas) por usuario."
+    },
+    "/users/{userId}/coachThreads/{threadId}": {
+      "schema": { "$ref": "#/entities/CoachThread" },
+      "description": "Historial privado de conversaciones y consultas del usuario con Alba Intelligence."
+    },
+    "/users/{userId}/coachLibrary/{itemId}": {
+      "schema": { "$ref": "#/entities/CoachLibraryItem" },
+      "description": "Biblioteca privada de respuestas guardadas, fichas técnicas biomecánicas y notas de temas en Alba Intelligence."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/ReminderNotification" },
+      "description": "Alertas de inactividad y recordatorios del usuario."
+    },
+    "/users/{userId}/weights/{dateId}": {
+      "schema": { "$ref": "#/entities/WeightLog" },
+      "description": "Registros de progreso de peso corporal indexados por YYYY-MM-DD."
+    },
+    "/users/{userId}/liftLogs/{logId}": {
+      "schema": { "$ref": "#/entities/LiftLog" },
+      "description": "Anotaciones de cargas, series y repeticiones por ejercicio."
+    },
+    "/users/{userId}/bodyMeasurements/{logId}": {
+      "schema": { "$ref": "#/entities/BodyMeasurementLog" },
+      "description": "Registro histórico de medidas corporales del usuario."
+    },
+    "/users/{userId}/progressPhotos/{photoId}": {
+      "schema": { "$ref": "#/entities/ProgressPhotoRecord" },
+      "description": "Fotografías privadas de progreso físico."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserAppPreferences" },
+      "description": "Preferencias globales de app, accesibilidad, modo vacaciones, meta de peso y Alba Social."
+    },
+    "/users/{userId}/dailyCheckIns/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyCheckInLog" },
+      "description": "Chequeo diario rápido de 30 segundos y sueño manual por fecha YYYY-MM-DD."
+    },
+    "/users/{userId}/hydrationLogs/{dateId}": {
+      "schema": { "$ref": "#/entities/HydrationLog" },
+      "description": "Registros diarios de hidratación sincronizados en la nube por fecha YYYY-MM-DD."
+    },
+    "/users/{userId}/security/{configId}": {
+      "schema": { "$ref": "#/entities/UserSecurityMfa" },
+      "description": "Configuración privada de autenticación en dos pasos (2FA) y biometría por usuario."
+    },
+    "/users/{userId}/blockedUsers/{blockedId}": {
+      "schema": { "$ref": "#/entities/BlockedUser" },
+      "description": "Lista privada de usuarios bloqueados por el usuario para moderación de su feed."
+    },
+    "/users/{userId}/creatorLedger/{entryId}": {
+      "schema": { "$ref": "#/entities/CreatorLedgerEntry" },
+      "description": "Libro mayor verificado de ingresos y comisiones del creador Pro/Elite."
+    },
+    "/gymPasses/{passCode}": {
+      "schema": { "$ref": "#/entities/GymPass" },
+      "description": "Pases QR exclusivos del dueño del gimnasio para activar membresía Elite."
+    },
+    "/gymSettings/monetization": {
+      "schema": { "$ref": "#/entities/MonetizationSettings" },
+      "description": "Configuración global de anuncios, tarifa Pro y programa de creadores."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Publicaciones y videos sociales con likes, dislikes y comentarios."
+    },
+    "/communityPosts/{postId}/reactions/{userId}": {
+      "schema": { "$ref": "#/entities/CommunityReaction" },
+      "description": "Reacciones individuales (like/dislike) por publicación."
+    },
+    "/communityPosts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/CommunityComment" },
+      "description": "Comentarios escritos, con foto o con audio dentro de cada publicación."
+    },
+    "/communityStudies/{studyId}": {
+      "schema": { "$ref": "#/entities/CommunityStudy" },
+      "description": "Estudios científicos publicados por el coach para miembros Pro y Elite."
+    },
+    "/contentReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ContentReport" },
+      "description": "Reportes de moderación sobre publicaciones o comentarios enviados por miembros."
+    },
+    "/userControlStaff/{staffEmail}": {
+      "schema": { "$ref": "#/entities/UserControlStaff" },
+      "description": "Lista de correos electrónicos autorizados o revocados por el propietario para usar Control de Usuarios."
+    },
+    "/creatorPayoutRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/CreatorPayoutRequest" },
+      "description": "Solicitudes de retiro del Programa de Creadores sujetas a revisión administrativa."
+    },
+    "/gyms/{gymId}": {
+      "schema": { "$ref": "#/entities/GymEntity" },
+      "description": "Sedes activas y tarifas presenciales del ecosistema multi-gimnasio."
+    },
+    "/coachInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/CoachInvite" },
+      "description": "Códigos de invitación revocables para entrenadores."
+    },
+    "/coachAthletes/{athleteUid}": {
+      "schema": { "$ref": "#/entities/CoachAthleteLink" },
+      "description": "Pares aislados coach-atleta autorizados por administración."
+    },
+    "/subscriptions/{subId}": {
+      "schema": { "$ref": "#/entities/SubscriptionRecord" },
+      "description": "Registro centralizado de altas, renovaciones y cancelaciones de membresías."
+    },
+    "/adRewardClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/AdRewardClaim" },
+      "description": "Recompensas de 24h sin anuncios otorgadas por anuncios recompensados."
+    },
+    "/users/{userId}/creatorStats/{statId}": {
+      "schema": { "$ref": "#/entities/CreatorMonetizationStats" },
+      "description": "Contadores acumulados de vistas válidas y bloques liquidados del creador."
+    },
+    "/creatorVideoViews/{dedupeId}": {
+      "schema": { "$ref": "#/entities/CreatorVideoViewRecord" },
+      "description": "Vistas deduplicadas cada 24 horas (videoId_viewerUid_YYYY-MM-DD) para conteo monetizable."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Bitácora inmutable de auditoría operativa y de seguridad."
+    },
+    "/users/{userId}/nutritionLogs/{logId}": {
+      "schema": { "$ref": "#/entities/NutritionLog" },
+      "description": "Historial privado de comidas escaneadas o buscadas por el usuario."
+    },
+    "/creatorAdImpressions/{impressionId}": {
+      "description": "Impresiones y anuncios completados en videos monetizados del creador (80% creador / 20% Alba, solo escritura Admin SDK)."
+    },
+    "/platformAdEvents/{eventId}": {
+      "description": "Eventos de anuncios generales de plataforma (100% Alba Fitness, solo escritura y lectura Admin)."
+    },
+    "/creatorVideoMetrics/{postId}": {
+      "description": "Métricas agregadas por video monetizable del creador (vistas orgánicas, anuncios válidos, estimado y confirmado)."
+    },
+    "/adFraudAlerts/{alertId}": {
+      "description": "Alertas de tráfico anómalo para revisión administrativa sin bloqueo automático injusto."
+    },
+    "/creatorPayouts/{payoutId}": {
+      "description": "Solicitudes transaccionales de retiro ($10 USD mínimo sobre saldo confirmado disponible)."
+    },
+    "/aiQuotaState/{uid}": {
+      "description": "Estado persistente de cuotas por minuto y día para consultas Gemini (solo servidor)."
+    },
+    "/aiUsageLogs/{logId}": {
+      "description": "Registro de consumo de tokens y costo estimado de IA por usuario y función (solo servidor)."
+    },
+    "/userMfaSecrets/{userId}": {
+      "description": "Secretos TOTP cifrados con AES-256-GCM en servidor, hashes scrypt de respaldo y contadores anti-reuso/rate-limit (solo servidor Admin SDK; clientes bloqueados)."
+    },
+    "/sportGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/SportGroup" },
+      "description": "Grupos deportivos públicos y privados organizados por disciplina en Alba Social."
+    },
+    "/sportGroups/{groupId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/SportGroupMember" },
+      "description": "Miembros activos, solicitudes pendientes y moderadores de cada grupo deportivo."
+    },
+    "/sportGroups/{groupId}/posts/{postId}": {
+      "schema": { "$ref": "#/entities/SportGroupPost" },
+      "description": "Publicaciones y actividades dentro de un grupo deportivo."
+    },
+    "/communityChallenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/CommunityChallenge" },
+      "description": "Retos comunitarios verificables con registros reales de Alba Fitness."
+    },
+    "/communityChallenges/{challengeId}/participants/{participantId}": {
+      "schema": { "$ref": "#/entities/CommunityChallengeParticipant" },
+      "description": "Participantes y progreso verificado de cada reto comunitario."
+    },
+    "/trainingPartnerProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/TrainingPartnerProfile" },
+      "description": "Perfiles opt-in para buscar compañeros de entrenamiento compatibles sin datos privados."
+    },
+    "/conversations/{convId}/typing/{typerUid}": {
+      "schema": { "$ref": "#/entities/DirectTypingStatus" },
+      "description": "Estado efímero de escritura en vivo por participante dentro de un chat directo."
+    }
+  }
+}

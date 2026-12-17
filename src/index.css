@@ -1,0 +1,625 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --alba-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --alba-accent: #F04E23;
+    --alba-accent-hover: #DC4118;
+    --alba-accent-soft: rgba(240, 78, 35, 0.10);
+    --alba-canvas: #F5F5F3;
+    --alba-surface: #FFFFFF;
+    --alba-surface-subtle: #F0F0EC;
+    --alba-ink: #0F1115;
+    --alba-ink-secondary: #3E4450;
+    --alba-ink-muted: #5A606B;
+    --alba-hairline: rgba(15, 17, 21, 0.08);
+    --alba-hairline-strong: rgba(15, 17, 21, 0.15);
+    --alba-ring-track: rgba(15, 17, 21, 0.09);
+    --alba-shadow-card: 0 1px 2px rgba(15, 17, 21, 0.03), 0 10px 28px -20px rgba(15, 17, 21, 0.14);
+    --alba-status-ok: #15803D;
+    --alba-status-ok-bg: rgba(22, 163, 74, 0.09);
+    --alba-status-warn: #B45309;
+    --alba-status-warn-bg: rgba(217, 119, 6, 0.1);
+    --alba-status-danger: #B91C1C;
+    --alba-status-danger-bg: rgba(220, 38, 38, 0.09);
+    --alba-space-xs: 4px;
+    --alba-space-sm: 8px;
+    --alba-space-md: 16px;
+    --alba-space-lg: 24px;
+    --alba-space-xl: 32px;
+    --alba-radius-sm: 12px;
+    --alba-radius-md: 16px;
+    --alba-radius-lg: 24px;
+    --alba-radius-xl: 28px;
+    --alba-text-min: 12px;
+    --alba-touch-min: 48px;
+  }
+
+  .dark {
+    --alba-accent-soft: rgba(240, 78, 35, 0.16);
+    --alba-canvas: #090B0E;
+    --alba-surface: #12151B;
+    --alba-surface-subtle: #181C24;
+    --alba-ink: #F5F7FA;
+    --alba-ink-secondary: #D1D6DF;
+    --alba-ink-muted: #98A0AC;
+    --alba-hairline: rgba(255, 255, 255, 0.09);
+    --alba-hairline-strong: rgba(255, 255, 255, 0.16);
+    --alba-ring-track: rgba(255, 255, 255, 0.12);
+    --alba-shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 36px -24px rgba(0, 0, 0, 0.78);
+    --alba-status-ok: #4ADE80;
+    --alba-status-ok-bg: rgba(34, 197, 94, 0.14);
+    --alba-status-warn: #FBBF24;
+    --alba-status-warn-bg: rgba(245, 158, 11, 0.15);
+    --alba-status-danger: #F87171;
+    --alba-status-danger-bg: rgba(239, 68, 68, 0.15);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--alba-canvas);
+    color: var(--alba-ink);
+    overflow-x: clip;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .dark body {
+    letter-spacing: 0.008em;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #F04E23;
+    outline-offset: 2px;
+  }
+}
+
+/* Primary elevated card surface — single-elevation hairline + soft depth */
+.surface-panel {
+  background-color: var(--alba-surface);
+  border: 1px solid var(--alba-hairline);
+  box-shadow: var(--alba-shadow-card);
+}
+
+/* Subtle inset well for segmented controls & secondary rows */
+.surface-inset {
+  background-color: var(--alba-surface-subtle);
+  border: 1px solid var(--alba-hairline);
+}
+
+/* Centralized Editorial Performance interactive primitives */
+.alba-btn-primary {
+  min-height: var(--alba-touch-min);
+  border-radius: var(--alba-radius-md);
+  background-color: var(--alba-accent);
+  color: #ffffff;
+  font-weight: 600;
+  transition: background-color 160ms var(--alba-ease), transform 140ms var(--alba-ease), opacity 140ms var(--alba-ease);
+}
+
+.alba-btn-primary:hover:not(:disabled) {
+  background-color: var(--alba-accent-hover);
+}
+
+.alba-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.alba-btn-secondary {
+  min-height: var(--alba-touch-min);
+  border-radius: var(--alba-radius-md);
+  background-color: var(--alba-surface);
+  border: 1px solid var(--alba-hairline-strong);
+  color: var(--alba-ink);
+  font-weight: 600;
+  transition: border-color 160ms var(--alba-ease), background-color 160ms var(--alba-ease), transform 140ms var(--alba-ease);
+}
+
+.alba-btn-secondary:hover:not(:disabled) {
+  border-color: rgba(240, 78, 35, 0.42);
+  background-color: var(--alba-surface-subtle);
+}
+
+.alba-input {
+  min-height: var(--alba-touch-min);
+  border-radius: var(--alba-radius-md);
+  background-color: var(--alba-surface-subtle);
+  border: 1px solid var(--alba-hairline);
+  color: var(--alba-ink);
+  transition: border-color 150ms var(--alba-ease), background-color 150ms var(--alba-ease);
+}
+
+.alba-input:focus {
+  border-color: var(--alba-accent);
+  background-color: var(--alba-surface);
+}
+
+.alba-status-ok {
+  color: var(--alba-status-ok);
+  background-color: var(--alba-status-ok-bg);
+}
+
+.alba-status-warn {
+  color: var(--alba-status-warn);
+  background-color: var(--alba-status-warn-bg);
+}
+
+.alba-status-danger {
+  color: var(--alba-status-danger);
+  background-color: var(--alba-status-danger-bg);
+}
+
+/* Dark athletic spotlight surface (stays architectural in both themes) */
+.alba-hero-surface {
+  background: linear-gradient(135deg, #0D1016 0%, #141922 55%, #1A1311 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 22px 48px -24px rgba(8, 10, 13, 0.55);
+}
+
+/* Subtle tactile hover lift for interactive tiles */
+.alba-card-hover {
+  transition:
+    transform 180ms var(--alba-ease),
+    border-color 180ms var(--alba-ease),
+    background-color 180ms var(--alba-ease),
+    box-shadow 180ms var(--alba-ease);
+}
+
+.alba-card-hover:hover {
+  transform: translateY(-1px);
+  border-color: rgba(240, 78, 35, 0.32);
+  box-shadow: 0 12px 28px -18px rgba(15, 17, 21, 0.22);
+}
+
+.dark .alba-card-hover:hover {
+  border-color: rgba(240, 78, 35, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 32px -18px rgba(0, 0, 0, 0.75);
+}
+
+/* Refined shimmer skeleton for lazy views */
+@keyframes alba-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.alba-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(15, 17, 21, 0.05) 25%,
+    rgba(15, 17, 21, 0.1) 50%,
+    rgba(15, 17, 21, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  animation: alba-shimmer 1.6s ease-in-out infinite;
+}
+
+.dark .alba-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+}
+
+/* Custom sleek scrollbars on desktop */
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(120, 128, 140, 0.25);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(240, 78, 35, 0.45);
+  }
+}
+
+.perf-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
+}
+
+.pb-safe {
+  padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes alba-streak-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.alba-streak-countdown {
+  animation: alba-streak-countdown 5s linear forwards;
+}
+
+@keyframes alba-fire-ignite {
+  0% {
+    transform: scale(0.92) rotate(0deg);
+    filter: drop-shadow(0 0 0 rgba(240, 78, 35, 0));
+  }
+  25% {
+    transform: scale(1.28) rotate(-8deg);
+    filter: drop-shadow(0 0 8px rgba(251, 146, 60, 0.95));
+  }
+  50% {
+    transform: scale(1.16) rotate(7deg);
+    filter: drop-shadow(0 0 10px rgba(240, 78, 35, 0.85));
+  }
+  75% {
+    transform: scale(1.22) rotate(-4deg);
+    filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.7));
+  }
+  100% {
+    transform: scale(1.08) rotate(0deg);
+    filter: drop-shadow(0 0 0 rgba(240, 78, 35, 0));
+  }
+}
+
+@keyframes alba-fire-ring {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes alba-fire-ember-left {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-11px, -22px) scale(0.25);
+    opacity: 0;
+  }
+}
+
+@keyframes alba-fire-ember-center {
+  0% {
+    transform: translate(0, 0) scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(2px, -26px) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes alba-fire-ember-right {
+  0% {
+    transform: translate(0, 0) scale(0.95);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(11px, -20px) scale(0.25);
+    opacity: 0;
+  }
+}
+
+.alba-fire-ignite {
+  animation: alba-fire-ignite 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.alba-fire-ring {
+  animation: alba-fire-ring 0.6s ease-out forwards;
+}
+
+.alba-fire-ember-left {
+  animation: alba-fire-ember-left 0.66s ease-out forwards;
+}
+
+.alba-fire-ember-center {
+  animation: alba-fire-ember-center 0.7s ease-out forwards;
+}
+
+.alba-fire-ember-right {
+  animation: alba-fire-ember-right 0.64s ease-out forwards;
+}
+
+@keyframes albaSheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes albaScanSweep {
+  0% {
+    transform: translate3d(0, -12%, 0);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translate3d(0, 100%, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -12%, 0);
+    opacity: 0.78;
+  }
+}
+
+.alba-scan-sweep {
+  animation: albaScanSweep 2.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes albaCalzShutterFlash {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.alba-calz-shutter {
+  animation: albaCalzShutterFlash 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes albaCalzPhotoSettle {
+  0% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.alba-calz-photo-settle {
+  animation: albaCalzPhotoSettle 760ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform;
+}
+
+@keyframes albaCalzBracketBreathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(0.965);
+    opacity: 1;
+  }
+}
+
+.alba-calz-brackets {
+  animation: albaCalzBracketBreathe 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes albaCalzReticlePing {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  70% {
+    transform: scale(1.45);
+    opacity: 0.18;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.alba-calz-reticle-ring {
+  animation: albaCalzReticlePing 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes albaCalzReticleCore {
+  0%, 100% {
+    transform: scale(0.82);
+    opacity: 0.45;
+  }
+  45% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+.alba-calz-reticle-core {
+  animation: albaCalzReticleCore 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes albaWaterWave {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.alba-water-wave {
+  animation: albaWaterWave 3.2s linear infinite;
+}
+
+@keyframes albaGoalFlash {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(120%);
+    opacity: 0;
+  }
+}
+
+.alba-goal-flash {
+  animation: albaGoalFlash 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes albaConfettiBurst {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.8);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--cx, 0px), var(--cy, 64px), 0) rotate(var(--cr, 180deg)) scale(0.95);
+    opacity: 0;
+  }
+}
+
+.alba-confetti-particle {
+  animation: albaConfettiBurst 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes albaMealSlideToJournal {
+  0% {
+    transform: translateY(-10px) scale(0.98);
+    opacity: 0;
+  }
+  20% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  85% {
+    transform: translateY(2px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(8px) scale(0.99);
+    opacity: 0.95;
+  }
+}
+
+.alba-meal-slide-journal {
+  animation: albaMealSlideToJournal 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html.alba-large-text {
+  font-size: 112.5%;
+}
+
+html.alba-high-contrast .surface-panel {
+  border-color: rgba(15, 17, 21, 0.3);
+}
+
+html.dark.alba-high-contrast .surface-panel {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+html.alba-reduced-motion *,
+html.alba-reduced-motion *::before,
+html.alba-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Modo ligero: sin backdrop-blur, sombras simples, sin confeti ni partículas */
+html.alba-light-mode {
+  --alba-shadow-card: 0 1px 2px rgba(15, 17, 21, 0.06);
+}
+
+html.dark.alba-light-mode {
+  --alba-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32);
+}
+
+html.alba-light-mode *,
+html.alba-light-mode *::before,
+html.alba-light-mode *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.alba-light-mode [class*="shadow-"] {
+  box-shadow: 0 1px 2px rgba(15, 17, 21, 0.08) !important;
+}
+
+html.dark.alba-light-mode [class*="shadow-"] {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+}
+
+html.alba-light-mode .alba-confetti-particle,
+html.alba-light-mode .alba-fire-ember-left,
+html.alba-light-mode .alba-fire-ember-center,
+html.alba-light-mode .alba-fire-ember-right {
+  display: none !important;
+}

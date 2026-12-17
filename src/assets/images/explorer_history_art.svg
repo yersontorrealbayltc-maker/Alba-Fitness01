@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" fill="none">
+  <defs>
+    <radialGradient id="hist-bg" cx="52%" cy="44%" r="68%">
+      <stop offset="0%" stop-color="#191D26" />
+      <stop offset="52%" stop-color="#0D1016" />
+      <stop offset="100%" stop-color="#06080B" />
+    </radialGradient>
+    <radialGradient id="hist-ember" cx="62%" cy="38%" r="44%">
+      <stop offset="0%" stop-color="#F04E23" stop-opacity="0.42" />
+      <stop offset="45%" stop-color="#F04E23" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#F04E23" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="hist-ember-low" cx="24%" cy="76%" r="36%">
+      <stop offset="0%" stop-color="#FF7A1A" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FF7A1A" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="hist-curve" x1="110" y1="430" x2="680" y2="165" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9A2D12" />
+      <stop offset="42%" stop-color="#F04E23" />
+      <stop offset="78%" stop-color="#FF7A1A" />
+      <stop offset="100%" stop-color="#FBBF24" />
+    </linearGradient>
+    <linearGradient id="hist-area" x1="400" y1="170" x2="400" y2="470" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F04E23" stop-opacity="0.34" />
+      <stop offset="65%" stop-color="#F04E23" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#F04E23" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="hist-panel" x1="90" y1="95" x2="710" y2="505" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A1F29" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#0C0F14" stop-opacity="0.96" />
+    </linearGradient>
+    <linearGradient id="hist-rim" x1="90" y1="95" x2="710" y2="505" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="50%" stop-color="#F04E23" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06" />
+    </linearGradient>
+    <linearGradient id="hist-bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3F4756" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#151921" stop-opacity="0.2" />
+    </linearGradient>
+    <linearGradient id="hist-bar-active" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF7A1A" stop-opacity="0.95" />
+      <stop offset="55%" stop-color="#F04E23" stop-opacity="0.58" />
+      <stop offset="100%" stop-color="#F04E23" stop-opacity="0.08" />
+    </linearGradient>
+    <filter id="hist-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="hist-soft-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="16" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Obsidian architectural backdrop -->
+  <rect width="800" height="600" fill="url(#hist-bg)" />
+  <rect width="800" height="600" fill="url(#hist-ember)" />
+  <rect width="800" height="600" fill="url(#hist-ember-low)" />
+
+  <!-- Subtle architectural grid lines -->
+  <g stroke="#FFFFFF" stroke-opacity="0.04" stroke-width="1">
+    <line x1="0" y1="120" x2="800" y2="120" />
+    <line x1="0" y1="240" x2="800" y2="240" />
+    <line x1="0" y1="360" x2="800" y2="360" />
+    <line x1="0" y1="480" x2="800" y2="480" />
+    <line x1="160" y1="0" x2="160" y2="600" />
+    <line x1="320" y1="0" x2="320" y2="600" />
+    <line x1="480" y1="0" x2="480" y2="600" />
+    <line x1="640" y1="0" x2="640" y2="600" />
+  </g>
+
+  <!-- Recessed competition weight plate geometry in background -->
+  <g opacity="0.16" stroke="#9CA3AF" stroke-width="1.5">
+    <circle cx="620" cy="215" r="148" />
+    <circle cx="620" cy="215" r="112" stroke-dasharray="6 8" />
+    <circle cx="620" cy="215" r="44" />
+  </g>
+
+  <!-- Dark glass sculpted telemetry card -->
+  <rect x="76" y="88" width="648" height="424" rx="32" fill="url(#hist-panel)" stroke="url(#hist-rim)" stroke-width="1.5" />
+
+  <!-- Internal subtle horizontal guide rails -->
+  <g stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" stroke-dasharray="4 6">
+    <line x1="122" y1="184" x2="678" y2="184" />
+    <line x1="122" y1="264" x2="678" y2="264" />
+    <line x1="122" y1="344" x2="678" y2="344" />
+    <line x1="122" y1="424" x2="678" y2="424" />
+  </g>
+
+  <!-- Session volume bars along baseline -->
+  <g>
+    <rect x="136" y="378" width="38" height="84" rx="10" fill="url(#hist-bar)" />
+    <rect x="206" y="346" width="38" height="116" rx="10" fill="url(#hist-bar)" />
+    <rect x="276" y="362" width="38" height="100" rx="10" fill="url(#hist-bar)" />
+    <rect x="346" y="314" width="38" height="148" rx="10" fill="url(#hist-bar)" />
+    <rect x="416" y="284" width="38" height="178" rx="10" fill="url(#hist-bar)" />
+    <rect x="486" y="252" width="38" height="210" rx="10" fill="url(#hist-bar)" />
+    <rect x="556" y="216" width="38" height="246" rx="10" fill="url(#hist-bar-active)" />
+    <rect x="626" y="182" width="38" height="280" rx="10" fill="url(#hist-bar-active)" />
+  </g>
+
+  <!-- Filled progression area under curve -->
+  <path
+    d="M155 392 C215 382, 232 332, 295 344 C356 356, 378 292, 435 278 C492 264, 526 238, 575 206 C608 184, 628 168, 645 156 L645 462 L155 462 Z"
+    fill="url(#hist-area)"
+  />
+
+  <!-- Soft outer glow behind progression curve -->
+  <path
+    d="M155 392 C215 382, 232 332, 295 344 C356 356, 378 292, 435 278 C492 264, 526 238, 575 206 C608 184, 628 168, 645 156"
+    stroke="#F04E23"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-opacity="0.35"
+    filter="url(#hist-soft-glow)"
+  />
+
+  <!-- Primary crisp progression curve -->
+  <path
+    d="M155 392 C215 382, 232 332, 295 344 C356 356, 378 292, 435 278 C492 264, 526 238, 575 206 C608 184, 628 168, 645 156"
+    stroke="url(#hist-curve)"
+    stroke-width="5"
+    stroke-linecap="round"
+    filter="url(#hist-glow)"
+  />
+
+  <!-- Logged session milestone nodes -->
+  <g>
+    <circle cx="155" cy="392" r="7" fill="#0D1016" stroke="#F04E23" stroke-width="3" />
+    <circle cx="295" cy="344" r="7" fill="#0D1016" stroke="#F04E23" stroke-width="3" />
+    <circle cx="435" cy="278" r="8" fill="#0D1016" stroke="#FF7A1A" stroke-width="3.5" />
+    <circle cx="575" cy="206" r="8.5" fill="#0D1016" stroke="#FF9234" stroke-width="3.5" />
+  </g>
+
+  <!-- Peak Personal Record beacon node -->
+  <g filter="url(#hist-glow)">
+    <circle cx="645" cy="156" r="34" stroke="#F04E23" stroke-opacity="0.38" stroke-width="1.5" stroke-dasharray="5 5" />
+    <circle cx="645" cy="156" r="21" fill="#F04E23" fill-opacity="0.22" stroke="#FF7A1A" stroke-width="2" />
+    <circle cx="645" cy="156" r="9" fill="#FBBF24" />
+  </g>
+
+  <!-- Minimalist archive emblem (top-left of glass slab) -->
+  <g transform="translate(128, 136)">
+    <rect x="0" y="0" width="64" height="64" rx="18" fill="#131720" stroke="#F04E23" stroke-opacity="0.45" stroke-width="1.5" />
+    <path d="M22 33 L29 40 L44 24" stroke="#F04E23" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#hist-glow)" />
+  </g>
+
+  <!-- Abstract timeline indicator pills (no text) -->
+  <g>
+    <rect x="210" y="148" width="128" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.18" />
+    <rect x="210" y="170" width="84" height="8" rx="4" fill="#F04E23" fill-opacity="0.55" />
+  </g>
+</svg>

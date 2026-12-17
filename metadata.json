@@ -1,0 +1,6 @@
+{
+  "name": "Forja Gym",
+  "description": "Aplicación móvil para gimnasio con calendario de días asistidos, rutinas personalizadas por usuario y recordatorios por inactividad.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

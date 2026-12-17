@@ -1,0 +1,905 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
+import {
+  ArrowRight,
+  Award,
+  CalendarCheck2,
+  CalendarDays,
+  Check,
+  Droplets,
+  Dumbbell,
+  FolderKanban,
+  Play,
+  Plus,
+  QrCode,
+  Scale,
+  Users,
+  Utensils,
+} from 'lucide-react';
+import { ALBA_CLASSES } from '../design/tokens';
+import { useReducedMotionPreference } from '../hooks/useReducedMotionPreference';
+import {
+  AlbaCoachMemory,
+  AppLanguageCode,
+  AttendanceLog,
+  LiftLog,
+  MembershipTier,
+  NutritionLog,
+  SCHEMA_BOUNDS,
+  TrainingProgramRecord,
+  UserProfile,
+  WeightLog,
+  WeightUnit,
+  WorkoutRoutine,
+} from '../types';
+import { computeVerifiedChallenges } from '../utils/challengeEngine';
+import {
+  calculateCurrentStreak,
+  DAY_CODES,
+  getCurrentWeekDates,
+  getTodayKey,
+  GOAL_LABELS,
+  type StreakCalculationOptions,
+  toDateKey,
+} from '../utils/fitnessUtils';
+import { formatWeightUnit, tAlba } from '../utils/i18n';
+import { computeWeeklyCompliance } from '../utils/trainingPlanner';
+import { AlbaIntelligenceCard } from './AlbaIntelligenceCard';
+import { StreakRevealButton } from './StreakRevealButton';
+import { Button, Card, ListItem, ProgressRing, StatCard } from './ui';
+
+const HYDRATION_SYNC_EVENT = 'alba:hydration-updated';
+const WEEKDAY_INITIALS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
+const SHORT_MONTHS_ES = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+] as const;
+
+function getWaterStorageKey(userId: string, dateKey: string): string {
+  return `alba_water_${userId || 'local'}_${dateKey}`;
+}
+
+function readStoredWaterMl(userId: string, dateKey: string): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = window.localStorage.getItem(getWaterStorageKey(userId, dateKey));
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.min(12000, Math.round(parsed)) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function formatShortDayMonth(date: Date): string {
+  return `${date.getDate()} ${SHORT_MONTHS_ES[date.getMonth()] || ''}`;
+}
+
+interface HomeDashboardViewProps {
+  profile: UserProfile;
+  effectiveTier: MembershipTier;
+  proPriceUsd: number;
+  logs: AttendanceLog[];
+  routines: WorkoutRoutine[];
+  trainingPrograms?: TrainingProgramRecord[];
+  liftLogs: LiftLog[];
+  nutritionLogs: NutritionLog[];
+  weights: WeightLog[];
+  coachMemory?: AlbaCoachMemory | null;
+  language?: AppLanguageCode;
+  weightUnit?: WeightUnit;
+  streakOptions?: StreakCalculationOptions;
+  quickCheckInBusy: boolean;
+  onQuickCheckIn: () => Promise<void>;
+  onGoToTraining: () => void;
+  onGoToPrograms?: () => void;
+  onGoToProgress: () => void;
+  onOpenNutritionScanner: () => void;
+  onGoToCommunity: () => void;
+  onOpenMembership: (tab: 'qr' | 'pro') => void;
+}
+
+export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
+  profile,
+  effectiveTier,
+  proPriceUsd,
+  logs,
+  routines,
+  trainingPrograms = [],
+  liftLogs,
+  nutritionLogs,
+  weights,
+  coachMemory = null,
+  language = 'es',
+  weightUnit = 'kg',
+  streakOptions,
+  quickCheckInBusy,
+  onQuickCheckIn,
+  onGoToTraining,
+  onGoToPrograms,
+  onGoToProgress,
+  onOpenNutritionScanner,
+  onGoToCommunity,
+  onOpenMembership,
+}) => {
+  const todayKey = getTodayKey();
+  const userId = profile.uid || '';
+  const reducedMotion = useReducedMotionPreference();
+
+  const staggerSectionVariants = useMemo(
+    () => ({
+      hidden: { opacity: 0, y: 14 },
+      visible: {
+        opacity: 1,
+        y: 0,
+        transition: {
+          duration: 0.36,
+          ease: [0.22, 1, 0.36, 1] as const,
+          staggerChildren: 0.06,
+          delayChildren: 0.03,
+        },
+      },
+    }),
+    []
+  );
+
+  const staggerItemVariants = useMemo(
+    () => ({
+      hidden: { opacity: 0, y: 10 },
+      visible: {
+        opacity: 1,
+        y: 0,
+        transition: {
+          duration: 0.32,
+          ease: [0.22, 1, 0.36, 1] as const,
+        },
+      },
+    }),
+    []
+  );
+
+  const canScrollReveal =
+    !reducedMotion && typeof IntersectionObserver !== 'undefined';
+
+  const sectionMotionProps = canScrollReveal
+    ? {
+        variants: staggerSectionVariants,
+        initial: 'hidden' as const,
+        whileInView: 'visible' as const,
+        viewport: { once: true, amount: 0.12 },
+      }
+    : {};
+
+  const itemMotionProps = canScrollReveal ? { variants: staggerItemVariants } : {};
+
+  const streak = useMemo(
+    () => calculateCurrentStreak(logs, streakOptions),
+    [logs, streakOptions]
+  );
+  const loggedDateSet = useMemo(() => new Set(logs.map((l) => l.dateKey)), [logs]);
+  const loggedToday = loggedDateSet.has(todayKey);
+
+  const [loggedWaterMl, setLoggedWaterMl] = useState<number>(() =>
+    readStoredWaterMl(userId, todayKey)
+  );
+
+  useEffect(() => {
+    setLoggedWaterMl(readStoredWaterMl(userId, todayKey));
+    if (typeof window === 'undefined') return;
+    const expectedKey = getWaterStorageKey(userId, todayKey);
+    const handleSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId?: string; dateKey?: string; ml?: number }>)
+        .detail;
+      if (detail && detail.dateKey === todayKey && typeof detail.ml === 'number') {
+        if (!detail.userId || detail.userId === (userId || 'local') || detail.userId === userId) {
+          setLoggedWaterMl(Math.max(0, Math.min(12000, Math.round(detail.ml))));
+          return;
+        }
+      }
+      setLoggedWaterMl(readStoredWaterMl(userId, todayKey));
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === expectedKey) {
+        setLoggedWaterMl(readStoredWaterMl(userId, todayKey));
+      }
+    };
+    window.addEventListener(HYDRATION_SYNC_EVENT, handleSync);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener(HYDRATION_SYNC_EVENT, handleSync);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [userId, todayKey]);
+
+  const weekDaysStrip = useMemo(() => {
+    const weekDateObjs = getCurrentWeekDates();
+    return weekDateObjs.map((dateObj, idx) => {
+      const key = toDateKey(dateObj);
+      return {
+        label: WEEKDAY_INITIALS[idx] || '·',
+        dayNumber: dateObj.getDate(),
+        dateKey: key,
+        done: loggedDateSet.has(key),
+        isToday: key === todayKey,
+      };
+    });
+  }, [loggedDateSet, todayKey]);
+
+  const weekSummary = useMemo(() => {
+    const weekDateObjs = getCurrentWeekDates();
+    const weekDates = new Set(weekDateObjs.map((d) => toDateKey(d)));
+    const doneThisWeek = logs.filter((l) => weekDates.has(l.dateKey)).length;
+    const compliance = computeWeeklyCompliance(routines, logs, weekDateObjs);
+    const target = profile.weeklyTargetDays || 4;
+    const goalPct = Math.min(100, Math.round((doneThisWeek / Math.max(1, target)) * 100));
+    return {
+      doneThisWeek,
+      target,
+      compliancePct: compliance.compliancePct,
+      goalPct,
+    };
+  }, [logs, routines, profile.weeklyTargetDays]);
+
+  const attendanceMetrics = useMemo(() => {
+    const sortedUnique = Array.from(loggedDateSet).sort();
+    let best = sortedUnique.length > 0 ? 1 : 0;
+    let running = sortedUnique.length > 0 ? 1 : 0;
+    for (let i = 1; i < sortedUnique.length; i++) {
+      const prev = new Date(`${sortedUnique[i - 1]}T12:00:00`);
+      const cur = new Date(`${sortedUnique[i]}T12:00:00`);
+      const diffDays = Math.round((cur.getTime() - prev.getTime()) / 86_400_000);
+      if (diffDays === 1) {
+        running += 1;
+        if (running > best) best = running;
+      } else {
+        running = 1;
+      }
+    }
+    const currentMonthPrefix = todayKey.slice(0, 7);
+    const visitsThisMonth = logs.filter((l) => l.dateKey.startsWith(currentMonthPrefix)).length;
+    const totalMinutes = logs.reduce((acc, l) => acc + Math.max(0, l.durationMinutes || 0), 0);
+    return {
+      bestStreak: Math.max(best, streak),
+      visitsThisMonth,
+      totalMinutes,
+    };
+  }, [loggedDateSet, logs, streak, todayKey]);
+
+  const recentWeeks = useMemo(() => {
+    const currentWeekDates = getCurrentWeekDates();
+    const currentMonday = currentWeekDates[0];
+    const target = Math.max(1, profile.weeklyTargetDays || 4);
+
+    return [0, 1, 2, 3].map((weeksAgo) => {
+      const start = new Date(currentMonday);
+      start.setDate(currentMonday.getDate() - weeksAgo * 7);
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+
+      const dateKeys = new Set<string>();
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        dateKeys.add(toDateKey(d));
+      }
+
+      const completedDays = Array.from(dateKeys).filter((key) => loggedDateSet.has(key)).length;
+      const pct = Math.min(100, Math.round((completedDays / target) * 100));
+      const label =
+        weeksAgo === 0
+          ? 'Esta semana'
+          : weeksAgo === 1
+          ? 'Semana pasada'
+          : `Hace ${weeksAgo} semanas`;
+
+      return {
+        id: `week-${weeksAgo}`,
+        label,
+        shortAxis: weeksAgo === 0 ? 'Actual' : formatShortDayMonth(start),
+        rangeLabel: `${formatShortDayMonth(start)} – ${formatShortDayMonth(end)}`,
+        completedDays,
+        target,
+        pct,
+        goalMet: completedDays >= target,
+        isCurrent: weeksAgo === 0,
+      };
+    });
+  }, [loggedDateSet, profile.weeklyTargetDays]);
+
+  const recentWeeksChrono = useMemo(() => [...recentWeeks].reverse(), [recentWeeks]);
+  const chartMaxDays = Math.max(7, weekSummary.target + 1);
+
+  const todayWeekday = useMemo(() => {
+    const dayIndex = new Date().getDay();
+    return DAY_CODES[dayIndex === 0 ? 6 : dayIndex - 1];
+  }, []);
+
+  const todaysRoutines = useMemo(
+    () => routines.filter((r) => r.scheduledDays.includes(todayWeekday)),
+    [routines, todayWeekday]
+  );
+
+  const todayNutrition = useMemo(() => {
+    const meals = nutritionLogs.filter((n) => n.dateKey === todayKey);
+    return {
+      mealsCount: meals.length,
+      calories: Math.round(meals.reduce((s, m) => s + (m.totalCalories || 0), 0)),
+      proteinG: Math.round(meals.reduce((s, m) => s + (m.totalProteinG || 0), 0)),
+    };
+  }, [nutritionLogs, todayKey]);
+
+  const latestWeightKg = useMemo(() => {
+    if (weights.length === 0) return null;
+    const latest = weights.reduce((best, cur) =>
+      cur.dateKey.localeCompare(best.dateKey) > 0 ? cur : best
+    );
+    return latest.weightKg;
+  }, [weights]);
+
+  const hydrationTargetMl = latestWeightKg
+    ? Math.max(1500, Math.round(latestWeightKg * 33))
+    : 2400;
+  const hydrationPct = Math.min(100, Math.round((loggedWaterMl / hydrationTargetMl) * 100));
+
+  const handleQuickAddWater = (deltaMl: number) => {
+    const nextMl = Math.max(0, Math.min(12000, loggedWaterMl + deltaMl));
+    setLoggedWaterMl(nextMl);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(getWaterStorageKey(userId, todayKey), String(nextMl));
+      } catch {
+        // Ignore storage write quota errors
+      }
+      window.dispatchEvent(
+        new CustomEvent(HYDRATION_SYNC_EVENT, {
+          detail: { userId: userId || 'local', dateKey: todayKey, ml: nextMl },
+        })
+      );
+    }
+  };
+
+  const topChallenges = useMemo(
+    () =>
+      computeVerifiedChallenges({
+        attendanceLogs: logs,
+        liftLogs,
+        nutritionLogs,
+      }).slice(0, 3),
+    [logs, liftLogs, nutritionLogs]
+  );
+
+  const activeProgramsCount = trainingPrograms.filter((p) => p.status !== 'archived').length;
+  const firstName = profile.displayName.split(' ')[0] || 'Atleta';
+
+  return (
+    <div className="space-y-6 min-w-0" data-testid="home-dashboard-stagger-root">
+      {/* 1. Cabecera limpia de bienvenida + acción principal */}
+      <motion.div {...sectionMotionProps} data-testid="home-stagger-block-hero">
+        <Card padding="lg" className="space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+            <motion.div {...itemMotionProps} className="space-y-2 min-w-0 flex-1">
+              <p className={`text-xs font-semibold ${ALBA_CLASSES.textMuted} flex flex-wrap items-center gap-x-2 gap-y-1`}>
+                <span className="text-[#F04E23]">{tAlba(language, 'mode.fitness')}</span>
+                <span aria-hidden="true">·</span>
+                <span>{GOAL_LABELS[profile.goal]}</span>
+              </p>
+
+              <h1 className={`font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight break-words ${ALBA_CLASSES.textPrimary}`}>
+                {tAlba(language, 'home.hello', { name: firstName })}
+              </h1>
+
+              <p className={`text-sm sm:text-base ${ALBA_CLASSES.textMuted} max-w-2xl leading-relaxed`}>
+                {loggedToday
+                  ? 'Entrenamiento de hoy registrado. Enfócate en recuperación, proteína e hidratación.'
+                  : todaysRoutines.length > 0
+                  ? `Hoy toca: ${todaysRoutines.map((r) => r.title).join(' · ')}.`
+                  : 'Día libre o de recuperación activa según tu programación semanal.'}
+              </p>
+            </motion.div>
+
+            <motion.div {...itemMotionProps} className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0">
+              {!loggedToday ? (
+                <>
+                  <Button
+                    variant="primary"
+                    size="md"
+                    disabled={quickCheckInBusy}
+                    onClick={() => void onQuickCheckIn()}
+                    leftIcon={<CalendarCheck2 className="w-4 h-4" />}
+                    className="w-full sm:w-auto"
+                  >
+                    {quickCheckInBusy
+                      ? tAlba(language, 'nav.saving')
+                      : tAlba(language, 'home.registerAttendance')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={onGoToTraining}
+                    leftIcon={<Play className="w-4 h-4 fill-current text-[#F04E23]" />}
+                    className="w-full sm:w-auto"
+                  >
+                    Entrenar
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={onGoToTraining}
+                  leftIcon={<Play className="w-4 h-4 fill-current" />}
+                  className="w-full sm:w-auto"
+                >
+                  Ir a Entrenamiento
+                </Button>
+              )}
+
+              {onGoToPrograms && activeProgramsCount > 0 && (
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={onGoToPrograms}
+                  leftIcon={<FolderKanban className="w-4 h-4 text-[#F04E23]" />}
+                  className="w-full sm:w-auto"
+                >
+                  Mis programas ({activeProgramsCount})
+                </Button>
+              )}
+            </motion.div>
+          </div>
+        </Card>
+      </motion.div>
+
+      {/* 2. Núcleo Asistencia: Racha como icono desplegable (5 s) & Meta semanal */}
+      <motion.div
+        {...sectionMotionProps}
+        data-testid="home-stagger-block-attendance"
+        className="space-y-4 sm:space-y-5"
+      >
+        <motion.div {...itemMotionProps}>
+          <StreakRevealButton
+            streak={streak}
+            bestStreak={attendanceMetrics.bestStreak}
+            visitsThisMonth={attendanceMetrics.visitsThisMonth}
+            totalMinutes={attendanceMetrics.totalMinutes}
+            loggedToday={loggedToday}
+          />
+        </motion.div>
+
+        <motion.div {...itemMotionProps}>
+        <Card as="section" padding="lg" className="flex flex-col justify-between gap-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-sm font-bold ${ALBA_CLASSES.textPrimary}`}>
+              Meta semanal
+            </p>
+            <span className={`font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}>
+              {weekSummary.compliancePct}% del plan
+            </span>
+          </div>
+
+          {/* Centered emerald-teal progress ring flanked symmetrically by key counts */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-5 py-1">
+            <div className="text-center min-w-0">
+              <p className="font-display font-mono-num text-xl sm:text-2xl font-extrabold text-[#14B88A] leading-none">
+                {logs.length}
+              </p>
+              <p className={`mt-1 text-xs font-medium ${ALBA_CLASSES.textMuted} truncate`}>
+                Total días
+              </p>
+            </div>
+
+            <ProgressRing
+              value={weekSummary.goalPct}
+              size={120}
+              strokeWidth={11}
+              tone="teal"
+              sublabel={`${weekSummary.doneThisWeek} / ${weekSummary.target} días`}
+              ariaLabel={`Meta semanal ${weekSummary.goalPct}%`}
+            />
+
+            <div className="text-center min-w-0">
+              <p className="font-display font-mono-num text-xl sm:text-2xl font-extrabold text-[#14B88A] leading-none">
+                {attendanceMetrics.visitsThisMonth}
+              </p>
+              <p className={`mt-1 text-xs font-medium ${ALBA_CLASSES.textMuted} truncate`}>
+                Sesiones
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[var(--alba-hairline)]">
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+              {weekDaysStrip.map((day) => (
+                <div
+                  key={day.dateKey}
+                  className="flex flex-col items-center gap-1.5 min-w-0"
+                  title={`${day.label} ${day.dayNumber}`}
+                >
+                  <span
+                    className={`text-xs font-semibold leading-none ${
+                      day.isToday ? 'text-[#F04E23]' : ALBA_CLASSES.textMuted
+                    }`}
+                  >
+                    {day.label}
+                  </span>
+                  <div
+                    className={`w-full max-w-[40px] aspect-square rounded-[var(--alba-radius-sm)] flex items-center justify-center font-mono-num text-xs font-bold transition-colors ${
+                      day.done
+                        ? 'bg-[#14B88A] text-white'
+                        : day.isToday
+                        ? 'bg-[var(--alba-surface-subtle)] text-[var(--alba-ink)] ring-2 ring-[#F04E23]'
+                        : 'bg-[var(--alba-surface-subtle)] text-[var(--alba-ink-muted)]'
+                    }`}
+                  >
+                    {day.done ? <Check className="w-4 h-4 stroke-[2.5]" /> : day.dayNumber}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+        </motion.div>
+      </motion.div>
+
+      {/* 3. Semanas recientes (gráfica de barras naranja + línea punteada de meta + detalle 4 semanas) */}
+      <motion.div {...sectionMotionProps} data-testid="home-stagger-block-weeks">
+      <Card as="section" padding="none" aria-label="Semanas recientes">
+        <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CalendarDays className="w-4 h-4 text-[#F04E23] shrink-0" />
+            <h2 className={`font-display text-lg font-bold ${ALBA_CLASSES.textPrimary}`}>
+              Semanas recientes
+            </h2>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className={`font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}>
+              Meta: {weekSummary.target} d/sem
+            </span>
+            <Button
+              variant="ghost"
+              size="md"
+              onClick={onGoToProgress}
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              className="px-3 text-xs text-[#F04E23]"
+            >
+              Ver historial
+            </Button>
+          </div>
+        </div>
+
+        {/* Orange Bar Chart with Dashed Target Reference Line */}
+        <div className="px-5 sm:px-6 pb-5">
+          <div className="relative pt-4 pb-2 pl-7">
+            {/* Dashed weekly goal line */}
+            <div
+              aria-hidden="true"
+              className="absolute left-7 right-0 border-t border-dashed border-[var(--alba-ink-muted)]/45 pointer-events-none"
+              style={{
+                bottom: `${28 + Math.min(100, (weekSummary.target / chartMaxDays) * 100) * 1.04}px`,
+              }}
+            />
+            {/* Y-axis reference ticks */}
+            <div
+              aria-hidden="true"
+              className={`absolute left-0 top-4 bottom-7 flex flex-col justify-between text-xs font-mono-num ${ALBA_CLASSES.textMuted}`}
+            >
+              <span>{chartMaxDays}</span>
+              <span>{weekSummary.target}</span>
+              <span>0</span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-3 sm:gap-5 items-end h-[112px]">
+              {recentWeeksChrono.map((week) => {
+                const heightPct = Math.max(
+                  week.completedDays > 0 ? 14 : 6,
+                  Math.min(100, Math.round((week.completedDays / chartMaxDays) * 100))
+                );
+                return (
+                  <div
+                    key={`bar-${week.id}`}
+                    className="flex flex-col items-center justify-end h-full gap-1.5 min-w-0"
+                  >
+                    <span className={`font-mono-num text-xs font-bold leading-none ${week.isCurrent ? 'text-[#F04E23]' : ALBA_CLASSES.textMuted}`}>
+                      {week.completedDays}
+                    </span>
+                    <div className="w-full max-w-[44px] flex-1 flex items-end">
+                      <div
+                        className={`w-full rounded-t-lg transition-all duration-300 ${
+                          week.completedDays === 0
+                            ? 'bg-[var(--alba-surface-subtle)]'
+                            : week.goalMet
+                            ? 'bg-[#F04E23]'
+                            : 'bg-[#F04E23]/80'
+                        }`}
+                        style={{ height: `${heightPct}%` }}
+                        title={`${week.label}: ${week.completedDays}/${week.target} días`}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-2 grid grid-cols-4 gap-3 sm:gap-5">
+              {recentWeeksChrono.map((week) => (
+                <span
+                  key={`axis-${week.id}`}
+                  className={`text-center text-xs font-medium truncate ${
+                    week.isCurrent ? 'text-[#F04E23] font-semibold' : ALBA_CLASSES.textMuted
+                  }`}
+                >
+                  {week.shortAxis}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className={`border-t border-[var(--alba-hairline)] ${ALBA_CLASSES.hairlineDivider}`}>
+          {recentWeeks.map((week) => (
+            <div key={week.id} className="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3 min-w-0">
+              <div className="min-w-0">
+                <p className={`text-sm font-semibold ${ALBA_CLASSES.textPrimary} truncate`}>
+                  {week.label}
+                </p>
+                <p className={`text-xs ${ALBA_CLASSES.textMuted}`}>
+                  {week.rangeLabel}
+                </p>
+              </div>
+              <div className="text-right shrink-0">
+                <span
+                  className={`font-mono-num text-sm font-extrabold ${
+                    week.goalMet
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : week.isCurrent && week.completedDays > 0
+                      ? 'text-[#F04E23]'
+                      : ALBA_CLASSES.textPrimary
+                  }`}
+                >
+                  {week.completedDays}/{week.target} días
+                </span>
+                <span className={`ml-2 font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}>
+                  {week.pct}%
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+      </motion.div>
+
+      {/* 4. Indicadores del día (tarjetas limpias, un dato principal grande por tarjeta) */}
+      <motion.section
+        {...sectionMotionProps}
+        data-testid="home-stagger-block-indicators"
+        aria-label="Indicadores diarios"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+      >
+        <motion.div {...itemMotionProps} className="min-w-0">
+          <StatCard
+            label={tAlba(language, 'home.todaySession')}
+            icon={<Dumbbell className="w-4 h-4 text-[#F04E23]" />}
+            value={
+              todaysRoutines.length > 0
+                ? todaysRoutines[0].title
+                : routines.length > 0
+                ? 'Descanso'
+                : 'Sin rutina'
+            }
+            helper={`${weekSummary.doneThisWeek}/${weekSummary.target} d/sem · ${weekSummary.compliancePct}%`}
+            onClick={onGoToTraining}
+            ariaLabel={tAlba(language, 'home.todaySession')}
+          />
+        </motion.div>
+
+        <motion.div {...itemMotionProps} className="min-w-0">
+          <StatCard
+            label={tAlba(language, 'home.todayNutrition')}
+            icon={<Utensils className="w-4 h-4 text-emerald-500" />}
+            value={todayNutrition.mealsCount > 0 ? `${todayNutrition.calories}` : '0'}
+            unit={todayNutrition.mealsCount > 0 ? 'kcal' : 'registros'}
+            helper={
+              todayNutrition.mealsCount > 0
+                ? `${todayNutrition.proteinG}g P · ${todayNutrition.mealsCount} comida(s)`
+                : 'Abrir Alba Food Scanner'
+            }
+            onClick={onOpenNutritionScanner}
+            ariaLabel={tAlba(language, 'home.todayNutrition')}
+          />
+        </motion.div>
+
+        <motion.div {...itemMotionProps} className="min-w-0">
+          <StatCard
+            label={tAlba(language, 'home.dailyHydration')}
+            icon={<Droplets className="w-4 h-4 text-sky-500" />}
+            value={`${hydrationPct}%`}
+            helper={`${loggedWaterMl.toLocaleString()} / ${hydrationTargetMl.toLocaleString()} ml`}
+            footer={
+              <div className="space-y-3">
+                <div className="h-2 w-full rounded-full bg-[var(--alba-surface-subtle)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-sky-500 transition-all duration-200"
+                    style={{ width: `${hydrationPct}%` }}
+                  />
+                </div>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  fullWidth
+                  onClick={() => handleQuickAddWater(250)}
+                  aria-label="Sumar 250 ml de agua"
+                  leftIcon={<Plus className="w-4 h-4 text-sky-500" />}
+                  className="text-xs font-mono-num"
+                >
+                  {tAlba(language, 'home.addWater250')}
+                </Button>
+              </div>
+            }
+          />
+        </motion.div>
+
+        <motion.div {...itemMotionProps} className="min-w-0">
+          <StatCard
+            label="Peso y consistencia"
+            icon={<Scale className="w-4 h-4 text-[#F04E23]" />}
+            value={
+              latestWeightKg
+                ? formatWeightUnit(latestWeightKg, weightUnit)
+                : `${logs.length}`
+            }
+            unit={latestWeightKg ? undefined : 'sesiones'}
+            helper={`${tAlba(language, 'home.streakDays', { days: streak })} · Ver analítica`}
+            onClick={onGoToProgress}
+            ariaLabel="Peso y consistencia"
+          />
+        </motion.div>
+      </motion.section>
+
+      {/* Franja sutil de membresía (solo Promedio) */}
+      {effectiveTier === 'promedio' && (
+        <motion.div {...sectionMotionProps} data-testid="home-stagger-block-membership">
+          <Card padding="md" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p className={`text-sm ${ALBA_CLASSES.textMuted} leading-relaxed`}>
+              <span className={`font-semibold ${ALBA_CLASSES.textPrimary}`}>Cuenta Promedio</span>
+              <span className="mx-1.5" aria-hidden="true">·</span>
+              Desbloquea Alba Pro (${proPriceUsd.toFixed(2)}/mes) o activa tu QR Elite presencial (${SCHEMA_BOUNDS.DEFAULT_ELITE_PRICE_USD}/mes).
+            </p>
+            <Button
+              variant="dark"
+              size="md"
+              onClick={() => onOpenMembership('pro')}
+              leftIcon={<QrCode className="w-4 h-4" />}
+              className="w-full sm:w-auto shrink-0"
+            >
+              Ver membresías
+            </Button>
+          </Card>
+        </motion.div>
+      )}
+
+      {/* 5. Espacio secundario: Alba Intelligence + Retos + Accesos rápidos */}
+      <motion.div
+        {...sectionMotionProps}
+        data-testid="home-stagger-block-secondary"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+      >
+        <motion.div {...itemMotionProps} className="lg:col-span-7 min-w-0">
+          <AlbaIntelligenceCard
+            profile={profile}
+            logs={logs}
+            routines={routines}
+            trainingPrograms={trainingPrograms}
+            liftLogs={liftLogs}
+            weights={weights}
+            nutritionLogs={nutritionLogs}
+            coachMemory={coachMemory}
+            onGoToTraining={onGoToTraining}
+            onGoToProgress={onGoToProgress}
+            onOpenNutritionScanner={onOpenNutritionScanner}
+          />
+        </motion.div>
+
+        <motion.div {...itemMotionProps} className="lg:col-span-5 space-y-6 min-w-0">
+          {/* Retos activos */}
+          <Card padding="md" className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Award className="w-4 h-4 text-[#F04E23] shrink-0" />
+                <h2 className={`font-display text-base font-bold truncate ${ALBA_CLASSES.textPrimary}`}>
+                  {tAlba(language, 'home.activeChallenges')}
+                </h2>
+              </div>
+              <Button
+                variant="ghost"
+                size="md"
+                onClick={onGoToProgress}
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+                className="px-3 text-xs text-[#F04E23] shrink-0"
+              >
+                {tAlba(language, 'home.viewAll')}
+              </Button>
+            </div>
+
+            <div className={ALBA_CLASSES.hairlineDivider}>
+              {topChallenges.map((c) => {
+                const pct = Math.min(
+                  100,
+                  Math.round((c.currentValue / Math.max(1, c.targetValue)) * 100)
+                );
+                return (
+                  <div key={c.id} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className={`text-sm font-semibold truncate ${ALBA_CLASSES.textPrimary}`}>
+                        {c.title}
+                      </p>
+                      <span className={`text-xs font-mono-num font-semibold shrink-0 ${ALBA_CLASSES.textMuted}`}>
+                        {c.currentValue}/{c.targetValue} {c.unit}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-[var(--alba-surface-subtle)] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          c.completed ? 'bg-emerald-500' : 'bg-[#F04E23]'
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+
+          {/* Accesos rápidos con ListItem reutilizable */}
+          <Card padding="none">
+            <div className="px-5 sm:px-6 pt-5 pb-3">
+              <h2 className={`font-display text-base font-bold ${ALBA_CLASSES.textPrimary}`}>
+                {tAlba(language, 'home.quickAccess')}
+              </h2>
+            </div>
+
+            <div className={ALBA_CLASSES.hairlineDivider}>
+              <ListItem
+                onClick={onGoToTraining}
+                leading={<Dumbbell className="w-4 h-4 text-[#F04E23]" />}
+                title="Entrenamiento, Rutinas y Alba Form"
+                subtitle="194 ejercicios técnicos y 36 deportes LA28"
+                showChevron
+              />
+              <ListItem
+                onClick={onOpenNutritionScanner}
+                leading={<Utensils className="w-4 h-4 text-emerald-500" />}
+                title="Nutrición y Alba Food Scanner"
+                subtitle="Escáner de platos, código de barras y macros"
+                showChevron
+              />
+              <ListItem
+                onClick={onGoToProgress}
+                leading={<CalendarCheck2 className="w-4 h-4 text-sky-500" />}
+                title="Calendario, Marcas y Composición"
+                subtitle="Analítica real multi-dominio y rangos de fuerza"
+                showChevron
+              />
+              <ListItem
+                onClick={onGoToCommunity}
+                leading={<Users className="w-4 h-4 text-[var(--alba-ink-muted)]" />}
+                title="Alba Social y Ciencia"
+                subtitle="Feed de atletas, videos y evidencia científica"
+                showChevron
+              />
+            </div>
+          </Card>
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+};

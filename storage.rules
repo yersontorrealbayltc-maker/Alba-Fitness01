@@ -1,0 +1,230 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Default deny catch-all: no blanket read or write anywhere
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == 'yersontorrealbayltc@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isSafeFileName(fileName) {
+      return fileName is string &&
+        fileName.size() >= 1 &&
+        fileName.size() <= 160 &&
+        fileName.matches('^[a-zA-Z0-9._\\-]+$') &&
+        !fileName.matches('.*\\.\\..*');
+    }
+
+    function isConversationParticipant(convId) {
+      return isSignedIn() && (
+        convId.matches('^' + request.auth.uid + '__[a-zA-Z0-9_\\-]+$') ||
+        convId.matches('^[a-zA-Z0-9_\\-]+__' + request.auth.uid + '$')
+      );
+    }
+
+    function namedUserDocPath(uid) {
+      return /databases/ai-studio-26611a43-0069-4d7c-9220-ef6e7f278f61/documents/users/$(uid);
+    }
+
+    function userDataCanUploadRichMedia(data) {
+      return data.role == 'coach' ||
+        data.membershipTier == 'elite' ||
+        (
+          data.membershipTier == 'pro' &&
+          (!('proStatus' in data) || data.proStatus == 'active') &&
+          (!('proExpiresAt' in data) || data.proExpiresAt == null || data.proExpiresAt > request.time)
+        );
+    }
+
+    function canUploadImageOrVideo() {
+      return isAdmin() || (
+        isSignedIn() &&
+        firestore.exists(namedUserDocPath(request.auth.uid)) &&
+        userDataCanUploadRichMedia(firestore.get(namedUserDocPath(request.auth.uid)).data)
+      );
+    }
+
+    function isAllowedAudio() {
+      return request.resource.contentType.matches('audio/(webm|ogg|mp4)') &&
+        request.resource.size > 0 &&
+        request.resource.size <= 250 * 1024;
+    }
+
+    function isAllowedImage() {
+      return request.resource.contentType.matches('image/(png|jpeg|webp)') &&
+        request.resource.size > 0 &&
+        request.resource.size <= 2 * 1024 * 1024;
+    }
+
+    function isAllowedVideo() {
+      return request.resource.contentType.matches('video/(mp4|webm)') &&
+        request.resource.size > 0 &&
+        request.resource.size <= 8 * 1024 * 1024;
+    }
+
+    function isAllowedDocument() {
+      return request.resource.contentType.matches('(application/pdf|text/plain|image/(png|jpeg|webp))') &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024;
+    }
+
+    // 1. Fotografías públicas (avatares, portadas, galería pública)
+    match /users/{userId}/public/photos/{fileName} {
+      allow read: if isSignedIn() && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && canUploadImageOrVideo() && isAllowedImage();
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    match /users/{userId}/avatars/{fileName} {
+      allow read: if isSignedIn() && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && canUploadImageOrVideo() && isAllowedImage();
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    match /users/{userId}/covers/{fileName} {
+      allow read: if isSignedIn() && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && canUploadImageOrVideo() && isAllowedImage();
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    // Publicaciones y stories públicos (imágenes o vídeos según categoría pública)
+    match /users/{userId}/posts/{fileName} {
+      allow read: if isSignedIn() && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && canUploadImageOrVideo() && (isAllowedImage() || isAllowedVideo());
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    match /users/{userId}/stories/{fileName} {
+      allow read: if isSignedIn() && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && canUploadImageOrVideo() && (isAllowedImage() || isAllowedVideo());
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    // 2. Fotografías privadas y escaneos alimentarios (estrictamente propietario o admin)
+    match /users/{userId}/private/photos/{fileName} {
+      allow read: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && isAllowedImage();
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    match /users/{userId}/food-scans/{fileName} {
+      allow read: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && isAllowedImage();
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    // 3. Vídeos (públicos vs privados)
+    match /users/{userId}/public/videos/{fileName} {
+      allow read: if isSignedIn() && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && canUploadImageOrVideo() && isAllowedVideo();
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    match /users/{userId}/videos/{fileName} {
+      allow read: if isSignedIn() && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && canUploadImageOrVideo() && isAllowedVideo();
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    match /users/{userId}/private/videos/{fileName} {
+      allow read: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && canUploadImageOrVideo() && isAllowedVideo();
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    // 4. Audios (públicos de comentarios/comunidad vs privados)
+    match /users/{userId}/audios/{fileName} {
+      allow read: if isSignedIn() && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && isAllowedAudio();
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    match /users/{userId}/comments/{fileName} {
+      allow read: if isSignedIn() && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && (
+          isAllowedAudio() ||
+          (canUploadImageOrVideo() && isAllowedImage())
+        );
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    match /users/{userId}/private/audios/{fileName} {
+      allow read: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && isAllowedAudio();
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    // 5. Mensajes privados (solo participantes de la conversación o propietario/admin)
+    match /conversations/{convId}/media/{fileName} {
+      allow read: if (isConversationParticipant(convId) || isAdmin()) && isSafeFileName(fileName);
+      allow write: if isConversationParticipant(convId) && isSafeFileName(fileName) &&
+        request.resource != null && (
+          isAllowedAudio() ||
+          (canUploadImageOrVideo() && isAllowedImage())
+        );
+      allow delete: if (isConversationParticipant(convId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    match /users/{userId}/dm/{convId}/{fileName} {
+      allow read: if (isOwner(userId) || isConversationParticipant(convId) || isAdmin()) && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isConversationParticipant(convId) && isSafeFileName(fileName) &&
+        request.resource != null && (
+          isAllowedAudio() ||
+          (canUploadImageOrVideo() && isAllowedImage())
+        );
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    match /users/{userId}/dm/{fileName} {
+      allow read: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && (
+          isAllowedAudio() ||
+          (canUploadImageOrVideo() && isAllowedImage())
+        );
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    // 6. Documentos personales (estrictamente propietario o admin)
+    match /users/{userId}/private/documents/{fileName} {
+      allow read: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && isAllowedDocument();
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+
+    match /users/{userId}/documents/{fileName} {
+      allow read: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+      allow write: if isOwner(userId) && isSafeFileName(fileName) &&
+        request.resource != null && isAllowedDocument();
+      allow delete: if (isOwner(userId) || isAdmin()) && isSafeFileName(fileName);
+    }
+  }
+}
