@@ -555,9 +555,7 @@ export const AppTopHeader: React.FC<AppHeaderProps> = ({
 
         {/* Right Action Cluster */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div className="hidden lg:block">
-            <PWAInstallButton compact />
-          </div>
+          <PWAInstallButton compact />
 
           {onToggleTheme && typeof isDark === 'boolean' && (
             <button

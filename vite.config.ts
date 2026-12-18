@@ -16,18 +16,32 @@ export default defineConfig(({command}) => {
       VitePWA({
         mode: isBuild ? 'production' : 'development',
         registerType: 'autoUpdate',
+        includeAssets: [
+          'favicon.ico',
+          'apple-touch-icon.png',
+          'icon.svg',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+        ],
         includeManifestIcons: false,
         manifest: {
           id: '/',
-          name: 'Alba Fitness — Asistencia y Rutinas',
+          name: 'Alba Fitness — Entrenamiento y Nutrición',
           short_name: 'Alba Fitness',
           description:
-            'Calendario de asistencia al gimnasio, rutinas personalizadas por usuario y recordatorios por inactividad.',
-          theme_color: '#111315',
-          background_color: '#F5F6F8',
+            'App móvil de gimnasio para Android y iPhone con asistencia, rutinas personalizadas, escáner nutricional y Alba Intelligence.',
+          lang: 'es',
+          dir: 'ltr',
+          theme_color: '#0A0C0F',
+          background_color: '#080A0D',
           display: 'standalone',
+          display_override: ['standalone', 'minimal-ui'],
+          orientation: 'portrait',
           start_url: '/',
           scope: '/',
+          categories: ['fitness', 'health', 'lifestyle'],
+          prefer_related_applications: false,
           icons: [
             {
               src: '/pwa-192x192.png',
@@ -48,6 +62,29 @@ export default defineConfig(({command}) => {
               purpose: 'maskable',
             },
           ],
+          shortcuts: [
+            {
+              name: 'Calendario y Asistencia',
+              short_name: 'Asistencia',
+              description: 'Registra tu entrenamiento del día y revisa tu racha.',
+              url: '/?tab=calendar',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Mis Rutinas',
+              short_name: 'Rutinas',
+              description: 'Abre tus rutinas personalizadas y registro de cargas.',
+              url: '/?tab=routines',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Alba Intelligence',
+              short_name: 'Coach IA',
+              description: 'Consulta tu entrenador inteligente de fuerza y nutrición.',
+              url: '/?tab=coach',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
         },
         workbox: {
           mode: isBuild ? 'production' : 'development',
@@ -56,7 +93,7 @@ export default defineConfig(({command}) => {
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/^\/__/, /^\/api\//, /\/[^/?]+\.[^/]+$/],
+          navigateFallbackDenylist: [/^\/__/, /^\/api\//, /^\/\.well-known\//, /\/[^/?]+\.[^/]+$/],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,jpg}'],
           globIgnores: ['**/node_modules/**/*', 'sw.js', 'workbox-*.js', 'src/assets/**/*'],
           runtimeCaching: [
@@ -105,7 +142,8 @@ export default defineConfig(({command}) => {
           ],
         },
         devOptions: {
-          enabled: false,
+          enabled: true,
+          type: 'module',
           suppressWarnings: true,
         },
       }),

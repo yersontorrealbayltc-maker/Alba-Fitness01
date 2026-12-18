@@ -4155,6 +4155,27 @@ export async function createAlbaApp(options?: {
     res.status(404).json({ ok: false, error: 'Endpoint API no encontrado o deshabilitado.' });
   });
 
+  // Mobile deep-link & store-verification manifests (Android App Links / TWA + iOS Universal Links)
+  const serveWellKnownJson = (filename: string) => (_req: Request, res: Response) => {
+    const candidates = [
+      path.resolve(process.cwd(), 'dist', '.well-known', filename),
+      path.resolve(process.cwd(), 'public', '.well-known', filename),
+    ];
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate)) {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        return res.sendFile(candidate);
+      }
+    }
+    return res.status(404).json({ ok: false, error: 'Mobile verification manifest not found.' });
+  };
+  app.get('/.well-known/assetlinks.json', serveWellKnownJson('assetlinks.json'));
+  app.get(
+    '/.well-known/apple-app-site-association',
+    serveWellKnownJson('apple-app-site-association')
+  );
+
   if (!options?.skipFrontendMiddleware) {
     if (process.env.NODE_ENV !== 'production') {
       const { createServer } = await import('vite');

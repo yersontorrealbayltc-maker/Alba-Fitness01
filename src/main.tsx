@@ -13,7 +13,7 @@ installGlobalClientErrorHandlers();
 
 let cleanupOnlineListener: (() => void) | null = null;
 
-if (import.meta.env.PROD) {
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
   registerSW({
     immediate: true,
     onRegisteredSW(_swUrl, registration) {
@@ -31,15 +31,6 @@ if (import.meta.env.PROD) {
       console.warn('Service Worker registration error:', error);
     },
   });
-} else if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-  navigator.serviceWorker
-    .getRegistrations()
-    .then((registrations) => {
-      registrations.forEach((registration) => {
-        registration.unregister().catch(() => {});
-      });
-    })
-    .catch(() => {});
 }
 
 if (import.meta.hot) {

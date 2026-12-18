@@ -9,6 +9,8 @@ import {
 import { AppTabContent } from './components/app/AppTabContent';
 import { AuthAndSecurityGates } from './components/app/AuthAndSecurityGates';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { MobileInstallBanner } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { afterNextPaint, recordAppOpenComplete } from './utils/perf';
 import { setActiveClientErrorTab } from './utils/clientErrorReporter';
 
@@ -100,7 +102,12 @@ function GymAppShell() {
     !state.profile ||
     (state.mfaLoaded && state.mfaConfig.enabled && !state.mfaUnlocked)
   ) {
-    return gatedScreen;
+    return (
+      <>
+        {gatedScreen}
+        <OfflineIndicator />
+      </>
+    );
   }
 
   const isViewingOwnProfile =
@@ -149,6 +156,8 @@ function GymAppShell() {
             onQuickCheckIn={() => void state.handleQuickTodayCheckIn()}
           />
 
+          <MobileInstallBanner />
+
           <div className="flex-1">
             <AppTabContent state={state} />
           </div>
@@ -163,6 +172,8 @@ function GymAppShell() {
           onSelectTab={state.handleSelectNavTab}
           onSelectSocialSection={state.handleSelectSocialSection}
         />
+
+        <OfflineIndicator />
 
         {state.isAdmin && perfDiagOpen && (
           <Suspense fallback={null}>

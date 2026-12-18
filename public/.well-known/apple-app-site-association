@@ -1,0 +1,19 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["REPLACE_TEAM_ID.com.albafitness.app"],
+        "components": [
+          {
+            "/": "/*",
+            "comment": "Matches all Alba Fitness web routes for Universal Links"
+          }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["REPLACE_TEAM_ID.com.albafitness.app"]
+  }
+}
