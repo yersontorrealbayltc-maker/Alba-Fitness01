@@ -4,12 +4,15 @@ import { ENGINE_EXERCISES } from '../trainingEngine/exercisesCatalog.js';
 import {
   resolveBiomechanicalBrainSpec,
   type BiomechanicalExerciseSpec,
+  type ValidationStatus,
 } from '../utils/biomechanicalBrain.js';
+import type { OpenReferenceAgreement } from '../utils/openSourceExerciseReferenceAdapter.js';
 import {
   placeOnFloor,
   resolveGlbApparatusForScene,
   resolveGlbImplementForType,
 } from '../utils/exercise3DAssets.js';
+import type { EquipmentRuleType } from './equipmentRules.js';
 import { PATTERNS, type MovementPatternId, type PatternVec3 } from './movementPatterns.js';
 
 type BiomechanicalArchetype = BiomechanicalExerciseSpec['archetype'];
@@ -17,8 +20,14 @@ type BiomechanicalArchetype = BiomechanicalExerciseSpec['archetype'];
 export interface ExerciseSpec {
   id: string;
   name: string;
+  /** Arquetipo biomecánico autoritativo emitido por Alba Biomechanical Brain. */
+  archetype: BiomechanicalArchetype;
   /** Patrón de movimiento del que hereda postura y anclajes base. */
   pattern: MovementPatternId;
+  /** Regla estricta de visibilidad de equipo 3D (barra vs mancuerna vs máquina vs corporal). */
+  equipmentRuleType: EquipmentRuleType;
+  /** Ángulo nominal del banco en grados (0 plano, 30/45 inclinado, -15 declinado) sin sobrescritura externa. */
+  benchAngleDeg: number | null;
   /** Nombre exacto del sub-nodo dentro del GLB de gimnasio (o undefined si es peso libre/corporal). */
   machineNode?: string;
   /** URL del GLB real empaquetado de la máquina (nunca rutas inexistentes). */
@@ -29,6 +38,15 @@ export interface ExerciseSpec {
   equipmentNode?: string;
   /** Nombre canónico del clip de animación. */
   animationClip: string;
+  /** Alias de clips GLB (incluye convenciones OpenGym3D / free-exercise-db). */
+  clipAliases: string[];
+  /** Estado explícito de validación técnica (nunca reutilizar animaciones no validadas). */
+  validationStatus: ValidationStatus;
+  /** Aviso explícito cuando el ejercicio está pendiente de validación técnica. */
+  validationNotice?: string;
+  /** Referencia abierta enlazada (solo contraste/metadata; Alba mantiene autoridad cinemática). */
+  openReferenceId: string | null;
+  openReferenceAgreement: OpenReferenceAgreement;
   /** Ajuste fino opcional de escala. */
   scale?: number;
   /** Excepciones puntuales de posición/rotación respecto al patrón base. */
@@ -39,9 +57,12 @@ export interface ExerciseSpec {
 }
 
 const ARCHETYPE_TO_PATTERN: Partial<Record<BiomechanicalArchetype, MovementPatternId>> = {
+  // Horizontal push
   bench_press: 'horizontal_push',
   bench_press_incline: 'horizontal_push',
   bench_press_decline: 'horizontal_push',
+  chest_press_machine: 'horizontal_push',
+  cable_fly: 'horizontal_push',
   dumbbell_fly: 'horizontal_push',
   pushup: 'horizontal_push',
   pushup_incline: 'horizontal_push',
@@ -49,77 +70,163 @@ const ARCHETYPE_TO_PATTERN: Partial<Record<BiomechanicalArchetype, MovementPatte
   pushup_diamond: 'horizontal_push',
   pushup_archer: 'horizontal_push',
   pseudo_planche_pushup: 'horizontal_push',
+  tuck_planche_pushup: 'horizontal_push',
+  planche_scap_shrugs: 'horizontal_push',
   plyo_pushup: 'horizontal_push',
-  chest_dip: 'horizontal_push',
+  dip_bars: 'horizontal_push',
+  dip_rings: 'horizontal_push',
   bench_dips: 'horizontal_push',
 
+  // Horizontal pull
   barbell_row: 'horizontal_pull',
-  cable_row: 'horizontal_pull',
-  chest_supported_row: 'horizontal_pull',
+  seated_cable_row: 'horizontal_pull',
   one_arm_db_row: 'horizontal_pull',
   inverted_row: 'horizontal_pull',
   inverted_row_rings: 'horizontal_pull',
+  front_lever_rows: 'horizontal_pull',
   face_pull: 'horizontal_pull',
   reverse_fly: 'horizontal_pull',
 
-  overhead_press_standing: 'vertical_push',
+  // Vertical push
+  overhead_press: 'vertical_push',
   overhead_press_seated: 'vertical_push',
+  log_press: 'vertical_push',
+  split_jerk: 'vertical_push',
   landmine_press: 'vertical_push',
   pike_pushup: 'vertical_push',
-  hspu: 'vertical_push',
+  hspu_wall: 'vertical_push',
+  handstand: 'vertical_push',
   lateral_raise: 'vertical_push',
-  front_raise: 'vertical_push',
   ytw_shoulders: 'vertical_push',
+  shoulder_flexion: 'vertical_push',
   shrugs: 'vertical_push',
+  pommel_support: 'vertical_push',
+  sandbag_shoulder: 'vertical_push',
 
+  // Vertical pull
   pullup_bar: 'vertical_pull',
+  l_sit_pullup: 'vertical_pull',
+  active_hang: 'vertical_pull',
+  rope_climb: 'vertical_pull',
   lat_pulldown: 'vertical_pull',
   straight_arm_pulldown: 'vertical_pull',
   dumbbell_pullover: 'vertical_pull',
   muscle_up: 'vertical_pull',
 
-  squat_back: 'knee_dominant',
-  squat_front: 'knee_dominant',
-  squat_goblet: 'knee_dominant',
+  // Knee dominant
+  squat: 'knee_dominant',
+  front_squat: 'knee_dominant',
+  goblet_squat: 'knee_dominant',
   overhead_squat: 'knee_dominant',
   leg_press_45: 'knee_dominant',
   hack_squat: 'knee_dominant',
   leg_extension: 'knee_dominant',
   lunge: 'knee_dominant',
+  overhead_lunge: 'knee_dominant',
   bulgarian_split_squat: 'knee_dominant',
   step_up: 'knee_dominant',
   pistol_squat: 'knee_dominant',
-  wall_sit: 'knee_dominant',
+  thruster: 'knee_dominant',
+  wall_ball: 'knee_dominant',
+  jump_plyo: 'knee_dominant',
+  skater_jump: 'knee_dominant',
+  hip_abduction: 'knee_dominant',
 
-  deadlift_conventional: 'hip_hinge',
-  deadlift_sumo: 'hip_hinge',
-  romanian_deadlift: 'hip_hinge',
-  good_morning: 'hip_hinge',
+  // Hip hinge & posterior chain
+  deadlift_hinge: 'hip_hinge',
+  sumo_deadlift: 'hip_hinge',
+  rdl_hinge: 'hip_hinge',
+  hex_bar_deadlift: 'hip_hinge',
+  clean_lift: 'hip_hinge',
+  snatch: 'hip_hinge',
+  atlas_stone: 'hip_hinge',
   hip_thrust: 'hip_hinge',
   glute_bridge: 'hip_hinge',
+  gym_bridge: 'hip_hinge',
   kettlebell_swing: 'hip_hinge',
-  leg_curl_seated: 'hip_hinge',
-  leg_curl_lying: 'hip_hinge',
+  seated_leg_curl: 'hip_hinge',
+  leg_curl: 'hip_hinge',
   nordic_curl: 'hip_hinge',
-  back_extension: 'hip_hinge',
 
+  // Arm isolation
   bicep_curl: 'arm_isolation',
   hammer_curl: 'arm_isolation',
   preacher_curl: 'arm_isolation',
-  triceps_pushdown: 'arm_isolation',
+  triceps_extension: 'arm_isolation',
   triceps_overhead: 'arm_isolation',
   french_press: 'arm_isolation',
   wrist_prep: 'arm_isolation',
 
+  // Calves / lower leg
   calf_raise: 'calves',
+  seated_calf_raise: 'calves',
+  tibialis_raise: 'calves',
 
-  cardio_erg: 'cardio',
+  // Cardio / conditioning / locomotion
+  cardio_run: 'cardio',
+  running_drill: 'cardio',
+  rowing_erg: 'cardio',
+  ski_erg: 'cardio',
+  cycling: 'cardio',
+  elliptical: 'cardio',
+  stair_climber: 'cardio',
+  hiit_interval_drill: 'cardio',
+  battle_ropes: 'cardio',
+  sled_push: 'cardio',
+  sled_drag: 'cardio',
   burpee: 'cardio',
   mountain_climbers: 'cardio',
   jumping_jacks: 'cardio',
   jump_rope: 'cardio',
   swimming: 'cardio',
-  a_skip: 'cardio',
+
+  // Core / gymnastics / mobility (explicit so regexes never misclassify as horizontal_push!)
+  plank_core: 'core',
+  side_plank: 'core',
+  crunch_core: 'core',
+  ab_wheel: 'core',
+  hollow_hold: 'core',
+  hollow_rocks: 'core',
+  dead_bug: 'core',
+  bird_dog: 'core',
+  pallof_press: 'core',
+  landmine_rotation: 'core',
+  hanging_leg_raise: 'core',
+  dragon_flag: 'core',
+  l_sit: 'core',
+  v_sit: 'core',
+  seated_compression: 'core',
+  planche: 'core',
+  tuck_planche: 'core',
+  planche_lean: 'core',
+  planche_negatives: 'core',
+  front_lever: 'core',
+  tuck_front_lever: 'core',
+  front_lever_negatives: 'core',
+  front_lever_raises: 'core',
+  skin_the_cat: 'core',
+  ring_support: 'core',
+  iron_cross: 'core',
+  human_flag: 'core',
+  tap_swing: 'core',
+  happy_baby_stretch: 'core',
+  splits_pancake: 'core',
+  thoracic_rotation: 'core',
+  ankle_mobility_wall: 'core',
+  hip_airplane: 'core',
+  external_rotation: 'core',
+  neck_training: 'core',
+  farmers_walk: 'core',
+  yoke_carry: 'core',
+  turkish_getup: 'core',
+  med_ball_throw: 'core',
+  shot_put: 'core',
+  agility_drill: 'core',
+  forward_roll: 'core',
+  cartwheel: 'core',
+  back_handspring: 'core',
+  balance_beam: 'core',
+  zanetti_lift: 'core',
 };
 
 function inferMovementPattern(
@@ -226,9 +333,38 @@ function toPascalClipName(archetype: string): string {
     .join('');
 }
 
+function resolveEquipmentRuleType(brain: BiomechanicalExerciseSpec): EquipmentRuleType {
+  const impl = brain.equipment.implement;
+  if (impl === 'barbell' || impl === 'ez_bar' || impl === 'hex_bar' || impl === 'landmine_bar') {
+    return 'barbell';
+  }
+  if (impl === 'dumbbells' || impl === 'kettlebell') {
+    return 'dumbbell';
+  }
+  if (
+    brain.equipment.sceneType === 'seated_machine' ||
+    brain.equipment.sceneType === 'prone_machine' ||
+    brain.equipment.sceneType === 'leg_press_45' ||
+    brain.equipment.sceneType === 'hack_squat_sled' ||
+    brain.equipment.sceneType.startsWith('cable_') ||
+    brain.equipment.sceneType === 'ergometer'
+  ) {
+    return 'machine';
+  }
+  return 'bodyweight';
+}
+
 function buildFineTune(brain: BiomechanicalExerciseSpec): ExerciseSpec['fineTune'] | undefined {
   if (brain.archetype === 'bench_press_incline') {
-    return { position: [0, 0.48, 0.12], rotation: [-Math.PI / 3, 0, 0] };
+    // Preserve exact incline bench angle from Alba Biomechanical Brain (30° -> -60° torso, 45° -> -45° torso)
+    const angleDeg =
+      typeof brain.equipment.benchAngleDeg === 'number'
+        ? Math.min(60, Math.max(15, brain.equipment.benchAngleDeg))
+        : brain.equipment.sceneType === 'incline_bench_45'
+          ? 45
+          : 30;
+    const torsoRotX = -((90 - angleDeg) * Math.PI) / 180;
+    return { position: [0, 0.48, 0.12], rotation: [torsoRotX, 0, 0] };
   }
   if (brain.archetype === 'bench_press_decline') {
     return { position: [0, 0.52, 0.08], rotation: [-(Math.PI / 2 + 0.26), 0, 0] };
@@ -240,6 +376,51 @@ function buildFineTune(brain: BiomechanicalExerciseSpec): ExerciseSpec['fineTune
     return { position: [0, 0.48, 0], rotation: [-Math.PI / 4, 0, 0] };
   }
   return undefined;
+}
+
+function buildExerciseSpecFromBrain(
+  id: string,
+  name: string,
+  muscleGroup: string,
+  brain: BiomechanicalExerciseSpec
+): ExerciseSpec {
+  const pattern = inferMovementPattern(brain, muscleGroup, name);
+  const apparatus = resolveGlbApparatusForScene(brain.equipment.sceneType, name);
+  const implement = resolveGlbImplementForType(brain.equipment.implement);
+  const isUnvalidated =
+    brain.validationStatus !== 'validated' ||
+    brain.openReference?.agreement === 'pending_technical_validation' ||
+    brain.openReference?.agreement === 'conflict_detected';
+
+  const canonicalClip = isUnvalidated
+    ? 'PendingValidation'
+    : toPascalClipName(brain.archetype || id);
+  const clipAliases = isUnvalidated
+    ? []
+    : Array.from(new Set([canonicalClip, ...(brain.openReference?.glbClipAliases ?? [])]));
+
+  return {
+    id,
+    name,
+    archetype: brain.archetype,
+    pattern,
+    equipmentRuleType: resolveEquipmentRuleType(brain),
+    benchAngleDeg: brain.equipment.benchAngleDeg,
+    machineNode: apparatus?.nodeName,
+    machineUrl: apparatus?.url,
+    equipmentUrl: implement?.url,
+    equipmentNode: implement?.nodeName,
+    animationClip: canonicalClip,
+    clipAliases,
+    validationStatus: isUnvalidated ? 'pending_technical_validation' : 'validated',
+    validationNotice: isUnvalidated
+      ? brain.validationNotice ||
+        'Pendiente de validación técnica: sin especificación biomecánica completa para demostración 3D.'
+      : undefined,
+    openReferenceId: brain.openReference?.referenceId ?? null,
+    openReferenceAgreement: brain.openReference?.agreement ?? 'alba_native_only',
+    fineTune: buildFineTune(brain),
+  };
 }
 
 function buildFullPatternExerciseCatalog(): ExerciseSpec[] {
@@ -265,21 +446,7 @@ function buildFullPatternExerciseCatalog(): ExerciseSpec[] {
       exerciseName: item.name,
       muscleGroup: item.muscleGroup,
     });
-    const pattern = inferMovementPattern(brain, item.muscleGroup, item.name);
-    const apparatus = resolveGlbApparatusForScene(brain.equipment.sceneType, item.name);
-    const implement = resolveGlbImplementForType(brain.equipment.implement);
-
-    list.push({
-      id: item.id,
-      name: item.name,
-      pattern,
-      machineNode: apparatus?.nodeName,
-      machineUrl: apparatus?.url,
-      equipmentUrl: implement?.url,
-      equipmentNode: implement?.nodeName,
-      animationClip: toPascalClipName(brain.archetype || item.id),
-      fineTune: buildFineTune(brain),
-    });
+    list.push(buildExerciseSpecFromBrain(item.id, item.name, item.muscleGroup, brain));
   }
 
   return list;
@@ -299,15 +466,81 @@ export function resolveEngineExerciseSpec(idOrName: string): ExerciseSpec | null
   if (byId) return byId;
 
   const normalized = clean.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const exact = EXERCISES.find((e) => {
+    const n = e.name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return n === normalized;
+  });
+  if (exact) return exact;
+
   return (
     EXERCISES.find((e) => {
       const n = e.name
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '');
-      return n === normalized || n.includes(normalized) || normalized.includes(n);
+      return n.includes(normalized) || normalized.includes(n);
     }) ?? null
   );
+}
+
+export interface EngineExerciseResolution {
+  validated: boolean;
+  validationStatus: ValidationStatus;
+  validationNotice?: string;
+  spec: ExerciseSpec | null;
+}
+
+/**
+ * Resuelve cualquier ejercicio (del catálogo o personalizado) garantizando honestidad técnica:
+ * si carece de validación biomecánica completa o presenta conflicto abierto, devuelve
+ * explícitamente `validationStatus: 'pending_technical_validation'` y nunca reutiliza otro movimiento.
+ */
+export function resolveEngineExerciseSpecWithValidation(
+  idOrName: string,
+  muscleGroup = ''
+): EngineExerciseResolution {
+  const existing = resolveEngineExerciseSpec(idOrName);
+  if (existing && existing.validationStatus === 'validated') {
+    return {
+      validated: true,
+      validationStatus: 'validated',
+      spec: existing,
+    };
+  }
+
+  const brain = resolveBiomechanicalBrainSpec({
+    exerciseName: idOrName,
+    muscleGroup,
+  });
+  if (
+    brain.validationStatus !== 'validated' ||
+    brain.openReference?.agreement === 'pending_technical_validation' ||
+    brain.openReference?.agreement === 'conflict_detected'
+  ) {
+    return {
+      validated: false,
+      validationStatus: 'pending_technical_validation',
+      validationNotice:
+        brain.validationNotice ||
+        'Pendiente de validación técnica: este ejercicio aún no dispone de trayectoria 3D verificada.',
+      spec: null,
+    };
+  }
+
+  const dynamicSpec = buildExerciseSpecFromBrain(
+    `dynamic_${brain.archetype}`,
+    idOrName,
+    muscleGroup,
+    brain
+  );
+  return {
+    validated: true,
+    validationStatus: 'validated',
+    spec: dynamicSpec,
+  };
 }
 
 /**

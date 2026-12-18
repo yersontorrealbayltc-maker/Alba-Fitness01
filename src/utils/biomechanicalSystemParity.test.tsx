@@ -476,6 +476,21 @@ describe('Alba Biomechanical 3-Layer System (Brain + Core + 2D/3D Engine)', () =
     expect(getExerciseMovementGuide('Soporte en Anillas (Support Hold -> RTO progresivo)', 'Pecho', 'ex-gym-ring-support').brainSpec.equipment.sceneType).toBe('rings');
     expect(getExerciseMovementGuide('Remo invertido en anillas', 'Espalda', 'ex-ring-inverted-row').brainSpec.equipment.sceneType).toBe('rings');
 
+    // Open-source adapter distinguishes barbell vs dumbbell incline press and barbell vs cable rows
+    // WITHOUT ever overwriting Alba's authoritative benchAngleDeg, sceneType, or trajectory
+    const inclineBarbell = getExerciseMovementGuide('Press inclinado a 45° con barra', 'Pecho', 'ex-incline-bench').brainSpec;
+    const inclineDumbbell = getExerciseMovementGuide('Press inclinado con mancuernas', 'Pecho', 'ex-incline-db-press').brainSpec;
+    expect(inclineBarbell.openReference?.referenceId).toBe('Barbell_Incline_Bench_Press_-_Medium_Grip');
+    expect(inclineBarbell.equipment.benchAngleDeg).toBe(45);
+    expect(inclineDumbbell.openReference?.referenceId).toBe('Incline_Dumbbell_Press');
+    expect(inclineDumbbell.equipment.implement).toBe('dumbbells');
+
+    const barbellRowSpec = getExerciseMovementGuide('Remo con barra', 'Espalda', 'ex-barbell-row').brainSpec;
+    const seatedCableRowSpec = getExerciseMovementGuide('Remo en polea sentado', 'Espalda', 'ex-seated-cable-row').brainSpec;
+    expect(barbellRowSpec.openReference?.referenceId).toBe('Bent_Over_Barbell_Row');
+    expect(seatedCableRowSpec.openReference?.referenceId).toBe('Seated_Cable_Rows');
+    expect(barbellRowSpec.equipment.sceneType).not.toBe(seatedCableRowSpec.equipment.sceneType);
+
     // Unverified custom text explicitly reports pending_technical_validation
     const unknownSpec = resolveBiomechanicalBrainSpec({
       exerciseName: 'Movimiento Experimental Inventado Sin Datos XYZ',
@@ -596,6 +611,18 @@ describe('Alba Biomechanical 3-Layer System (Brain + Core + 2D/3D Engine)', () =
     const unavailable2D = screen.getByTestId('exercise-schematic-unavailable');
     expect(unavailable2D.textContent).toMatch(/Pendiente de validación técnica/i);
     unmount2D();
+
+    // 2b. Even direct Kinematic2DCanvasSvg rendering must explicitly display Pendiente de validación técnica
+    const { unmount: unmountDirect2D } = render(
+      <Kinematic2DCanvasSvg
+        biomechanics={unknownSpec.interpreted}
+        brainSpec={unknownSpec}
+        exerciseName={unverifiedName}
+      />
+    );
+    const unavailableDirect2D = screen.getByTestId('exercise-schematic-unavailable');
+    expect(unavailableDirect2D.textContent).toMatch(/Pendiente de validación técnica/i);
+    unmountDirect2D();
 
     // 3. 3D component must render honest pending validation card if given an unvalidated spec
     const { unmount: unmount3D } = render(

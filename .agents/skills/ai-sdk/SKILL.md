@@ -19,7 +19,7 @@ triggers:
 
 # AI SDK — Alba Intelligence & `@google/genai` Server Architecture
 
-Runtime modules: `server/geminiService.ts`, `server/gemini/*`, and `src/skills/skillsRegistry.ts` (`buildSkillContextPrompt`).
+Runtime modules: `server/geminiService.ts`, `server/gemini/*`, and `shared/skills/skillsRegistry.ts` (`buildSkillContextPrompt`, re-exported via `src/skills/index.ts`).
 
 ## Non-Negotiable Architecture Rules
 1. **Server-Side Only**: All `@google/genai` calls live in `server/` behind authenticated Express `/api/ai/*` endpoints. Never expose `GEMINI_API_KEY` or invoke Gemini directly from browser code.

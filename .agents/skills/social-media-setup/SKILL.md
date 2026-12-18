@@ -19,7 +19,7 @@ triggers:
 
 # Social Media Setup — Alba Social
 
-Runtime implementation: `evaluateSocialMediaSetup` in `src/skills/assessmentAndProfileSkill.ts`, powering Alba Social flows in `src/components/CommunityView.tsx`, `src/components/social/AthleticCommunityHub.tsx`, `src/components/InstagramProfileView.tsx`, and `src/components/StoriesBarAndViewer.tsx`.
+Runtime implementation: `evaluateSocialMediaSetup` in `shared/skills/assessmentAndProfileSkill.ts` (re-exported via `src/skills/index.ts`), powering Alba Social flows in `src/components/CommunityView.tsx`, `src/components/social/AthleticCommunityHub.tsx`, `src/components/InstagramProfileView.tsx`, and `src/components/StoriesBarAndViewer.tsx`.
 
 ## Setup Checklist Pillars
 1. **Public Identity**: Valid `@username`, high-contrast avatar, cover image, and niche bio (e.g., training discipline + goal).

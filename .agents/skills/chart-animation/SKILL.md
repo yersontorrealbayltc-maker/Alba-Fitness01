@@ -19,7 +19,7 @@ triggers:
 
 # Chart Animation — Alba Fitness Data Visualization Motion
 
-Runtime helpers: `ALBA_CHART_ANIMATION` and `getChartAnimationProps(reducedMotion)` in `src/skills/motionAndUiTokens.ts`.
+Runtime helpers: `ALBA_CHART_ANIMATION` and `getChartAnimationProps(reducedMotion)` in `shared/skills/motionAndUiTokens.ts` (re-exported via `src/skills/index.ts`).
 
 ## Chart Motion Standards
 1. **Intentional Duration**: Initial line/bar/area chart reveal runs `420–550ms` with smooth deceleration (`ease-out`), never sluggish multi-second sweeps.

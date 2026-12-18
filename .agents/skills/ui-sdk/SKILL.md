@@ -19,7 +19,7 @@ triggers:
 ## Single Source of Truth
 - **Tokens**: `src/design/tokens.ts` (`ALBA_TOKENS`, `ALBA_CLASSES`) and CSS custom properties in `src/index.css`.
 - **Primitives**: `src/components/ui/index.ts` (`Button`, `Card`, `BottomNav`, `BottomSheet`, `CollapsibleSection`, `ListItem`, `ProgressRing`, `Skeleton`, `StatCard`).
-- **Motion & Chart Extensions**: `src/skills/motionAndUiTokens.ts`.
+- **Motion & Chart Extensions**: `shared/skills/motionAndUiTokens.ts` (re-exported via `src/skills/index.ts`).
 
 ## Component Contracts
 1. Prefer primitives from `src/components/ui` over ad-hoc button/card divs so spacing, border radii, focus states, and 48px touch heights stay consistent across Alba Fitness and Alba Social.

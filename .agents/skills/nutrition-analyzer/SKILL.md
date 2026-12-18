@@ -18,7 +18,7 @@ triggers:
 
 # Nutrition Analyzer — Alba Fitness
 
-Runtime implementation: `analyzeNutritionIntake` in `src/skills/nutritionAndFitnessSkill.ts`, paired with `server/nutritionService.ts`, `src/components/NutritionMacrosCard.tsx`, and `src/components/AlbaFoodScanner.tsx`.
+Runtime implementation: `analyzeNutritionIntake` in `shared/skills/nutritionAndFitnessSkill.ts` (re-exported via `src/skills/index.ts`), paired with `server/nutritionService.ts`, `src/components/NutritionMacrosCard.tsx`, and `src/components/AlbaFoodScanner.tsx`.
 
 ## Analytical Protocol
 1. **Macro Plausibility Gate**: Cross-check reported calories against `4 * protein + 4 * carbs + 9 * fat` (flag >15% discrepancy as a label or portion entry error).

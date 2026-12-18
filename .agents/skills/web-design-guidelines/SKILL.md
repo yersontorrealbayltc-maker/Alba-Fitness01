@@ -33,4 +33,4 @@ triggers:
    - Provide loading skeletons, empty states with clear recovery CTAs, and actionable error alerts.
    - Every `<img>` sets descriptive `alt`, `decoding="async"`, and safe fallback styling.
 5. **Reduced Motion**:
-   - Honor `prefers-reduced-motion: reduce` across all CSS transitions, `motion/react` animations, and chart renders (`src/skills/motionAndUiTokens.ts`).
+   - Honor `prefers-reduced-motion: reduce` across all CSS transitions, `motion/react` animations, and chart renders (`shared/skills/motionAndUiTokens.ts`, re-exported via `src/skills/index.ts`).

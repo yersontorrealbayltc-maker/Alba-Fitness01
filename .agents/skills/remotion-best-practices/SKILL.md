@@ -19,7 +19,7 @@ triggers:
 
 # Remotion Best Practices — Workout Recaps, Stories & Reels
 
-Runtime helpers: `ALBA_REEL_COMPOSITIONS`, `interpolateFrame()`, and `computeRecapSceneTimeline()` in `src/skills/motionAndUiTokens.ts`.
+Runtime helpers: `ALBA_REEL_COMPOSITIONS`, `interpolateFrame()`, and `computeRecapSceneTimeline()` in `shared/skills/motionAndUiTokens.ts` (re-exported via `src/skills/index.ts`).
 
 ## Deterministic Composition Principles
 1. **Pure Frame-Driven State**: Express every visual property (opacity, translation, progress bar, counter) as a deterministic function of `(frame, fps)` using clamped interpolation (`extrapolateLeft: 'clamp'`, `extrapolateRight: 'clamp'`) — never rely on `setInterval` or unseeded `Math.random()`.

@@ -18,7 +18,7 @@ triggers:
 
 # Assessment — Athletic Readiness & Baseline Screening
 
-Runtime implementation: `runAthleticAssessment` in `src/skills/assessmentAndProfileSkill.ts`, aligned with `src/components/AlbaTrainingWizardModal.tsx` and `src/components/progress/DailyCheckInAndSleepCard.tsx`.
+Runtime implementation: `runAthleticAssessment` in `shared/skills/assessmentAndProfileSkill.ts` (re-exported via `src/skills/index.ts`), aligned with `src/components/AlbaTrainingWizardModal.tsx` and `src/components/progress/DailyCheckInAndSleepCard.tsx`.
 
 ## Assessment Pillars
 1. **Training Experience & Consistency**: Evaluates declared `level` (`beginner`, `intermediate`, `advanced`), `weeklyTargetDays`, and actual recent attendance ratio.

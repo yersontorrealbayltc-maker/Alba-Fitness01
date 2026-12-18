@@ -145,15 +145,31 @@ export const OPEN_EXERCISE_REFERENCE_TABLE: readonly OpenExerciseReferenceRecord
     license: 'The Unlicense (Public Domain)',
     canonicalEnName: 'Barbell Incline Bench Press - Medium Grip',
     albaArchetypes: ['bench_press_incline'],
-    matchKeywords: ['press inclinado', 'incline bench', 'incline press'],
+    matchKeywords: ['press inclinado con barra', 'incline barbell bench', 'incline bench press'],
     force: 'push',
     mechanic: 'compound',
-    expectedEquipments: ['incline_bench_30', 'incline_bench_45', 'barbell', 'dumbbells'],
+    expectedEquipments: ['incline_bench_30', 'incline_bench_45', 'barbell'],
     expectedPostures: ['reclined_bench'],
     expectedBenchAngleRange: [25, 45],
     primaryMusclesEs: ['Pectoral clavicular'],
     secondaryMusclesEs: ['Deltoides anterior', 'Tríceps'],
-    glbClipAliases: ['InclineBenchPress', 'InclinePress'],
+    glbClipAliases: ['InclineBenchPress', 'BarbellInclineBenchPress', 'InclinePress'],
+  },
+  {
+    referenceId: 'Incline_Dumbbell_Press',
+    sourceId: 'free-exercise-db',
+    license: 'The Unlicense (Public Domain)',
+    canonicalEnName: 'Incline Dumbbell Press',
+    albaArchetypes: ['bench_press_incline'],
+    matchKeywords: ['press inclinado con mancuernas', 'incline dumbbell press', 'incline db press'],
+    force: 'push',
+    mechanic: 'compound',
+    expectedEquipments: ['incline_bench_30', 'incline_bench_45', 'dumbbells'],
+    expectedPostures: ['reclined_bench'],
+    expectedBenchAngleRange: [25, 45],
+    primaryMusclesEs: ['Pectoral clavicular'],
+    secondaryMusclesEs: ['Deltoides anterior', 'Tríceps'],
+    glbClipAliases: ['InclineDumbbellPress', 'InclineBenchPress', 'InclinePress'],
   },
   {
     referenceId: 'Decline_Barbell_Bench_Press',
@@ -1197,13 +1213,28 @@ function familyToForce(family: BiomechanicalFamily, isIsometric: boolean): Refer
  * for a given Alba exercise specification without overriding Alba's biomechanical authority.
  */
 export function resolveOpenSourceExerciseReference(
-  spec: Pick<BiomechanicalExerciseSpec, 'archetype' | 'exerciseName'>
+  spec: Pick<BiomechanicalExerciseSpec, 'archetype' | 'exerciseName'> &
+    Partial<Pick<BiomechanicalExerciseSpec, 'equipment'>>
 ): OpenExerciseReferenceRecord | null {
-  // 1. Exact archetype match (highest precision — prevents cross-family false positives)
-  const byArchetype = OPEN_EXERCISE_REFERENCE_TABLE.find((rec) =>
+  // 1. Exact archetype match (highest precision — prevents cross-family false positives).
+  //    When multiple open-source records share an archetype (e.g., barbell vs. dumbbell incline press),
+  //    select the candidate aligned with Alba's implement/scene without ever mutating Alba's spec.
+  const archetypeMatches = OPEN_EXERCISE_REFERENCE_TABLE.filter((rec) =>
     rec.albaArchetypes.includes(spec.archetype)
   );
-  if (byArchetype) return byArchetype;
+  if (archetypeMatches.length === 1) return archetypeMatches[0];
+  if (archetypeMatches.length > 1) {
+    const impl = spec.equipment?.implement;
+    const scene = spec.equipment?.sceneType;
+    const exactImpl = impl
+      ? archetypeMatches.find((rec) => rec.expectedEquipments.includes(impl))
+      : undefined;
+    if (exactImpl) return exactImpl;
+    const exactScene = scene
+      ? archetypeMatches.find((rec) => rec.expectedEquipments.includes(scene))
+      : undefined;
+    return exactScene ?? archetypeMatches[0];
+  }
 
   // 2. If Alba already classified a specialized native archetype (e.g. burpee, agility_drill,
   //    med_ball_throw, cardio_run, dead_bug, jump_plyo), do NOT force-match another exercise by keyword.

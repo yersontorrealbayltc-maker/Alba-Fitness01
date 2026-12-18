@@ -404,4 +404,37 @@ describe('ProfileSkillsOptimizationCard UI integration', () => {
     expect(screen.getByText(/Volumen semanal RP/i)).toBeTruthy();
     expect(screen.getByText(/Sincronía Fitness-Nutrición/i)).toBeTruthy();
   });
+
+  it('audits all 15 .agents/skills/*/SKILL.md files for zero duplicates and zero broken repository file references', () => {
+    const skillsDir = path.resolve(process.cwd(), '.agents/skills');
+    const dirs = fs.readdirSync(skillsDir).sort();
+    expect(dirs).toHaveLength(15);
+
+    const seenNames = new Set<string>();
+    const brokenPaths: string[] = [];
+
+    for (const dir of dirs) {
+      const filePath = path.join(skillsDir, dir, 'SKILL.md');
+      expect(fs.existsSync(filePath), `Falta SKILL.md en ${dir}`).toBe(true);
+      const content = fs.readFileSync(filePath, 'utf8');
+      const fm = content.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
+      const rawName = fm.match(/^name:\s*(.+)$/m)?.[1]?.trim().replace(/^["']|["']$/g, '') ?? '';
+      expect(rawName).toBe(dir);
+      expect(seenNames.has(rawName), `Nombre duplicado: ${rawName}`).toBe(false);
+      seenNames.add(rawName);
+      expect(ALBA_SKILL_MAP[rawName as keyof typeof ALBA_SKILL_MAP]).toBeDefined();
+
+      const referencedPaths =
+        content.match(/`([a-zA-Z0-9_./-]+\.(?:ts|tsx|js|jsx|json|md|css|glb|rules|html))`/g) || [];
+      for (const token of referencedPaths) {
+        const rel = token.slice(1, -1).replace(/^\//, '');
+        if (rel.includes('*') || !rel.includes('/')) continue;
+        if (!fs.existsSync(path.resolve(process.cwd(), rel))) {
+          brokenPaths.push(`${dir}/SKILL.md -> ${rel}`);
+        }
+      }
+    }
+
+    expect(brokenPaths).toEqual([]);
+  });
 });

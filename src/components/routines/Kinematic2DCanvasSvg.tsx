@@ -157,6 +157,26 @@ export const Kinematic2DCanvasSvg: React.FC<Kinematic2DCanvasSvgProps> = ({
     [brainSpec, effectiveProgress]
   );
 
+  if (!kinematicState.isVerifiedForAnimation) {
+    return (
+      <div
+        ref={containerRef}
+        data-testid="exercise-schematic-unavailable"
+        data-kinematic-engine="pending-technical-validation"
+        data-visual-status="unavailable"
+        className={`rounded-2xl border border-dashed border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] p-4 space-y-1.5 ${className}`}
+      >
+        <p className="text-xs font-bold uppercase tracking-wider text-[#F04E23]">
+          Pendiente de validación técnica
+        </p>
+        <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+          {brainSpec.validationNotice ||
+            'Este ejercicio no dispone todavía de validación biomecánica completa para demostración 2D.'}
+        </p>
+      </div>
+    );
+  }
+
   const frame: EnhancedKinematic2DFrame = kinematicState.frame2D;
   const skel = frame.skeleton;
   const isFrontView = frame.cameraView === 'front';

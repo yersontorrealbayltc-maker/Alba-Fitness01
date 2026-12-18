@@ -22,7 +22,7 @@ triggers:
 
 # RP Training — Renaissance Periodization Volume & Mesocycle Engine
 
-Runtime implementation: `src/skills/rpTrainingSkill.ts`, complementing `src/trainingEngine/volumeIntensityEngine.ts` and `src/trainingEngine/periodizationEngine.ts`.
+Runtime implementation: `shared/skills/rpTrainingSkill.ts` (re-exported via `src/skills/index.ts`), complementing `src/trainingEngine/volumeIntensityEngine.ts` and `src/trainingEngine/periodizationEngine.ts`.
 
 ## Weekly Volume Landmarks (Effective Sets / Week)
 - **MV** (Maintenance Volume): Minimum weekly hard sets to retain muscle mass.

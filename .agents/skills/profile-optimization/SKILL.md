@@ -17,7 +17,7 @@ triggers:
 
 # Profile Optimization — Alba Fitness & Alba Social
 
-Guides both user-facing profile audits (`evaluateProfileOptimization` in `src/skills/assessmentAndProfileSkill.ts`) and UI improvements in `src/components/InstagramProfileView.tsx`.
+Guides both user-facing profile audits (`evaluateProfileOptimization` in `shared/skills/assessmentAndProfileSkill.ts`, re-exported via `src/skills/index.ts`) and UI improvements in `src/components/InstagramProfileView.tsx`.
 
 ## Core Audit Dimensions (0–100 Score)
 1. **Identity & Handle (20 pts)**: Real `displayName` (>= 3 chars) and valid lowercase `username` (`^[a-z0-9_.]{3,30}$`) without noisy random suffixes.

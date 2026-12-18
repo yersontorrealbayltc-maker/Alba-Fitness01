@@ -36,6 +36,12 @@ export interface ExerciseSpec {
   freeWeightNodeName?: string;
   /** Nombre canónico del clip de animación para personajes GLB riggeados */
   animationClip: string;
+  /** Alias adicionales de clips GLB (compatibles con OpenGym3D / free-exercise-db) */
+  clipAliases?: string[];
+  /** Tipo de equipamiento para aplicar reglas de visibilidad en escena 3D */
+  equipmentRuleType?: 'barbell' | 'dumbbell' | 'machine' | 'bodyweight';
+  /** Ángulo nominal del banco en grados (0 plano, 30/45 inclinado, -15 declinado) */
+  benchAngleDeg?: number | null;
   /** Puntos de anclaje anatómicos (manos, pies, cadera, columna, cabeza) */
   anchorMap: AnchorPoint[];
   /** Offset base para alinear el personaje con la máquina */
@@ -84,6 +90,9 @@ export const EXERCISES: ExerciseSpec[] = [
     freeWeightUrl: WEIGHTS_PACK_URL,
     freeWeightNodeName: 'Barbell5Ft',
     animationClip: 'BenchPress',
+    clipAliases: ['BenchPress', 'BarbellBenchPress', 'FlatBenchPress'],
+    equipmentRuleType: 'barbell',
+    benchAngleDeg: 0,
     characterTransform: { position: [0, 0.45, 0], rotation: [-Math.PI / 2, 0, 0] },
     anchorMap: [
       { bone: 'hips', position: [0, 0.45, 0] },
@@ -95,7 +104,37 @@ export const EXERCISES: ExerciseSpec[] = [
       { bone: 'foot.R', position: [-0.25, 0.0, 0.35] },
     ],
     sceneTypes: ['flat_bench_0'],
-    aliases: ['press de banca', 'press banca', 'bench press', 'press plano'],
+    aliases: ['press de banca plano', 'press de banca', 'press banca', 'bench press', 'press plano'],
+  },
+  {
+    id: 'incline_bench_45',
+    name: 'Press inclinado a 45° con barra',
+    machineId: 'incline_bench',
+    machineUrl: EQUIPMENT_PACK_URL,
+    machineNodeName: 'Bench_press-up_2',
+    freeWeightUrl: WEIGHTS_PACK_URL,
+    freeWeightNodeName: 'Barbell5Ft',
+    animationClip: 'InclineBenchPress',
+    clipAliases: ['InclineBenchPress', 'BarbellInclineBenchPress', 'InclinePress'],
+    equipmentRuleType: 'barbell',
+    benchAngleDeg: 45,
+    characterTransform: { position: [0, 0.48, 0.12], rotation: [-Math.PI / 4, 0, 0] },
+    anchorMap: [
+      { bone: 'hips', position: [0, 0.48, 0.12] },
+      { bone: 'spine', position: [0, 0.74, -0.04] },
+      { bone: 'hand.L', position: [0.34, 1.08, -0.18] },
+      { bone: 'hand.R', position: [-0.34, 1.08, -0.18] },
+      { bone: 'foot.L', position: [0.25, 0.0, 0.35] },
+      { bone: 'foot.R', position: [-0.25, 0.0, 0.35] },
+    ],
+    sceneTypes: ['incline_bench_45'],
+    aliases: [
+      'press inclinado a 45',
+      'press inclinado 45',
+      'press inclinado con barra',
+      'incline barbell press',
+      'incline bench 45',
+    ],
   },
   {
     id: 'incline_bench',
@@ -106,6 +145,9 @@ export const EXERCISES: ExerciseSpec[] = [
     freeWeightUrl: WEIGHTS_PACK_URL,
     freeWeightNodeName: 'Bases1_D_12_5_Handle2',
     animationClip: 'InclineBenchPress',
+    clipAliases: ['InclineDumbbellPress', 'InclineBenchPress', 'InclinePress'],
+    equipmentRuleType: 'dumbbell',
+    benchAngleDeg: 30,
     characterTransform: { position: [0, 0.48, 0.12], rotation: [-Math.PI / 3, 0, 0] },
     anchorMap: [
       { bone: 'hips', position: [0, 0.48, 0.12] },
@@ -115,8 +157,28 @@ export const EXERCISES: ExerciseSpec[] = [
       { bone: 'foot.L', position: [0.25, 0.0, 0.35] },
       { bone: 'foot.R', position: [-0.25, 0.0, 0.35] },
     ],
-    sceneTypes: ['incline_bench_30', 'incline_bench_45'],
-    aliases: ['incline_bench_press', 'press inclinado', 'incline press', 'incline bench'],
+    sceneTypes: ['incline_bench_30'],
+    aliases: ['incline_bench_press', 'press inclinado con mancuernas', 'press inclinado', 'incline press', 'incline bench'],
+  },
+  {
+    id: 'barbell_row',
+    name: 'Remo con barra',
+    machineId: null,
+    freeWeightUrl: WEIGHTS_PACK_URL,
+    freeWeightNodeName: 'Barbell5Ft',
+    animationClip: 'BarbellRow',
+    clipAliases: ['BarbellRow', 'BentOverRow', 'PendlayRow'],
+    equipmentRuleType: 'barbell',
+    benchAngleDeg: null,
+    characterTransform: { position: [0, 0, 0], rotation: [0, 0, 0] },
+    anchorMap: [
+      { bone: 'foot.L', position: [0.18, 0.0, 0.0] },
+      { bone: 'foot.R', position: [-0.18, 0.0, 0.0] },
+      { bone: 'hips', position: [0, 0.84, -0.18] },
+      { bone: 'hand.L', position: [0.32, 0.68, 0.24] },
+      { bone: 'hand.R', position: [-0.32, 0.68, 0.24] },
+    ],
+    aliases: ['remo con barra', 'remo barra', 'remo pendlay', 'barbell row', 'bent over row'],
   },
   {
     id: 'dumbbell_row',
@@ -127,6 +189,9 @@ export const EXERCISES: ExerciseSpec[] = [
     freeWeightUrl: WEIGHTS_PACK_URL,
     freeWeightNodeName: 'Bases1_D_12_5_Handle2',
     animationClip: 'DumbbellRow',
+    clipAliases: ['OneArmDumbbellRow', 'DumbbellRow'],
+    equipmentRuleType: 'dumbbell',
+    benchAngleDeg: 0,
     characterTransform: { position: [-0.35, 0, 0.12], rotation: [0, 0, 0] },
     anchorMap: [
       { bone: 'foot.L', position: [0.15, 0.0, 0.2] },
@@ -145,7 +210,10 @@ export const EXERCISES: ExerciseSpec[] = [
     freeWeightUrl: WEIGHTS_PACK_URL,
     freeWeightNodeName: 'Barbell5Ft',
     animationClip: 'DeclineBenchPress',
-    characterTransform: { position: [0, 0.46, -0.08], rotation: [0, 0, 0] },
+    clipAliases: ['DeclineBenchPress', 'DeclinePress'],
+    equipmentRuleType: 'barbell',
+    benchAngleDeg: -15,
+    characterTransform: { position: [0, 0.46, -0.08], rotation: [-(Math.PI / 2 + 0.26), 0, 0] },
     anchorMap: [
       { bone: 'hips', position: [0, 0.52, 0.08] },
       { bone: 'spine', position: [0, 0.42, -0.18] },
@@ -155,7 +223,7 @@ export const EXERCISES: ExerciseSpec[] = [
       { bone: 'foot.R', position: [-0.16, 0.58, 0.48] },
     ],
     sceneTypes: ['decline_bench_15'],
-    aliases: ['press declinado', 'decline bench', 'decline press'],
+    aliases: ['press de banca declinado', 'press banca declinado', 'press declinado', 'decline bench', 'decline press'],
   },
   {
     id: 'squat',
@@ -249,7 +317,10 @@ export const EXERCISES: ExerciseSpec[] = [
     machineId: 'leg_press_45',
     machineUrl: LEG_PRESS_URL,
     animationClip: 'LegPress',
-    characterTransform: { position: [0, 0.22, -0.18], rotation: [0, 0, 0] },
+    clipAliases: ['LegPress', 'LegPress45'],
+    equipmentRuleType: 'machine',
+    benchAngleDeg: 45,
+    characterTransform: { position: [0, 0.22, -0.18], rotation: [-Math.PI / 4, 0, 0] },
     anchorMap: [
       { bone: 'hips', position: [0, 0.44, -0.22] },
       { bone: 'spine', position: [0, 0.68, -0.36] },
@@ -336,6 +407,9 @@ export const EXERCISES: ExerciseSpec[] = [
     machineId: 'training_station',
     machineUrl: TRAINING_STATION_URL,
     animationClip: 'CableRow',
+    clipAliases: ['SeatedCableRow', 'CableRow'],
+    equipmentRuleType: 'machine',
+    benchAngleDeg: null,
     characterTransform: { position: [0, 0, 0], rotation: [0, 0, 0] },
     anchorMap: [
       { bone: 'hips', position: [0, 0.44, 0.0] },
@@ -346,6 +420,44 @@ export const EXERCISES: ExerciseSpec[] = [
     ],
     sceneTypes: ['cable_low', 'cable_mid'],
     aliases: ['remo en polea', 'remo sentado', 'cable row', 'gironda'],
+  },
+  {
+    id: 'triceps_pushdown',
+    name: 'Extensión de tríceps en polea',
+    machineId: 'training_station',
+    machineUrl: TRAINING_STATION_URL,
+    animationClip: 'TricepsPushdown',
+    clipAliases: ['TricepsPushdown', 'CableTricepsPushdown', 'TricepsExtension'],
+    equipmentRuleType: 'machine',
+    benchAngleDeg: null,
+    characterTransform: { position: [0, 0, 0], rotation: [0, 0, 0] },
+    anchorMap: [
+      { bone: 'foot.L', position: [0.16, 0, 0] },
+      { bone: 'foot.R', position: [-0.16, 0, 0] },
+      { bone: 'hand.L', position: [0.14, 1.08, 0.34] },
+      { bone: 'hand.R', position: [-0.14, 1.08, 0.34] },
+    ],
+    aliases: ['extension de triceps en polea', 'triceps en polea', 'triceps pushdown', 'jalon de triceps'],
+  },
+  {
+    id: 'overhead_press',
+    name: 'Press militar con barra de pie',
+    machineId: null,
+    freeWeightUrl: WEIGHTS_PACK_URL,
+    freeWeightNodeName: 'Barbell5Ft',
+    animationClip: 'OverheadPress',
+    clipAliases: ['OverheadPress', 'MilitaryPress', 'ShoulderPress'],
+    equipmentRuleType: 'barbell',
+    benchAngleDeg: null,
+    characterTransform: { position: [0, 0, 0], rotation: [0, 0, 0] },
+    anchorMap: [
+      { bone: 'foot.L', position: [0.16, 0, 0] },
+      { bone: 'foot.R', position: [-0.16, 0, 0] },
+      { bone: 'hand.L', position: [0.34, 1.72, 0.06] },
+      { bone: 'hand.R', position: [-0.34, 1.72, 0.06] },
+      { bone: 'hips', position: [0, 0.92, 0] },
+    ],
+    aliases: ['press militar con barra', 'press militar', 'overhead press', 'standing military press'],
   },
   {
     id: 'pull_up',
@@ -439,15 +551,46 @@ export function resolveExerciseAnchorSpec(
     const exactId = EXERCISES.find((ex) => normalizeKey(ex.id) === query);
     if (exactId) return exactId;
 
-    const byNameOrAlias = EXERCISES.find((ex) => {
+    // Score candidate matches by specificity (longest matching name/alias wins)
+    // so "Press de banca declinado con barra" beats generic "press de banca",
+    // and "Press inclinado a 45° con barra" beats generic "press inclinado".
+    let bestMatch: ExerciseSpec | null = null;
+    let bestScore = 0;
+
+    for (const ex of EXERCISES) {
       const normalizedName = normalizeKey(ex.name);
-      if (normalizedName === query || query.includes(normalizedName)) return true;
-      return (ex.aliases || []).some((alias) => {
+      if (normalizedName === query) return ex;
+      let score = 0;
+      if (query.includes(normalizedName)) {
+        score = Math.max(score, normalizedName.length + 20);
+      }
+      for (const alias of ex.aliases || []) {
         const a = normalizeKey(alias);
-        return query === a || query.includes(a);
-      });
-    });
-    if (byNameOrAlias) return byNameOrAlias;
+        if (!a) continue;
+        if (query === a) {
+          score = Math.max(score, a.length + 30);
+        } else if (query.includes(a)) {
+          score = Math.max(score, a.length);
+        }
+      }
+      if (score > 0 && sceneType && ex.sceneTypes?.includes(sceneType)) {
+        score += 15;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = ex;
+      }
+    }
+    if (bestMatch) return bestMatch;
+
+    // Do NOT force an unrelated movement via sceneType when the query explicitly names
+    // a different apparatus/exercise (e.g. rowing ergometer != treadmill, face pull != lat pulldown).
+    const incompatibleSceneQuery =
+      (sceneType === 'ergometer' && /(remo|row|bici|bike|ski|escalera|elipt)/.test(query)) ||
+      (sceneType === 'cable_high' && /(tricep|face pull|cruce|fly|abdom|crunch|pullover)/.test(query));
+    if (incompatibleSceneQuery) {
+      return null;
+    }
   }
 
   if (sceneType) {

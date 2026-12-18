@@ -18,7 +18,7 @@ triggers:
 
 # Motion Design — Alba Fitness & Alba Social Choreography
 
-Runtime tokens: `ALBA_MOTION_CURVES`, `ALBA_MOTION_DURATIONS_MS`, `ALBA_SPRING_PRESETS`, and `resolveMotionTransition()` in `src/skills/motionAndUiTokens.ts`.
+Runtime tokens: `ALBA_MOTION_CURVES`, `ALBA_MOTION_DURATIONS_MS`, `ALBA_SPRING_PRESETS`, and `resolveMotionTransition()` in `shared/skills/motionAndUiTokens.ts` (re-exported via `src/skills/index.ts`).
 
 ## Motion Budgets & Rules
 1. **Routine Feedback <= 200ms**: Button taps, tab indicator slides, likes, and toggle feedback complete within `120–180ms` using `cubic-bezier(0.16, 1, 0.3, 1)`.

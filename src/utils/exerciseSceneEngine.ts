@@ -11,13 +11,30 @@ import {
   placeOnFloor,
 } from './exercise3DAssets.js';
 import { getExerciseSceneEntry } from '../engine/exerciseScenes.js';
+import { applyEquipmentRules, type EquipmentRuleType } from '../engine/equipmentRules.js';
+import { resolveBiomechanicalBrainSpec } from './biomechanicalBrain.js';
+import {
+  OPEN_HUMANOID_BONE_ALIASES,
+  type OpenHumanoidBoneKey,
+} from './openSourceExerciseReferenceAdapter.js';
 import {
   applyExerciseCharacterTransform,
   EXERCISES,
   resolveCoachBoneNameForAnchor,
   resolveExerciseAnchorSpec,
+  type AnchorBoneId,
   type ExerciseSpec,
 } from './exerciseAnchorSpecs.js';
+
+const ANCHOR_TO_OPEN_HUMANOID_KEY: Record<AnchorBoneId, OpenHumanoidBoneKey> = {
+  'hand.L': 'leftHand',
+  'hand.R': 'rightHand',
+  'foot.L': 'leftFoot',
+  'foot.R': 'rightFoot',
+  hips: 'hips',
+  spine: 'spine',
+  head: 'head',
+};
 
 export interface ExerciseSceneEngineOptions {
   /** Target standing character height in meters (default 1.75 m, grounded at y = 0). */
@@ -81,7 +98,9 @@ export class ExerciseSceneEngine {
   private currentAction: THREE.AnimationAction | null = null;
   private clips = new Map<string, THREE.AnimationClip>();
   private boneMap = new Map<string, THREE.Bone>();
+  private boneMapLower = new Map<string, THREE.Bone>();
   private currentSpec: ExerciseSpec | null = null;
+  private pendingValidationNotice: string | null = null;
 
   private selectionToken = 0;
   private isVisible = true;
@@ -107,6 +126,10 @@ export class ExerciseSceneEngine {
 
   public get activeSpec(): ExerciseSpec | null {
     return this.currentSpec;
+  }
+
+  public get validationNotice(): string | null {
+    return this.pendingValidationNotice;
   }
 
   public get character(): THREE.Object3D | null {
@@ -190,9 +213,11 @@ export class ExerciseSceneEngine {
     this.currentAction = null;
 
     this.boneMap.clear();
+    this.boneMapLower.clear();
     this.characterRoot.traverse((obj) => {
       if ((obj as THREE.Bone).isBone && obj.name) {
         this.boneMap.set(obj.name, obj as THREE.Bone);
+        this.boneMapLower.set(obj.name.toLowerCase(), obj as THREE.Bone);
       }
     });
 
@@ -238,15 +263,53 @@ export class ExerciseSceneEngine {
     exerciseIdOrName: string,
     options?: { skipAssetLoading?: boolean; fadeDuration?: number }
   ): Promise<ExerciseSpec> {
-    const spec =
-      EXERCISES.find((e) => e.id === exerciseIdOrName) ??
-      resolveExerciseAnchorSpec(exerciseIdOrName);
-    if (!spec) {
-      throw new Error(`Ejercicio no encontrado: ${exerciseIdOrName}`);
+    const directSpec = EXERCISES.find((e) => e.id === exerciseIdOrName) ?? null;
+    const brainSpec = resolveBiomechanicalBrainSpec({
+      exerciseName: directSpec?.name ?? exerciseIdOrName,
+    });
+
+    if (
+      !directSpec &&
+      (brainSpec.validationStatus !== 'validated' ||
+        brainSpec.openReference?.agreement === 'pending_technical_validation' ||
+        brainSpec.openReference?.agreement === 'conflict_detected')
+    ) {
+      this.clearGroup(this.machineRoot);
+      this.machineRoot = null;
+      this.clearGroup(this.weightRoot);
+      this.weightRoot = null;
+      this.currentSpec = null;
+      this.pendingValidationNotice =
+        brainSpec.validationNotice ||
+        'Pendiente de validación técnica: sin referencia biomecánica verificada para animación 3D.';
+      throw new Error(this.pendingValidationNotice);
     }
 
+    const spec =
+      directSpec ?? resolveExerciseAnchorSpec(exerciseIdOrName, brainSpec.equipment.sceneType);
+    if (!spec) {
+      this.clearGroup(this.machineRoot);
+      this.machineRoot = null;
+      this.clearGroup(this.weightRoot);
+      this.weightRoot = null;
+      this.currentSpec = null;
+      this.pendingValidationNotice = `Pendiente de validación técnica: sin anclajes 3D verificados para ${exerciseIdOrName}.`;
+      throw new Error(this.pendingValidationNotice);
+    }
+
+    this.pendingValidationNotice = null;
     const token = ++this.selectionToken;
-    this.currentSpec = spec;
+    const enrichedSpec: ExerciseSpec = {
+      ...spec,
+      clipAliases: Array.from(
+        new Set([
+          spec.animationClip,
+          ...(spec.clipAliases ?? []),
+          ...(brainSpec.openReference?.glbClipAliases ?? []),
+        ])
+      ),
+    };
+    this.currentSpec = enrichedSpec;
 
     // 1) Liberar máquina y peso libre previos inmediatamente
     this.clearGroup(this.machineRoot);
@@ -299,14 +362,26 @@ export class ExerciseSceneEngine {
       }
     }
 
-    // 4) Alinear personaje con la máquina mediante characterTransform
+    // 4) Aplicar reglas estrictas de equipo (oculta barras en mancuernas y viceversa)
+    const ruleType: EquipmentRuleType =
+      enrichedSpec.equipmentRuleType ??
+      (enrichedSpec.freeWeightNodeName?.toLowerCase().includes('barbell')
+        ? 'barbell'
+        : enrichedSpec.freeWeightNodeName?.toLowerCase().startsWith('bases1_d_')
+          ? 'dumbbell'
+          : enrichedSpec.machineUrl
+            ? 'machine'
+            : 'bodyweight');
+    applyEquipmentRules(this.scene, ruleType);
+
+    // 5) Alinear personaje con la máquina mediante characterTransform
     if (this.characterRoot) {
-      applyExerciseCharacterTransform(this.characterRoot, spec);
+      applyExerciseCharacterTransform(this.characterRoot, enrichedSpec);
     }
 
-    // 5) Reproducir clip del ejercicio con crossfade suave
+    // 6) Reproducir clip del ejercicio con crossfade suave (soportando alias OpenGym3D/free-exercise-db)
     if (this.mixer) {
-      const clip = this.findClipForSpec(spec);
+      const clip = this.findClipForSpec(enrichedSpec);
       if (clip) {
         const nextAction = this.mixer.clipAction(clip);
         nextAction.reset();
@@ -319,18 +394,24 @@ export class ExerciseSceneEngine {
       }
     }
 
-    // 6) Aplicar IK a los anclajes declarados
-    this.applyAnchors(spec);
-    return spec;
+    // 7) Aplicar IK a los anclajes declarados
+    this.applyAnchors(enrichedSpec);
+    return enrichedSpec;
   }
 
   private findClipForSpec(spec: ExerciseSpec): THREE.AnimationClip | null {
-    const exact = this.clips.get(spec.animationClip);
-    if (exact) return exact;
-    const targetLower = spec.animationClip.toLowerCase();
-    for (const [name, clip] of this.clips.entries()) {
-      if (name.toLowerCase() === targetLower || name.toLowerCase().includes(targetLower)) {
-        return clip;
+    const candidates = Array.from(new Set([spec.animationClip, ...(spec.clipAliases ?? [])]));
+    for (const candidate of candidates) {
+      const exact = this.clips.get(candidate);
+      if (exact) return exact;
+    }
+    for (const candidate of candidates) {
+      const targetLower = candidate.toLowerCase();
+      for (const [name, clip] of this.clips.entries()) {
+        const lower = name.toLowerCase();
+        if (lower === targetLower || lower.includes(targetLower)) {
+          return clip;
+        }
       }
     }
     return null;
@@ -354,7 +435,14 @@ export class ExerciseSceneEngine {
     const direct = this.boneMap.get(anchorBone);
     if (direct) return direct;
     const coachName = resolveCoachBoneNameForAnchor(anchorBone);
-    return this.boneMap.get(coachName) ?? null;
+    const byCoach = this.boneMap.get(coachName);
+    if (byCoach) return byCoach;
+    const openKey = ANCHOR_TO_OPEN_HUMANOID_KEY[anchorBone];
+    for (const alias of OPEN_HUMANOID_BONE_ALIASES[openKey]) {
+      const found = this.boneMapLower.get(alias);
+      if (found) return found;
+    }
+    return null;
   }
 
   /**
@@ -456,9 +544,11 @@ export class ExerciseSceneEngine {
     this.characterRoot = null;
     this.clips.clear();
     this.boneMap.clear();
+    this.boneMapLower.clear();
     this.currentAction = null;
     this.mixer = null;
     this.currentSpec = null;
+    this.pendingValidationNotice = null;
     this.dracoLoader?.dispose();
     this.dracoLoader = null;
     this.ktx2Loader?.dispose();

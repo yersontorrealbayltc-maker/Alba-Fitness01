@@ -19,7 +19,7 @@ triggers:
 
 # Fitness-Nutrition (SKILL.md) — Synchronized Training & Fueling
 
-Runtime implementation: `buildFitnessNutritionProtocol` in `src/skills/nutritionAndFitnessSkill.ts`.
+Runtime implementation: `buildFitnessNutritionProtocol` in `shared/skills/nutritionAndFitnessSkill.ts` (re-exported via `src/skills/index.ts`).
 
 ## Training-to-Nutrition Phase Sync
 | Goal / Phase | Caloric Strategy | Protein Target | RP Volume Cap | Peri-Workout Priority |

@@ -17,7 +17,11 @@ function matchesEquipmentTag(node: THREE.Object3D, tag: 'barbell' | 'dumbbell'):
       lowerName === 'bar_small'
     );
   }
-  return lowerName.includes('dumbbell') || lowerName.includes('mancuerna');
+  return (
+    lowerName.includes('dumbbell') ||
+    lowerName.includes('mancuerna') ||
+    lowerName.startsWith('bases1_d_')
+  );
 }
 
 /**

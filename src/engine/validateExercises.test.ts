@@ -10,6 +10,7 @@ import {
   EXERCISES,
   getResolvedPatternForExercise,
   resolveEngineExerciseSpec,
+  resolveEngineExerciseSpecWithValidation,
   selectSingleMachineInGymGltf,
 } from './exerciseCatalog';
 import { applyPatternIK, PATTERNS } from './movementPatterns';
@@ -251,5 +252,50 @@ describe('validateExercises — Validación automática de los 240+ ejercicios p
     coach.dispose();
     body.geometry.dispose();
     (body.material as THREE.Material).dispose();
+  });
+
+  it('clasifica sin colisiones curl femoral, HSPU, remo ergómetro y ángulos de banco (0° / 30° / 45° / -15°) y exige validación técnica explícita', () => {
+    // 1. Curl femoral jamás puede caer en arm_isolation
+    for (const id of ['ex-leg-curl', 'ex-seated-leg-curl', 'cat-leg-curl']) {
+      const spec = resolveEngineExerciseSpec(id);
+      expect(spec, `Falta ${id}`).not.toBeNull();
+      expect(spec!.pattern).toBe('hip_hinge');
+      expect(spec!.pattern).not.toBe('arm_isolation');
+    }
+
+    // 2. HSPU es empuje vertical, remo ergómetro es cardio y estiramientos de apertura no son press horizontal
+    expect(resolveEngineExerciseSpec('lib-flexiones-en-pino-contra-la-pared-hspu')?.pattern).toBe('vertical_push');
+    expect(resolveEngineExerciseSpec('lib-pasadas-de-remo-500-m')?.pattern).toBe('cardio');
+    expect(resolveEngineExerciseSpec('lib-a-skip-y-b-skip')?.pattern).toBe('cardio');
+    expect(resolveEngineExerciseSpec('Remo con barra')?.pattern).toBe('horizontal_pull');
+    expect(resolveEngineExerciseSpec('Remo en polea sentado')?.pattern).toBe('horizontal_pull');
+    expect(
+      EXERCISES.filter((e) => e.archetype === 'happy_baby_stretch' || e.archetype === 'splits_pancake')
+        .every((e) => e.pattern === 'core')
+    ).toBe(true);
+
+    // 3. Ángulos de banco exactos preservados sin sobrescritura (0°, 45°, 30°/35°, -15°)
+    const flat = resolveEngineExerciseSpecWithValidation('Press de banca plano con barra', 'Pecho');
+    const incline45 = resolveEngineExerciseSpecWithValidation('Press inclinado a 45° con barra', 'Pecho');
+    const inclineDb = resolveEngineExerciseSpecWithValidation('Press inclinado con mancuernas', 'Pecho');
+    const decline = resolveEngineExerciseSpecWithValidation('Press de banca declinado con barra', 'Pecho');
+
+    expect(flat.validated && flat.spec?.benchAngleDeg === 0).toBe(true);
+    expect(flat.spec?.equipmentRuleType).toBe('barbell');
+    expect(incline45.validated && incline45.spec?.benchAngleDeg === 45).toBe(true);
+    expect(incline45.spec?.fineTune?.rotation?.[0]).toBeCloseTo(-Math.PI / 4, 4);
+    expect(incline45.spec?.equipmentRuleType).toBe('barbell');
+    expect(incline45.spec?.openReferenceId).toBe('Barbell_Incline_Bench_Press_-_Medium_Grip');
+    expect(inclineDb.validated && inclineDb.spec?.equipmentRuleType === 'dumbbell').toBe(true);
+    expect(inclineDb.spec?.openReferenceId).toBe('Incline_Dumbbell_Press');
+    expect(decline.validated && decline.spec?.benchAngleDeg === -15).toBe(true);
+    expect(decline.spec?.fineTune?.rotation?.[0]).toBeLessThan(-Math.PI / 2);
+
+    // 4. Ejercicio sin validación biomecánica completa queda marcado explícitamente como pendiente de validación técnica
+    const unknown = resolveEngineExerciseSpecWithValidation('Ejercicio Experimental Inventado XYZ');
+    expect(unknown.validated).toBe(false);
+    expect(unknown.validationStatus).toBe('pending_technical_validation');
+    expect(unknown.spec).toBeNull();
+    expect(unknown.validationNotice).toMatch(/Pendiente de validación técnica/i);
   });
 });
