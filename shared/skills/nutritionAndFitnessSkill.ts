@@ -28,16 +28,21 @@ export interface NutritionAnalysisReport {
   actionsEs: string[];
 }
 
+export type DeloadNutritionPolicy = 'maintenance' | 'gentle_deficit';
+
 export interface FitnessNutritionProtocolInput {
   weightKg: number;
   goal: FitnessGoalKey;
   trainingDaysPerWeek: number;
   maintenanceCalories?: number;
   isDeloadWeek?: boolean;
+  /** Default 'maintenance' (0%). 'gentle_deficit' (-8% con proteína alta) cuando el usuario en definición llega con buena recuperación y sin lesión/fatiga severa. */
+  deloadNutritionPolicy?: DeloadNutritionPolicy;
 }
 
 export interface FitnessNutritionProtocol {
   phaseLabelEs: string;
+  deloadPolicyApplied?: DeloadNutritionPolicy | 'none';
   targetCalories: number;
   calorieAdjustmentPct: number;
   proteinGrams: number;
@@ -196,16 +201,27 @@ export function buildFitnessNutritionProtocol(
   );
 
   const isDeload = Boolean(input.isDeloadWeek);
+  const deloadPolicy: DeloadNutritionPolicy =
+    isDeload && input.goal === 'fat_loss' && input.deloadNutritionPolicy === 'gentle_deficit'
+      ? 'gentle_deficit'
+      : 'maintenance';
   let calorieAdjustmentPct = 0;
   let phaseLabelEs = 'Mantenimiento y rendimiento';
   let proteinFactor = 1.9;
   let fatFactor = 0.8;
 
   if (isDeload) {
-    calorieAdjustmentPct = 0;
-    phaseLabelEs = 'Semana de descarga (calorías en mantenimiento)';
-    proteinFactor = 2.0;
-    fatFactor = 0.85;
+    if (deloadPolicy === 'gentle_deficit') {
+      calorieAdjustmentPct = -8;
+      phaseLabelEs = 'Semana de descarga con déficit suave (-8% kcal, recuperación favorable)';
+      proteinFactor = 2.2;
+      fatFactor = 0.75;
+    } else {
+      calorieAdjustmentPct = 0;
+      phaseLabelEs = 'Semana de descarga (calorías en mantenimiento)';
+      proteinFactor = 2.0;
+      fatFactor = 0.85;
+    }
   } else if (input.goal === 'fat_loss') {
     calorieAdjustmentPct = -18;
     phaseLabelEs = 'Definición controlada (-18% kcal)';
@@ -246,6 +262,7 @@ export function buildFitnessNutritionProtocol(
 
   return {
     phaseLabelEs,
+    deloadPolicyApplied: isDeload ? deloadPolicy : 'none',
     targetCalories,
     calorieAdjustmentPct,
     proteinGrams,
@@ -258,7 +275,9 @@ export function buildFitnessNutritionProtocol(
       postWorkout: `0–90 min después: ~${postProtein} g proteína + ~${postCarbs} g carbohidratos para reponer glucógeno.`,
     },
     trainingSyncNoteEs: isDeload
-      ? 'Durante descarga RP reduce series al 50% y sostén calorías en mantenimiento para acelerar la recuperación.'
+      ? deloadPolicy === 'gentle_deficit'
+        ? 'Descarga con buena recuperación en fase de definición: se modera el déficit a -8% con proteína alta (2.2 g/kg) para conservar masa muscular sin frenar por completo el progreso.'
+        : 'Durante descarga RP con fatiga acumulada reduce series según el ratio calibrado y sostén calorías en mantenimiento para acelerar la recuperación.'
       : input.goal === 'fat_loss'
       ? 'Mantén intensidad mecánica alta con volumen entre MV y MAV bajo para conservar masa muscular en déficit.'
       : 'Sincroniza tus días de mayor volumen de pierna/espalda con el tramo alto de carbohidratos.',

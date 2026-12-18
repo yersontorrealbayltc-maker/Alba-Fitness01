@@ -173,6 +173,17 @@ export const FOOD_VISION_RESPONSE_SCHEMA = {
             description:
               'true si el alimento está parcialmente tapado u ocluido por otro alimento o borde.',
           },
+          spatialBox: {
+            type: Type.ARRAY,
+            items: { type: Type.NUMBER },
+            description:
+              'Caja delimitadora opcional [ymin, xmin, ymax, xmax] en escala 0-1000 para distinguir porciones separadas del mismo alimento en el plato.',
+          },
+          spatialRegion: {
+            type: Type.STRING,
+            description:
+              'Ubicación visual breve opcional (ej. "izquierda", "derecha", "centro", "superior", "porcion_2") cuando hay más de una porción del mismo alimento.',
+          },
           uncertaintyReason: {
             type: Type.STRING,
             description:

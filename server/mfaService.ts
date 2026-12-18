@@ -1132,7 +1132,7 @@ function authorizeTotpEnrollmentInTx(params: {
     const sessionOk = isSessionRecentMfaMatch(
       existing,
       sessionStamp,
-      sessionStamp !== undefined
+      sessionStamp !== undefined || existing.lastVerifiedSessionStamp !== undefined
     );
     if (!isRecent || !sessionOk) {
       return {
@@ -1162,7 +1162,7 @@ function authorizeTotpEnrollmentInTx(params: {
     const sessionOk = isSessionRecentMfaMatch(
       existing,
       sessionStamp,
-      sessionStamp !== undefined
+      sessionStamp !== undefined || existing.lastVerifiedSessionStamp !== undefined
     );
     if (!isRecent || !sessionOk) {
       return {
@@ -1832,7 +1832,7 @@ function authorizeBiometricEnrollmentInTx(params: {
     const sessionOk = isSessionRecentMfaMatch(
       existing,
       sessionStamp,
-      sessionStamp !== undefined
+      sessionStamp !== undefined || existing.lastVerifiedSessionStamp !== undefined
     );
     if (!isRecent || !sessionOk) {
       return {
@@ -1862,7 +1862,7 @@ function authorizeBiometricEnrollmentInTx(params: {
     const sessionOk = isSessionRecentMfaMatch(
       existing,
       sessionStamp,
-      sessionStamp !== undefined
+      sessionStamp !== undefined || existing.lastVerifiedSessionStamp !== undefined
     );
     if (!isRecent || !sessionOk) {
       return {

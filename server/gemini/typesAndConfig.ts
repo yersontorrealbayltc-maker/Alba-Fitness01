@@ -27,10 +27,13 @@ import type {
   PreparationContext,
 } from '../../shared/nutritionShared.js';
 import type {
+  CalibrationGeometryMode,
   FoodPreparationState,
+  FoodSpatialBox,
   PortionEstimationMethod,
   PortionUnit,
 } from '../../shared/portionEstimationEngine.js';
+import type { SkillObservabilityTrace } from '../../shared/skills/skillObservability.js';
 
 export const GEMINI_MODELS = {
   FOOD_VISION: 'gemini-4-hydrogen',
@@ -98,6 +101,11 @@ export interface GeminiAnalyzedIngredient {
   densityGPerMl?: number | null;
   isMixedDish?: boolean;
   occluded?: boolean;
+  spatialBox?: FoodSpatialBox | null;
+  spatialRegion?: string | null;
+  geometryMode?: CalibrationGeometryMode;
+  hasTrue3DReconstruction?: false;
+  calibrationLimitationEs?: string;
   hasVisualEstimate?: boolean;
   visualEstimate: {
     caloriesKcal: number;
@@ -270,6 +278,21 @@ export interface HybridCoachChatInput {
       scheduledDays: string[];
       exercises: string[];
     }>;
+    structuredRoutines?: Array<{
+      id?: string;
+      title?: string;
+      scheduledDays?: string[];
+      exercises: Array<{ muscleGroup?: string; sets: number }>;
+    }>;
+    dailyMacrosSummary?: {
+      targetCalories?: number;
+      actualCalories?: number | null;
+      proteinGrams?: number;
+      carbsGrams?: number;
+      fatGrams?: number;
+      fiberGrams?: number;
+      waterLiters?: number;
+    };
     coachMemory?: {
       preferredDiscipline?: string;
       preferredEquipment?: string[];
@@ -333,6 +356,7 @@ export interface HybridCoachChatOutput {
     estimatedCostUsd: number;
     usedPubMedLookup: boolean;
     usedWebGrounding: boolean;
+    skillObservabilityTrace?: SkillObservabilityTrace;
   };
 }
 

@@ -608,7 +608,8 @@ export async function adminToggleGymPassOnServer(
   actor: { uid: string; email: string },
   params: { code?: unknown; active?: unknown; nowMs?: number }
 ): Promise<{ ok: true; code: string; active: boolean; status: 'disponible' | 'revocado' }> {
-  const authActor = await authorizeQrGenerator(adapter, actor, params.nowMs ?? Date.now());
+  const nowMs = params.nowMs ?? Date.now();
+  const authActor = await authorizeQrGenerator(adapter, actor, nowMs);
   const safeCode = assertValidDocId(params.code, 'pase QR');
   if (safeCode.length < 12 || safeCode.length > SCHEMA_BOUNDS.MAX_PASS_CODE) {
     throw new Error('INVALID_INPUT: Código de pase QR inválido.');
@@ -621,6 +622,10 @@ export async function adminToggleGymPassOnServer(
     throw new Error('CONFLICT: No se puede modificar un pase QR que ya fue utilizado.');
   }
   const nextActive = Boolean(params.active);
+  const expMs = toMs(existing.expiresAt);
+  if (nextActive && expMs !== null && nowMs > expMs) {
+    throw new Error('CONFLICT: No se puede reactivar un pase QR que ya expiró.');
+  }
   const nextStatus: 'disponible' | 'revocado' = nextActive ? 'disponible' : 'revocado';
 
   await adapter.toggleGymPass({ code: safeCode, active: nextActive, status: nextStatus });

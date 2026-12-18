@@ -83,7 +83,7 @@ import {
   verifyAndParseStripeEvent,
 } from './server/stripeWebhook.js';
 import { ALBA_TOPIC_DEFINITIONS } from './src/utils/albaTopicEngine.js';
-import type { AlbaTopicId } from './src/types.js';
+import { isQrGeneratorOwnerEmail, type AlbaTopicId } from './src/types.js';
 import {
   confirmTotpEnrollmentForUser,
   createDefaultMfaStoreAdapter,
@@ -536,7 +536,7 @@ function isFirestorePermissionDeniedError(err: unknown): boolean {
 export function createRequireRecentMfaMiddleware(
   resolveStore: () => MfaStoreAdapter = createDefaultMfaStoreAdapter,
   authenticateFn: (req: Request, res: Response) => Promise<VerifiedFirebaseToken | null> = authenticateBearerRequest,
-  middlewareOptions?: { mandatory?: boolean; requireWhenEnabled?: boolean }
+  middlewareOptions?: { mandatory?: boolean; requireWhenEnabled?: boolean; mandatoryForQrOwner?: boolean }
 ) {
   return async (
     req: Request,
@@ -551,12 +551,14 @@ export function createRequireRecentMfaMiddleware(
     try {
       const sessionStamp = extractTokenSessionStamp(verified);
       const isAdminEmail = verified.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      const isQrOwner =
+        Boolean(middlewareOptions?.mandatoryForQrOwner) && isQrGeneratorOwnerEmail(verified.email);
       const check = await verifyRecentMfaForUser(
         {
           uid: verified.uid,
           sessionStamp,
           requireSessionMatch: true,
-          mandatory: Boolean(middlewareOptions?.mandatory || isAdminEmail),
+          mandatory: Boolean(middlewareOptions?.mandatory || isAdminEmail || isQrOwner),
           requireWhenEnabled: Boolean(middlewareOptions?.requireWhenEnabled),
         },
         resolveStore()
@@ -1110,6 +1112,42 @@ export async function createAlbaApp(options?: {
   const requireMfaWhenEnabled = createRequireRecentMfaMiddleware(getMfaStore, verifyBearerFn, {
     requireWhenEnabled: true,
   });
+  const requireQrAdminMfa = createRequireRecentMfaMiddleware(getMfaStore, verifyBearerFn, {
+    requireWhenEnabled: true,
+    mandatoryForQrOwner: true,
+  });
+
+  // Per-user sliding-window rate limiter for membership changes / Elite QR redemption
+  const MEMBERSHIP_CHANGE_WINDOW_MS = 10 * 60_000;
+  const MEMBERSHIP_CHANGE_MAX_REQUESTS = 8;
+  const membershipChangeAttemptsByUid = new Map<string, number[]>();
+  const checkMembershipChangeRateLimit = (
+    uid: string,
+    nowMs = Date.now()
+  ): { allowed: boolean; retryAfterSeconds: number } => {
+    const recent = (membershipChangeAttemptsByUid.get(uid) || []).filter(
+      (ts) => nowMs - ts < MEMBERSHIP_CHANGE_WINDOW_MS
+    );
+    if (recent.length >= MEMBERSHIP_CHANGE_MAX_REQUESTS) {
+      const oldest = recent[0];
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil((oldest + MEMBERSHIP_CHANGE_WINDOW_MS - nowMs) / 1000)
+      );
+      membershipChangeAttemptsByUid.set(uid, recent);
+      return { allowed: false, retryAfterSeconds };
+    }
+    recent.push(nowMs);
+    membershipChangeAttemptsByUid.set(uid, recent);
+    if (membershipChangeAttemptsByUid.size > 2000) {
+      for (const [key, timestamps] of membershipChangeAttemptsByUid.entries()) {
+        if (timestamps.every((ts) => nowMs - ts >= MEMBERSHIP_CHANGE_WINDOW_MS)) {
+          membershipChangeAttemptsByUid.delete(key);
+        }
+      }
+    }
+    return { allowed: true, retryAfterSeconds: 0 };
+  };
 
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -1971,7 +2009,7 @@ export async function createAlbaApp(options?: {
     res.status(500).json({ ok: false, error: fallback });
   };
 
-  app.post('/api/admin/members/tier', requireRecentMfa, async (req: Request, res: Response) => {
+  app.post('/api/admin/members/tier', requireMfaWhenEnabled, async (req: Request, res: Response) => {
     const verified = await verifyBearerFn(req, res);
     if (!verified) return;
     const adapter = getAdminOpsAdapter();
@@ -2007,7 +2045,7 @@ export async function createAlbaApp(options?: {
 
   app.post(
     '/api/admin/members/deactivate-expired-pro',
-    requireRecentMfa,
+    requireMfaWhenEnabled,
     async (req: Request, res: Response) => {
       const verified = await verifyBearerFn(req, res);
       if (!verified) return;
@@ -2053,7 +2091,7 @@ export async function createAlbaApp(options?: {
     }
   );
 
-  app.get('/api/admin/gym-passes', requireRecentMfa, async (req: Request, res: Response) => {
+  app.get('/api/admin/gym-passes', requireQrAdminMfa, async (req: Request, res: Response) => {
     const verified = await verifyBearerFn(req, res);
     if (!verified) return;
     const adapter = getAdminOpsAdapter();
@@ -2072,7 +2110,7 @@ export async function createAlbaApp(options?: {
     }
   });
 
-  app.post('/api/admin/gym-passes', requireRecentMfa, async (req: Request, res: Response) => {
+  app.post('/api/admin/gym-passes', requireQrAdminMfa, async (req: Request, res: Response) => {
     const verified = await verifyBearerFn(req, res);
     if (!verified) return;
     const adapter = getAdminOpsAdapter();
@@ -2100,7 +2138,7 @@ export async function createAlbaApp(options?: {
 
   app.post(
     '/api/admin/gym-passes/toggle',
-    requireRecentMfa,
+    requireQrAdminMfa,
     async (req: Request, res: Response) => {
       const verified = await verifyBearerFn(req, res);
       if (!verified) return;
@@ -3522,6 +3560,17 @@ export async function createAlbaApp(options?: {
   app.post('/api/membership/change', requireRecentMfa, async (req: Request, res: Response) => {
     const verified = await verifyBearerFn(req, res);
     if (!verified) return;
+    const rate = checkMembershipChangeRateLimit(verified.uid);
+    if (!rate.allowed) {
+      res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+      res.status(429).json({
+        ok: false,
+        code: 'RATE_LIMITED',
+        retryAfterSeconds: rate.retryAfterSeconds,
+        error: `Demasiados intentos de cambio o canje de membresía. Espera ${rate.retryAfterSeconds}s antes de reintentar.`,
+      });
+      return;
+    }
     const body = (req.body || {}) as {
       action?: unknown;
       qrCode?: unknown;
@@ -3718,6 +3767,14 @@ export async function createAlbaApp(options?: {
     );
     if (clientMatch) {
       res.status(400).json({ ok: false, code: clientMatch[1], error: clientMatch[2] });
+      return;
+    }
+    if (isFirestorePermissionDeniedError(err)) {
+      res.status(403).json({
+        ok: false,
+        code: 'FIRESTORE_IAM_PERMISSION_DENIED',
+        error: FIRESTORE_IAM_PERMISSION_ERROR_MESSAGE,
+      });
       return;
     }
     console.error('[MFA] Error:', raw);

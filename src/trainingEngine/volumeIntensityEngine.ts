@@ -4,6 +4,12 @@ import type {
   EngineExerciseEntry,
   InitialCapacityAssessment,
 } from './types.js';
+import {
+  computeAdaptiveDeloadMultiplier,
+  evaluateMuscleVolumeRP,
+  type RpIndividualResponseSignal,
+  type RpVolumeEvaluation,
+} from '../../shared/skills/rpTrainingSkill.js';
 
 export type IntensificationProtocolId =
   | 'none'
@@ -41,6 +47,7 @@ export interface VolumeIntensityPrescription {
   loadPercentageNote: string;
   deloadApplied: boolean;
   intensificationRecommendation: IntensificationRecommendation;
+  rpVolumeEvaluations?: RpVolumeEvaluation[];
 }
 
 export function resolveIntensificationProtocol(params: {
@@ -169,9 +176,24 @@ export function computeVolumeAndIntensity(params: {
   daysPerWeek: number;
   sessionDurationMin: number;
   assessment: InitialCapacityAssessment;
+  rpResponseSignal?: RpIndividualResponseSignal;
 }): VolumeIntensityPrescription {
   const deloadApplied = params.assessment.fatigueStatus === 'fatigued';
-  const fatigueMult = deloadApplied ? 0.6 : 1;
+  const derivedRpSignal: RpIndividualResponseSignal = {
+    recoveryScore1To5:
+      params.assessment.fatigueStatus === 'fatigued'
+        ? 2
+        : params.assessment.fatigueStatus === 'fresh'
+        ? 4
+        : 3,
+    jointStress1To10:
+      (params.assessment.limitations?.length ?? 0) > 0 ? 7 : undefined,
+    weeklyFrequency: Math.max(1, Math.min(4, Math.round(params.daysPerWeek / 2))),
+    ...params.rpResponseSignal,
+  };
+  const fatigueMult = deloadApplied
+    ? computeAdaptiveDeloadMultiplier(derivedRpSignal)
+    : 1;
   const durationFactor = params.sessionDurationMin < 40 ? 0.78 : params.sessionDurationMin > 70 ? 1.15 : 1;
   const prioritySet = new Set(params.assessment.priorityMuscles || []);
   const intensificationRecommendation = resolveIntensificationProtocol({
@@ -220,10 +242,25 @@ export function computeVolumeAndIntensity(params: {
     }
   }
 
+  const rpVolumeEvaluations: RpVolumeEvaluation[] = [];
   for (const m of Object.keys(muscleBase) as LiftMuscleGroup[]) {
-    muscleBase[m] = Math.max(
+    const rawSets = Math.max(
       4,
       Math.round(muscleBase[m] * fatigueMult * durationFactor)
+    );
+    if (m === 'Full Body') {
+      muscleBase[m] = rawSets;
+      continue;
+    }
+    const rpEval = evaluateMuscleVolumeRP(m, rawSets, params.level, derivedRpSignal);
+    const boundedSets = deloadApplied
+      ? Math.max(rpEval.landmarks.mv, Math.min(rawSets, rpEval.landmarks.mev))
+      : Math.min(rawSets, rpEval.landmarks.mrv);
+    muscleBase[m] = Math.max(4, boundedSets);
+    rpVolumeEvaluations.push(
+      boundedSets === rawSets
+        ? rpEval
+        : evaluateMuscleVolumeRP(m, muscleBase[m], params.level, derivedRpSignal)
     );
   }
 
@@ -401,8 +438,9 @@ export function computeVolumeAndIntensity(params: {
     targetRir: deloadApplied ? 3 : 2,
     isometricHoldSeconds: 30,
     loadPercentageNote:
-      'Proximidad al fallo calibrada en RIR 1–2 en aislados y RIR 2 en multiarticulares pesados.',
+      'Proximidad al fallo calibrada en RIR 1–2 en aislados y RIR 2 en multiarticulares pesados (hitos MV/MEV/MAV/MRV adaptados a recuperación).',
     deloadApplied,
     intensificationRecommendation,
+    rpVolumeEvaluations,
   };
 }

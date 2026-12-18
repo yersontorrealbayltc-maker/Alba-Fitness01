@@ -10,8 +10,9 @@ import {
   needsWebGroundingLookup,
 } from '../../src/utils/albaTopicEngine.js';
 import {
-  buildSkillContextPrompt,
-  findMatchingSkills,
+  orchestrateAlbaSkills,
+  type AlbaSkillExecutionContext,
+  type SkillObservabilityTrace,
 } from '../../shared/skills/index.js';
 import {
   extractVerifiedGeminiGroundingSources,
@@ -38,6 +39,67 @@ import {
 } from './typesAndConfig.js';
 
 export const ALBA_STREAM_META_DELIMITER = '<<<ALBA_META>>>';
+
+export function buildSkillExecutionContextFromCoachInput(
+  ctx: HybridCoachChatInput['context']
+): AlbaSkillExecutionContext {
+  const activeProgram = ctx.activePrograms?.[0];
+  const avgRpe =
+    typeof activeProgram?.averageRpe === 'number' && Number.isFinite(activeProgram.averageRpe)
+      ? activeProgram.averageRpe
+      : undefined;
+  const averageRir =
+    typeof avgRpe === 'number' ? Math.max(0, Math.min(4, Number((10 - avgRpe).toFixed(1)))) : undefined;
+  const jointLimitations = ctx.coachMemory?.jointLimitations?.filter(Boolean) ?? [];
+  const isDeloadWeek = Boolean(
+    activeProgram?.mesocyclePhaseLabel && /descarga|deload/i.test(activeProgram.mesocyclePhaseLabel)
+  );
+  const nowMs = Date.now();
+  const sevenDaysAgoIso = new Date(nowMs - 7 * 86_400_000).toISOString().slice(0, 10);
+  const actualSessionsLast7Days = (ctx.recentSessionDates || []).filter(
+    (d) => typeof d === 'string' && d >= sevenDaysAgoIso
+  ).length;
+
+  return {
+    level: activeProgram?.evaluatedLevel || 'intermediate',
+    goal: ctx.goalLabel || activeProgram?.objectiveLabel || 'hypertrophy',
+    weightKg: ctx.latestBodyWeightKg ?? null,
+    weeklyTargetDays: ctx.weeklyTargetDays || 4,
+    actualSessionsLast7Days,
+    hasAnthropometrics: typeof ctx.latestBodyWeightKg === 'number' && ctx.latestBodyWeightKg > 0,
+    injuryOrPainNotes: jointLimitations.length > 0 ? jointLimitations.join(', ') : undefined,
+    isDeloadWeek,
+    routines:
+      ctx.structuredRoutines && ctx.structuredRoutines.length > 0
+        ? ctx.structuredRoutines
+        : undefined,
+    nutrition: ctx.dailyMacrosSummary
+      ? {
+          ...ctx.dailyMacrosSummary,
+          actualCalories:
+            ctx.dailyMacrosSummary.actualCalories ?? ctx.avgDailyCaloriesKcal ?? null,
+        }
+      : typeof ctx.avgDailyCaloriesKcal === 'number' && ctx.avgDailyCaloriesKcal > 0
+      ? { actualCalories: ctx.avgDailyCaloriesKcal }
+      : undefined,
+    rpResponseSignal:
+      typeof averageRir === 'number' || jointLimitations.length > 0
+        ? {
+            averageRir,
+            jointStress1To10: jointLimitations.length > 0 ? 7 : undefined,
+            observedSessionsCount: actualSessionsLast7Days > 0 ? actualSessionsLast7Days : undefined,
+          }
+        : undefined,
+    profile: ctx.displayName
+      ? {
+          displayName: ctx.displayName,
+          goal: ctx.goalLabel,
+          level: activeProgram?.evaluatedLevel,
+          weeklyTargetDays: ctx.weeklyTargetDays,
+        }
+      : undefined,
+  };
+}
 
 export interface ParsedCoachChatPayload {
   answer?: string;
@@ -263,6 +325,14 @@ async function prepareCoachChatContext(
       ? recentHistory.slice(0, -1)
       : recentHistory;
 
+  const skillOrchestration = orchestrateAlbaSkills({
+    query: message,
+    scope: 'all',
+    limit: 3,
+    userScopeKey: input.uid,
+    context: buildSkillExecutionContextFromCoachInput(input.context),
+  });
+
   const payload = {
     CONTEXTO_VERIFICADO: knowledgeSnapshot.isSportsRelated
       ? input.context
@@ -301,10 +371,22 @@ async function prepareCoachChatContext(
       educationalSummary: knowledgeSnapshot.educationalSummary,
     },
     SKILLS_ACTIVAS_ALBA: {
-      matchedSkillIds: findMatchingSkills(message, { scope: 'all', limit: 3 }).map(
-        (m) => m.skill.id
-      ),
-      skillPromptGuidance: buildSkillContextPrompt(message, 'all') || undefined,
+      matchedSkillIds: skillOrchestration.matchedSkillIds,
+      skillContracts: skillOrchestration.skillContracts,
+      executions: skillOrchestration.executions.map((e) => ({
+        skillId: e.skillId,
+        executionMode: e.executionMode,
+        status: e.status,
+        invokedFunctions: e.invokedFunctions,
+        missingInputs: e.missingInputs,
+        summaryEs: e.summaryEs,
+      })),
+      resolvedConflicts: skillOrchestration.resolvedConflicts,
+      unifiedDirectiveEs: skillOrchestration.unifiedDirectiveEs,
+      executionMetrics: skillOrchestration.executionMetrics,
+      cacheScope: skillOrchestration.cacheScope,
+      computedResults: skillOrchestration.computedResults,
+      skillPromptGuidance: skillOrchestration.skillPromptGuidance || undefined,
     },
     FUENTES_EXTERNAS_VERIFICADAS: externalSources,
     SINTESIS_WEB_VERIFICADA: webGroundingNote || undefined,
@@ -329,6 +411,7 @@ async function prepareCoachChatContext(
     externalSources,
     usePubMedLookup,
     useWebGrounding,
+    skillObservabilityTrace: skillOrchestration.observabilityTrace,
     payload,
   };
 }
@@ -345,6 +428,7 @@ function finalizeCoachChatResult(params: {
   usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number };
   usePubMedLookup: boolean;
   useWebGrounding: boolean;
+  skillObservabilityTrace?: SkillObservabilityTrace;
 }): HybridCoachChatOutput {
   const {
     input,
@@ -358,6 +442,7 @@ function finalizeCoachChatResult(params: {
     usageMetadata,
     usePubMedLookup,
     useWebGrounding,
+    skillObservabilityTrace,
   } = params;
 
   const validEvidenceMap = new Map(RESEARCH_KNOWLEDGE_BASE.map((r) => [r.id, r]));
@@ -510,6 +595,7 @@ function finalizeCoachChatResult(params: {
             ...evalCostStats,
             usedPubMedLookup: usePubMedLookup,
             usedWebGrounding: useWebGrounding,
+            ...(skillObservabilityTrace ? { skillObservabilityTrace } : {}),
           },
         }
       : {}),
@@ -650,6 +736,7 @@ export async function chatWithAlbaIntelligence(
       usageMetadata: response.usageMetadata,
       usePubMedLookup: prep.usePubMedLookup,
       useWebGrounding: prep.useWebGrounding,
+      skillObservabilityTrace: prep.skillObservabilityTrace,
     });
   });
 }
@@ -801,6 +888,7 @@ export async function streamChatWithAlbaIntelligence(
       usageMetadata: lastUsageMetadata,
       usePubMedLookup: prep.usePubMedLookup,
       useWebGrounding: prep.useWebGrounding,
+      skillObservabilityTrace: prep.skillObservabilityTrace,
     });
   });
 }

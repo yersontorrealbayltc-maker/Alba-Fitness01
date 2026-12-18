@@ -96,6 +96,15 @@ export type PlateSizePreset = 'pequeno' | 'mediano' | 'grande' | 'personalizado'
 export type HandSizePreset = 'pequena' | 'mediana' | 'grande';
 export type CalibrationCardType = 'tarjeta_estandar' | 'moneda' | 'objeto_personalizado';
 
+export type CalibrationGeometryMode =
+  | 'heuristic_2d_plate_reference'
+  | 'heuristic_2d_card_reference'
+  | 'heuristic_2d_hand_reference'
+  | 'heuristic_2d_unscaled';
+
+/** Bounding box normalizado [ymin, xmin, ymax, xmax] en rango 0..1 (acepta entrada 0..1000). */
+export type FoodSpatialBox = [number, number, number, number];
+
 export const PLATE_DIAMETER_PRESETS_CM: Record<Exclude<PlateSizePreset, 'personalizado'>, number> = {
   pequeno: 20,
   mediano: 26,
@@ -114,6 +123,90 @@ export const STANDARD_CARD_DIMENSIONS_CM = {
   widthCm: 8.56,
   heightCm: 5.4,
 } as const;
+
+export function normalizeFoodSpatialBox(raw: unknown): FoodSpatialBox | null {
+  if (!Array.isArray(raw) || raw.length !== 4) return null;
+  const nums = raw.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v)));
+  if (nums.some((n) => !Number.isFinite(n))) return null;
+  const maxVal = Math.max(...nums);
+  const scale = maxVal > 1.001 ? 1000 : 1;
+  const ymin = Math.max(0, Math.min(1, nums[0] / scale));
+  const xmin = Math.max(0, Math.min(1, nums[1] / scale));
+  const ymax = Math.max(0, Math.min(1, nums[2] / scale));
+  const xmax = Math.max(0, Math.min(1, nums[3] / scale));
+  if (ymax <= ymin + 0.005 || xmax <= xmin + 0.005) return null;
+  return [
+    Number(ymin.toFixed(4)),
+    Number(xmin.toFixed(4)),
+    Number(ymax.toFixed(4)),
+    Number(xmax.toFixed(4)),
+  ];
+}
+
+export function computeNormalizedBoxIoU(a: FoodSpatialBox, b: FoodSpatialBox): number {
+  const interYMin = Math.max(a[0], b[0]);
+  const interXMin = Math.max(a[1], b[1]);
+  const interYMax = Math.min(a[2], b[2]);
+  const interXMax = Math.min(a[3], b[3]);
+  const interH = Math.max(0, interYMax - interYMin);
+  const interW = Math.max(0, interXMax - interXMin);
+  const interArea = interH * interW;
+  if (interArea <= 0) return 0;
+  const areaA = Math.max(0, a[2] - a[0]) * Math.max(0, a[3] - a[1]);
+  const areaB = Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+  const union = areaA + areaB - interArea;
+  if (union <= 0) return 0;
+  return Number((interArea / union).toFixed(4));
+}
+
+export interface SpatialFoodDetectionKey {
+  dedupeKey: string;
+  spatialBox?: FoodSpatialBox | null;
+  spatialRegion?: string | null;
+}
+
+/**
+ * Spatial-aware deduplication for Food Scanner detections.
+ * - Preserves two legitimate separate or partially overlapping portions of the same food
+ *   when their bounding boxes do not strongly overlap (IoU < 0.55) or have distinct regions
+ *   with IoU < 0.70.
+ * - Deduplicates true overlapping echoes (IoU >= 0.55, or identical region with IoU >= 0.45)
+ *   and legacy payloads without spatial metadata.
+ */
+export function areFoodDetectionsSpatiallyDuplicate(
+  existing: SpatialFoodDetectionKey,
+  candidate: SpatialFoodDetectionKey,
+  iouThreshold = 0.55
+): boolean {
+  if (existing.dedupeKey !== candidate.dedupeKey) return false;
+  const regA = (existing.spatialRegion || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+  const regB = (candidate.spatialRegion || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+  if (existing.spatialBox && candidate.spatialBox) {
+    const iou = computeNormalizedBoxIoU(existing.spatialBox, candidate.spatialBox);
+    if (regA && regB && regA !== regB) {
+      // Distinct named regions only merge if nearly identical box overlap (obvious echo)
+      return iou >= Math.max(iouThreshold, 0.7);
+    }
+    if (regA && regB && regA === regB) {
+      return iou >= Math.min(iouThreshold, 0.45);
+    }
+    return iou >= iouThreshold;
+  }
+
+  if (regA && regB) {
+    return regA === regB;
+  }
+  return true;
+}
 
 export interface ImageQualityAssessment {
   ok: boolean;
@@ -796,6 +889,10 @@ export interface PortionEstimationOutput {
   scaleReliable: boolean;
   densityGPerMl: number | null;
   uncertaintyReason: string | null;
+  geometryMode: CalibrationGeometryMode;
+  hasTrue3DReconstruction: false;
+  usesConfigurableReferencePreset: boolean;
+  calibrationLimitationEs: string;
 }
 
 export function estimatePortionFromGeometryAndDensity(
@@ -938,6 +1035,31 @@ export function estimatePortionFromGeometryAndDensity(
   const unit: PortionUnit =
     densityProfile?.isLiquidOrPourable && volumeMl !== null ? 'ml' : 'g';
 
+  const geometryMode: CalibrationGeometryMode =
+    calibration?.kind === 'plate'
+      ? 'heuristic_2d_plate_reference'
+      : isCardCalibration
+      ? 'heuristic_2d_card_reference'
+      : calibration?.kind === 'hand'
+      ? 'heuristic_2d_hand_reference'
+      : 'heuristic_2d_unscaled';
+
+  const usesConfigurableReferencePreset = Boolean(
+    (calibration?.kind === 'plate' && calibration.platePreset !== 'personalizado') ||
+      calibration?.kind === 'hand'
+  );
+
+  const calibrationLimitationEs =
+    geometryMode === 'heuristic_2d_plate_reference'
+      ? hasSecondAngle
+        ? 'Estimación heurística 2D con referencia configurable de plato y segunda vista; mejora la aproximación de altura pero no realiza reconstrucción volumétrica 3D real.'
+        : 'Estimación heurística 2D usando diámetro de plato configurable (20/26/30 cm o personalizado), no medición física 3D; confirma el peso con báscula si necesitas precisión estricta.'
+      : geometryMode === 'heuristic_2d_card_reference'
+      ? 'Estimación heurística 2D escalada mediante objeto de referencia plano; no constituye reconstrucción volumétrica 3D ni sustituye una báscula.'
+      : geometryMode === 'heuristic_2d_hand_reference'
+      ? 'Referencia secundaria basada en envergadura de mano configurable; ofrece una aproximación orientativa con mayor margen de error.'
+      : 'Estimación visual 2D sin escala física calibrada ni reconstrucción 3D; ajusta los gramos manualmente o pesa la porción.';
+
   return {
     estimatedGrams,
     volumeMl: densityProfile?.supportsVolumeMl ? volumeMl : null,
@@ -947,6 +1069,10 @@ export function estimatePortionFromGeometryAndDensity(
     scaleReliable,
     densityGPerMl: densityProfile ? densityProfile.densityGPerMl : null,
     uncertaintyReason: uncertaintyReasons.length > 0 ? uncertaintyReasons[0] : null,
+    geometryMode,
+    hasTrue3DReconstruction: false,
+    usesConfigurableReferencePreset,
+    calibrationLimitationEs,
   };
 }
 

@@ -74,13 +74,23 @@ service cloud.firestore {
         request.auth.token.email is string &&
         exists(staffDocPath(request.auth.token.email.lower())) &&
         get(staffDocPath(request.auth.token.email.lower())).data.active == true &&
+        (!('status' in get(staffDocPath(request.auth.token.email.lower())).data) ||
+          get(staffDocPath(request.auth.token.email.lower())).data.status != 'revoked') &&
         (!('expiresAt' in get(staffDocPath(request.auth.token.email.lower())).data) ||
           get(staffDocPath(request.auth.token.email.lower())).data.expiresAt == null ||
           request.time <= get(staffDocPath(request.auth.token.email.lower())).data.expiresAt);
     }
 
+    function isDelegatedMemberManager() {
+      return isDelegatedUserManager() &&
+        'permissions' in get(staffDocPath(request.auth.token.email.lower())).data &&
+        get(staffDocPath(request.auth.token.email.lower())).data.permissions is map &&
+        'canManageMembers' in get(staffDocPath(request.auth.token.email.lower())).data.permissions &&
+        get(staffDocPath(request.auth.token.email.lower())).data.permissions.canManageMembers == true;
+    }
+
     function canManageUsers() {
-      return isAdmin() || isDelegatedUserManager();
+      return isAdmin() || isDelegatedMemberManager();
     }
 
     function isQrOwnerEmail() {
@@ -2306,8 +2316,10 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
           isAdmin() ||
-          (isDelegatedUserManager() &&
+          (isDelegatedMemberManager() &&
             userId != request.auth.uid &&
+            (!('role' in existing()) || existing().role != 'admin') &&
+            (!('email' in existing()) || existing().email.lower() != 'yersontorrealbayltc@gmail.com') &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'membershipTier',
               'proStatus',
@@ -2922,8 +2934,16 @@ service cloud.firestore {
         incoming().uid == existing().uid &&
         incoming().updatedAt == request.time && (
           isAdmin() ||
-          (isDelegatedUserManager() &&
+          (isDelegatedMemberManager() &&
             userId != request.auth.uid &&
+            (!('role' in existing()) || existing().role != 'admin') &&
+            (!exists(/databases/$(database)/documents/users/$(userId)) ||
+              (
+                (!('role' in get(/databases/$(database)/documents/users/$(userId)).data) ||
+                  get(/databases/$(database)/documents/users/$(userId)).data.role != 'admin') &&
+                (!('email' in get(/databases/$(database)/documents/users/$(userId)).data) ||
+                  get(/databases/$(database)/documents/users/$(userId)).data.email.lower() != 'yersontorrealbayltc@gmail.com')
+              )) &&
             incoming().diff(existing()).affectedKeys().hasOnly(['membershipTier', 'isVerifiedPro', 'updatedAt'])) ||
           (isOwner(userId) &&
             (
@@ -3142,7 +3162,7 @@ service cloud.firestore {
     }
 
     match /gymPasses/{passCode} {
-      allow get: if isSignedIn() && isValidId(passCode) && passCode.size() >= 12 && passCode.size() <= 64;
+      allow get: if canGenerateQrPasses() && isValidId(passCode) && passCode.size() >= 12 && passCode.size() <= 64;
       allow list: if canGenerateQrPasses();
       allow create: if canGenerateQrPasses() &&
         isValidId(passCode) &&
@@ -3153,6 +3173,7 @@ service cloud.firestore {
       allow update: if canGenerateQrPasses() &&
         isValidId(passCode) &&
         isValidGymPass(incoming(), passCode) &&
+        existing().status != 'utilizado' &&
         incoming().code == existing().code &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time;

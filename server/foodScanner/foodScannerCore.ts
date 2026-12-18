@@ -26,11 +26,14 @@ import {
   type FoodScannerSportContext,
 } from '../../shared/foodScannerBrain.js';
 import {
+  areFoodDetectionsSpatiallyDuplicate,
   cookingMethodToPreparationState,
   detectPreparationStateFromText,
   estimatePortionFromGeometryAndDensity,
+  normalizeFoodSpatialBox,
   normalizePreparationState,
   preparationStateToCookingMethod,
+  type SpatialFoodDetectionKey,
   type VisualCalibrationReference,
 } from '../../shared/portionEstimationEngine.js';
 
@@ -192,7 +195,7 @@ export function validateAndNormalizeFoodScannerPayload(
 
   const safeCap = Math.max(1, Math.min(FOOD_VISION_COMPLEX_MAX_ITEMS, Math.round(maxItems)));
   const items: GeminiAnalyzedIngredient[] = [];
-  const seenKeys = new Set<string>();
+  const seenDetections: SpatialFoodDetectionKey[] = [];
 
   for (const entry of rawItems.slice(0, safeCap)) {
     if (!entry || typeof entry !== 'object') continue;
@@ -273,10 +276,20 @@ export function validateAndNormalizeFoodScannerPayload(
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, ' ')
       .trim()}::${preparationState || 'none'}`;
-    if (seenKeys.has(dedupeKey)) {
+    const spatialBox = normalizeFoodSpatialBox(item.spatialBox);
+    const spatialRegion =
+      typeof item.spatialRegion === 'string' && item.spatialRegion.trim()
+        ? item.spatialRegion.trim().slice(0, 48)
+        : null;
+    const candidateDetection: SpatialFoodDetectionKey = {
+      dedupeKey,
+      spatialBox,
+      spatialRegion,
+    };
+    if (seenDetections.some((existing) => areFoodDetectionsSpatiallyDuplicate(existing, candidateDetection))) {
       continue;
     }
-    seenKeys.add(dedupeKey);
+    seenDetections.push(candidateDetection);
 
     const preparationContext =
       normalizePreparationContext(item.preparationContext) ??
@@ -334,6 +347,11 @@ export function validateAndNormalizeFoodScannerPayload(
       ...(portionEst.densityGPerMl !== null ? { densityGPerMl: portionEst.densityGPerMl } : {}),
       ...(isMixedDish ? { isMixedDish: true } : {}),
       ...(occluded ? { occluded: true } : {}),
+      ...(spatialBox ? { spatialBox } : {}),
+      ...(spatialRegion ? { spatialRegion } : {}),
+      geometryMode: portionEst.geometryMode,
+      hasTrue3DReconstruction: portionEst.hasTrue3DReconstruction,
+      calibrationLimitationEs: portionEst.calibrationLimitationEs,
       hasVisualEstimate,
       visualEstimate: {
         caloriesKcal,

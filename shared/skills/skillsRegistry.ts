@@ -1,5 +1,10 @@
 export type AlbaSkillScope = 'principal' | 'alba-fitness' | 'alba-social' | 'both';
 
+export type AlbaSkillExecutionMode =
+  | 'executable_engine'
+  | 'design_token_engine'
+  | 'guideline_only';
+
 export type AlbaSkillId =
   | 'find-skills'
   | 'profile-optimization'
@@ -17,6 +22,23 @@ export type AlbaSkillId =
   | 'ai-sdk'
   | 'social-media-setup';
 
+export interface AlbaSkillExecutionContract {
+  /** Whether the skill executes deterministic TypeScript logic, exposes runtime design/motion tokens, or acts as architectural/prompt guidance. */
+  executionMode: AlbaSkillExecutionMode;
+  /** Primary runtime TypeScript module backing the skill (null for pure guideline skills). */
+  engineModule: string | null;
+  /** Real exported functions or token registries invocable at runtime. */
+  invocableFunctions: readonly string[];
+  /** Structured inputs required for deterministic execution. */
+  requiredInputs: readonly string[];
+  /** Structured outputs produced when invoked. */
+  producedOutputs: readonly string[];
+  /** Existing Alba engines, services, or components wired to this skill. */
+  connectedEngines: readonly string[];
+  /** Honest architectural note describing real runtime scope. */
+  notesEs: string;
+}
+
 export interface AlbaSkillDefinition {
   id: AlbaSkillId;
   name: string;
@@ -25,6 +47,7 @@ export interface AlbaSkillDefinition {
   summary: string;
   keywords: readonly string[];
   aiGuideline: string;
+  executionContract: AlbaSkillExecutionContract;
 }
 
 export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
@@ -34,10 +57,34 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     scope: 'principal',
     skillFilePath: '.agents/skills/find-skills/SKILL.md',
     summary:
-      'Enrutador principal de capacidades para Alba Fitness y Alba Social que descubre y combina las skills exactas según la necesidad.',
+      'Enrutador principal de capacidades para Alba Fitness y Alba Social que descubre, valida contratos y orquesta las skills exactas según la necesidad.',
     keywords: ['find-skills', 'skill', 'skills', 'enrutar', 'routing', 'capacidades', 'principal'],
     aiGuideline:
       'Clasifica la intención en Alba Fitness o Alba Social y combina solo las 1–3 skills relevantes sin inflar la respuesta.',
+    executionContract: {
+      executionMode: 'executable_engine',
+      engineModule: 'shared/skills/skillOrchestrator.ts',
+      invocableFunctions: [
+        'findMatchingSkills',
+        'buildSkillContextPrompt',
+        'orchestrateAlbaSkills',
+        'auditSkillsIntegration',
+      ],
+      requiredInputs: ['query', 'scope?', 'context?'],
+      producedOutputs: [
+        'matchedSkills',
+        'executedSkills',
+        'computedResults',
+        'skillPromptGuidance',
+      ],
+      connectedEngines: [
+        'shared/skills/skillsRegistry.ts',
+        'shared/skills/skillOrchestrator.ts',
+        'server/gemini/intelligenceChatService.ts',
+      ],
+      notesEs:
+        'Enruta consultas y ejecuta de forma determinista los motores TypeScript correspondientes antes de invocar a Alba Intelligence.',
+    },
   },
   {
     id: 'profile-optimization',
@@ -59,6 +106,33 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     ],
     aiGuideline:
       'Audita completitud del perfil (identidad, bio, foto/portada, datos antropométricos y consistencia) y devuelve acciones concretas.',
+    executionContract: {
+      executionMode: 'executable_engine',
+      engineModule: 'shared/skills/assessmentAndProfileSkill.ts',
+      invocableFunctions: ['evaluateProfileOptimization'],
+      requiredInputs: [
+        'displayName?',
+        'username?',
+        'bio?',
+        'photoUrl?',
+        'coverUrl?',
+        'goal?',
+        'level?',
+        'heightCm?',
+        'age?',
+        'sex?',
+        'weeklyTargetDays?',
+        'streakDays?',
+      ],
+      producedOutputs: ['score', 'tierEs', 'checks', 'nextActionsEs'],
+      connectedEngines: [
+        'src/components/ProfileSkillsOptimizationCard.tsx',
+        'shared/skills/skillOrchestrator.ts',
+        'server/gemini/intelligenceChatService.ts',
+      ],
+      notesEs:
+        'Motor determinista activo en la tarjeta de diagnóstico de perfil y en el orquestador de Alba Intelligence.',
+    },
   },
   {
     id: 'nutrition-analyzer',
@@ -82,6 +156,38 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     ],
     aiGuideline:
       'Verifica coherencia 4P+4C+9G, proteína en g/kg según objetivo, suelo mínimo de grasas (>=0.6 g/kg), fibra (14 g/1000 kcal) e hidratación.',
+    executionContract: {
+      executionMode: 'executable_engine',
+      engineModule: 'shared/skills/nutritionAndFitnessSkill.ts',
+      invocableFunctions: ['analyzeNutritionIntake'],
+      requiredInputs: [
+        'weightKg',
+        'goal',
+        'targetCalories',
+        'actualCalories',
+        'proteinGrams',
+        'carbsGrams',
+        'fatGrams',
+        'fiberGrams?',
+        'waterLiters?',
+      ],
+      producedOutputs: [
+        'score',
+        'status',
+        'proteinPerKg',
+        'isMacroMathPlausible',
+        'calorieDeltaKcal',
+        'findingsEs',
+        'actionsEs',
+      ],
+      connectedEngines: [
+        'shared/portionEstimationEngine.ts',
+        'shared/skills/skillOrchestrator.ts',
+        'server/gemini/intelligenceChatService.ts',
+      ],
+      notesEs:
+        'Evalúa plausibilidad calórica 4P+4C+9G, proteína por kg y suelo mínimo de grasas con salidas deterministas.',
+    },
   },
   {
     id: 'rp-training',
@@ -89,7 +195,7 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     scope: 'alba-fitness',
     skillFilePath: '.agents/skills/rp-training/SKILL.md',
     summary:
-      'Volumen semanal basado en Renaissance Periodization (MV, MEV, MAV, MRV), progresión de RIR en mesociclo, SFR y descarga autoregulada.',
+      'Volumen semanal adaptativo basado en Renaissance Periodization (MV, MEV, MAV, MRV), progresión de RIR en mesociclo, SFR y descarga autoregulada.',
     keywords: [
       'rp-training',
       'rp',
@@ -107,7 +213,40 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
       'descarga',
     ],
     aiGuideline:
-      'Aplica hitos MV/MEV/MAV/MRV por grupo muscular, progresión semanal de 3 RIR a 0-1 RIR con descarga del 50% y ejercicios de alto SFR.',
+      'Aplica hitos MV/MEV/MAV/MRV calibrados a la respuesta individual (recuperación, rendimiento, estrés articular y RIR), con descarga adaptativa y ejercicios de alto SFR.',
+    executionContract: {
+      executionMode: 'executable_engine',
+      engineModule: 'shared/skills/rpTrainingSkill.ts',
+      invocableFunctions: [
+        'resolveRpMuscleLandmarks',
+        'evaluateMuscleVolumeRP',
+        'evaluateWeeklyRoutineVolumeRP',
+        'buildRpMesocyclePlan',
+      ],
+      requiredInputs: [
+        'muscleName|routines',
+        'weeklySets?',
+        'level',
+        'individualResponseSignal?',
+      ],
+      producedOutputs: [
+        'landmarks',
+        'zone',
+        'calibrationMode',
+        'recommendedSetDelta',
+        'deloadSuggested',
+        'recommendedDeloadMultiplier',
+        'mesocyclePlan',
+      ],
+      connectedEngines: [
+        'src/trainingEngine/volumeIntensityEngine.ts',
+        'src/components/ProfileSkillsOptimizationCard.tsx',
+        'shared/skills/skillOrchestrator.ts',
+        'server/gemini/intelligenceChatService.ts',
+      ],
+      notesEs:
+        'Motor determinista conectado al motor de volumen/intensidad, a la tarjeta de perfil y a Alba Intelligence con calibración individual.',
+    },
   },
   {
     id: 'assessment',
@@ -129,6 +268,36 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     ],
     aiGuideline:
       'Evalúa adherencia, sueño/fatiga, nivel técnico y objetivo antes de recomendar volumen o ejercicios avanzados; nunca emitas diagnósticos médicos.',
+    executionContract: {
+      executionMode: 'executable_engine',
+      engineModule: 'shared/skills/assessmentAndProfileSkill.ts',
+      invocableFunctions: ['runAthleticAssessment'],
+      requiredInputs: [
+        'level',
+        'goal',
+        'weeklyTargetDays',
+        'actualSessionsLast7Days',
+        'hasAnthropometrics',
+        'sleepHoursAvg?',
+        'fatigueLevel1To10?',
+        'injuryOrPainNotes?',
+      ],
+      producedOutputs: [
+        'readinessScore',
+        'readinessState',
+        'adherencePct',
+        'recommendedSplitEs',
+        'startingVolumeTierEs',
+        'safetyFlagsEs',
+      ],
+      connectedEngines: [
+        'src/components/ProfileSkillsOptimizationCard.tsx',
+        'shared/skills/skillOrchestrator.ts',
+        'server/gemini/intelligenceChatService.ts',
+      ],
+      notesEs:
+        'Calcula readiness, adherencia y banderas de seguridad articular antes de prescribir volumen.',
+    },
   },
   {
     id: 'fitness-nutrition',
@@ -150,6 +319,34 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     ],
     aiGuideline:
       'Alinea déficit/superávit con la fase del mesociclo, prioriza carbohidratos alrededor del entrenamiento y devuelve calorías a mantenimiento en semana de descarga.',
+    executionContract: {
+      executionMode: 'executable_engine',
+      engineModule: 'shared/skills/nutritionAndFitnessSkill.ts',
+      invocableFunctions: ['buildFitnessNutritionProtocol'],
+      requiredInputs: [
+        'weightKg',
+        'goal',
+        'trainingDaysPerWeek',
+        'maintenanceCalories?',
+        'isDeloadWeek?',
+      ],
+      producedOutputs: [
+        'phaseLabelEs',
+        'targetCalories',
+        'proteinGrams',
+        'carbsGrams',
+        'fatGrams',
+        'periWorkoutEs',
+        'trainingSyncNoteEs',
+      ],
+      connectedEngines: [
+        'src/components/ProfileSkillsOptimizationCard.tsx',
+        'shared/skills/skillOrchestrator.ts',
+        'server/gemini/intelligenceChatService.ts',
+      ],
+      notesEs:
+        'Sincroniza calorías, proteína y carbohidratos peri-entreno con fases de entrenamiento y descarga.',
+    },
   },
   {
     id: 'frontend-design',
@@ -171,6 +368,16 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     ],
     aiGuideline:
       'Prioriza legibilidad WCAG AA, jerarquía tipográfica Outfit + Plus Jakarta Sans + JetBrains Mono, cifras tabulares y cero ruido visual.',
+    executionContract: {
+      executionMode: 'guideline_only',
+      engineModule: null,
+      invocableFunctions: [],
+      requiredInputs: ['query'],
+      producedOutputs: ['aiGuideline'],
+      connectedEngines: ['src/index.css', 'src/design/tokens.ts'],
+      notesEs:
+        'Skill normativa de diseño y arquitectura visual; orienta decisiones de UI y prompts sin motor de cálculo propio.',
+    },
   },
   {
     id: 'web-design-guidelines',
@@ -192,6 +399,21 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     ],
     aiGuideline:
       'Asegura accesibilidad semántica, contraste claro/oscuro mediante variables --alba-*, objetivos táctiles >=48px y soporte de movimiento reducido.',
+    executionContract: {
+      executionMode: 'design_token_engine',
+      engineModule: 'shared/skills/motionAndUiTokens.ts',
+      invocableFunctions: ['ALBA_UI_AUDIT_CONSTANTS'],
+      requiredInputs: [],
+      producedOutputs: [
+        'minTouchTargetPx',
+        'primaryButtonMinHeightPx',
+        'wcagAaNormalTextContrast',
+        'routineFeedbackBudgetMs',
+      ],
+      connectedEngines: ['shared/skills/motionAndUiTokens.ts', 'src/design/tokens.ts'],
+      notesEs:
+        'Expone umbrales auditables de accesibilidad/táctil y guías de cumplimiento WCAG AA.',
+    },
   },
   {
     id: 'ui-sdk',
@@ -203,6 +425,16 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     keywords: ['ui-sdk', 'ui', 'componentes', 'design system', 'tokens', 'primitivas', 'sdk'],
     aiGuideline:
       'Construye vistas reutilizando ALBA_TOKENS, ALBA_CLASSES y primitivas de src/components/ui sin colores hex oscuros fijos.',
+    executionContract: {
+      executionMode: 'design_token_engine',
+      engineModule: 'shared/skills/motionAndUiTokens.ts',
+      invocableFunctions: ['ALBA_UI_AUDIT_CONSTANTS', 'COMPOSITOR_SAFE_PROPERTIES'],
+      requiredInputs: [],
+      producedOutputs: ['ALBA_UI_AUDIT_CONSTANTS', 'COMPOSITOR_SAFE_PROPERTIES'],
+      connectedEngines: ['src/design/tokens.ts', 'src/components/ui/designSystem.test.tsx'],
+      notesEs:
+        'Contrato de tokens compartidos y primitivas UI; se verifica mediante tests del design system.',
+    },
   },
   {
     id: 'chart-animation',
@@ -223,6 +455,16 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     ],
     aiGuideline:
       'Usa duraciones de entrada de 420–550ms ease-out, altura estable de contenedor, unidades explícitas y desactivación instantánea con prefers-reduced-motion.',
+    executionContract: {
+      executionMode: 'design_token_engine',
+      engineModule: 'shared/skills/motionAndUiTokens.ts',
+      invocableFunctions: ['ALBA_CHART_ANIMATION', 'getChartAnimationProps'],
+      requiredInputs: ['reducedMotion'],
+      producedOutputs: ['isAnimationActive', 'animationDuration', 'animationEasing'],
+      connectedEngines: ['shared/skills/motionAndUiTokens.ts', 'src/utils/uxAnimationsAndTimer.test.tsx'],
+      notesEs:
+        'Provee props deterministas para Recharts respetando prefers-reduced-motion.',
+    },
   },
   {
     id: 'motion-design',
@@ -242,6 +484,21 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     ],
     aiGuideline:
       'Anima únicamente transform y opacity, mantén interacciones rutinarias <=200ms y colapsa desplazamientos cuando reduced-motion esté activo.',
+    executionContract: {
+      executionMode: 'design_token_engine',
+      engineModule: 'shared/skills/motionAndUiTokens.ts',
+      invocableFunctions: [
+        'ALBA_MOTION_CURVES',
+        'ALBA_MOTION_DURATIONS_MS',
+        'ALBA_SPRING_PRESETS',
+        'resolveMotionTransition',
+      ],
+      requiredInputs: ['kind', 'reducedMotion'],
+      producedOutputs: ['duration', 'ease'],
+      connectedEngines: ['shared/skills/motionAndUiTokens.ts', 'src/components/ui/AlbaMotion.tsx'],
+      notesEs:
+        'Provee tokens de duración, curvas cubic-bezier, presets spring y resolución reduced-motion.',
+    },
   },
   {
     id: 'animation-principles',
@@ -261,6 +518,16 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     ],
     aiGuideline:
       'Aplica curvas de desaceleración limpia, compresión táctil sutil y reserva celebraciones expresivas solo para hitos reales (PR o racha).',
+    executionContract: {
+      executionMode: 'design_token_engine',
+      engineModule: 'shared/skills/motionAndUiTokens.ts',
+      invocableFunctions: ['ALBA_MOTION_CURVES', 'ALBA_SPRING_PRESETS', 'resolveMotionTransition'],
+      requiredInputs: ['kind', 'reducedMotion'],
+      producedOutputs: ['duration', 'ease', 'springPresets'],
+      connectedEngines: ['shared/skills/motionAndUiTokens.ts'],
+      notesEs:
+        'Traduce principios clásicos de timing y staging a presets spring y curvas GPU-safe.',
+    },
   },
   {
     id: 'remotion-best-practices',
@@ -283,6 +550,20 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     ],
     aiGuideline:
       'Deriva cada animación de forma pura desde (frame, fps) con interpolación clamped, zonas seguras 9:16 y contraste >=4.5:1 sobre medios.',
+    executionContract: {
+      executionMode: 'design_token_engine',
+      engineModule: 'shared/skills/motionAndUiTokens.ts',
+      invocableFunctions: [
+        'ALBA_REEL_COMPOSITIONS',
+        'interpolateFrame',
+        'computeRecapSceneTimeline',
+      ],
+      requiredInputs: ['frame|fps', 'totalSeconds?'],
+      producedOutputs: ['compositionSpec', 'interpolatedValue', 'beats'],
+      connectedEngines: ['shared/skills/motionAndUiTokens.ts'],
+      notesEs:
+        'Aporta especificaciones de composición 9:16/1:1/16:9, interpolación clamped y timelines deterministas.',
+    },
   },
   {
     id: 'ai-sdk',
@@ -294,6 +575,21 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     keywords: ['ai-sdk', 'ia', 'ai', 'gemini', 'coach ia', 'alba intelligence', 'prompt', 'modelo'],
     aiGuideline:
       'Mantén toda llamada a @google/genai en el servidor tras Auth + cuota, valida esquemas JSON antes de persistir y nunca expongas claves al cliente.',
+    executionContract: {
+      executionMode: 'guideline_only',
+      engineModule: null,
+      invocableFunctions: [],
+      requiredInputs: ['query'],
+      producedOutputs: ['aiGuideline'],
+      connectedEngines: [
+        'server/geminiService.ts',
+        'server/gemini/typesAndConfig.ts',
+        'server/gemini/quotaAndGuards.ts',
+        'server/gemini/intelligenceChatService.ts',
+      ],
+      notesEs:
+        'Guía de infraestructura servidor-side para @google/genai; las salvaguardas reales viven en server/gemini/*.',
+    },
   },
   {
     id: 'social-media-setup',
@@ -316,6 +612,29 @@ export const ALBA_SKILLS_REGISTRY: readonly AlbaSkillDefinition[] = [
     ],
     aiGuideline:
       'Estructura el perfil público de Alba Social con 3–4 pilares claros (PRs, técnica, nutrición, constancia), destacados cortos y métricas reales.',
+    executionContract: {
+      executionMode: 'executable_engine',
+      engineModule: 'shared/skills/assessmentAndProfileSkill.ts',
+      invocableFunctions: ['evaluateSocialMediaSetup'],
+      requiredInputs: [
+        'username?',
+        'bio?',
+        'photoUrl?',
+        'coverUrl?',
+        'postsCount',
+        'highlightsCount',
+        'followersCount',
+        'hasNotificationsEnabled?',
+      ],
+      producedOutputs: ['readinessScore', 'stageEs', 'contentPillarsEs', 'checklist'],
+      connectedEngines: [
+        'src/components/ProfileSkillsOptimizationCard.tsx',
+        'shared/skills/skillOrchestrator.ts',
+        'server/gemini/intelligenceChatService.ts',
+      ],
+      notesEs:
+        'Motor determinista activo para auditar preparación en Alba Social y sugerir pilares de contenido.',
+    },
   },
 ] as const;
 
@@ -327,6 +646,55 @@ export const ALBA_SKILL_MAP: Readonly<Record<AlbaSkillId, AlbaSkillDefinition>> 
     },
     {} as Record<AlbaSkillId, AlbaSkillDefinition>
   );
+
+export interface SkillIntegrationAuditEntry {
+  id: AlbaSkillId;
+  name: string;
+  scope: AlbaSkillScope;
+  executionMode: AlbaSkillExecutionMode;
+  engineModule: string | null;
+  invocableFunctions: readonly string[];
+  connectedEngines: readonly string[];
+  notesEs: string;
+}
+
+export interface SkillsIntegrationAuditReport {
+  totalSkills: number;
+  byExecutionMode: Record<AlbaSkillExecutionMode, AlbaSkillId[]>;
+  entries: SkillIntegrationAuditEntry[];
+}
+
+/**
+ * Produces an honest runtime audit of all 15 registered Alba skills,
+ * separating executable engines, design/motion token engines, and guideline-only skills.
+ */
+export function auditSkillsIntegration(): SkillsIntegrationAuditReport {
+  const byExecutionMode: Record<AlbaSkillExecutionMode, AlbaSkillId[]> = {
+    executable_engine: [],
+    design_token_engine: [],
+    guideline_only: [],
+  };
+
+  const entries: SkillIntegrationAuditEntry[] = ALBA_SKILLS_REGISTRY.map((skill) => {
+    byExecutionMode[skill.executionContract.executionMode].push(skill.id);
+    return {
+      id: skill.id,
+      name: skill.name,
+      scope: skill.scope,
+      executionMode: skill.executionContract.executionMode,
+      engineModule: skill.executionContract.engineModule,
+      invocableFunctions: skill.executionContract.invocableFunctions,
+      connectedEngines: skill.executionContract.connectedEngines,
+      notesEs: skill.executionContract.notesEs,
+    };
+  });
+
+  return {
+    totalSkills: entries.length,
+    byExecutionMode,
+    entries,
+  };
+}
 
 function normalizeForMatch(raw: string): string {
   return String(raw || '')
@@ -440,7 +808,8 @@ export function buildSkillContextPrompt(
   const matched = findMatchingSkills(query, { scope, limit: 3 });
   if (matched.length === 0) return '';
   const lines = matched.map(
-    ({ skill }) => `- [${skill.id}] ${skill.aiGuideline}`
+    ({ skill }) =>
+      `- [${skill.id} | ${skill.executionContract.executionMode}] ${skill.aiGuideline}`
   );
   return `Skills activas de Alba (${matched.map((m) => m.skill.id).join(', ')}):\n${lines.join('\n')}`;
 }
