@@ -1,30 +1,35 @@
-import { cert, getApps, initializeApp, type App, type ServiceAccount } from 'firebase-admin/app';
+import fs from 'node:fs';
+import path from 'node:path';
+import { getApp, getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getAuth, type Auth } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 
-export const FIREBASE_PROJECT_ID = 'fifth-ability-d7cdj';
-export const FIRESTORE_DATABASE_ID = 'ai-studio-26611a43-0069-4d7c-9220-ef6e7f278f61';
+export interface FirebaseAppletConfigShape {
+  projectId?: string;
+  firestoreDatabaseId?: string;
+}
 
+const REMIX_PROJECT_PLACEHOLDER = 'remixed-project-id';
+const REMIX_DB_PLACEHOLDER = 'remixed-firestore-database-id';
+
+let configOverrideForTests: FirebaseAppletConfigShape | null | undefined = undefined;
 let cachedApp: App | null = null;
 let cachedDb: Firestore | null = null;
 let cachedAuth: Auth | null = null;
 let cachedInitError: string | null = null;
 
-function parseServiceAccountJson(raw: string): ServiceAccount | null {
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed === 'MY_FIREBASE_SERVICE_ACCOUNT_JSON') {
-    return null;
+function loadFirebaseAppletConfig(): FirebaseAppletConfigShape | null {
+  if (configOverrideForTests !== undefined) {
+    return configOverrideForTests;
   }
   try {
-    const parsed = JSON.parse(trimmed) as ServiceAccount & {
-      project_id?: string;
-      private_key?: string;
-      client_email?: string;
-    };
-    if (!parsed || typeof parsed !== 'object') {
+    const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (!fs.existsSync(configPath)) {
       return null;
     }
-    if (!parsed.client_email || !parsed.private_key) {
+    const raw = fs.readFileSync(configPath, 'utf8');
+    const parsed = JSON.parse(raw) as FirebaseAppletConfigShape;
+    if (!parsed || typeof parsed !== 'object') {
       return null;
     }
     return parsed;
@@ -33,6 +38,33 @@ function parseServiceAccountJson(raw: string): ServiceAccount | null {
   }
 }
 
+function resolveValidFirebaseConfig(): {
+  projectId: string;
+  firestoreDatabaseId: string;
+} | null {
+  const cfg = loadFirebaseAppletConfig();
+  const projectId = typeof cfg?.projectId === 'string' ? cfg.projectId.trim() : '';
+  const firestoreDatabaseId =
+    typeof cfg?.firestoreDatabaseId === 'string' ? cfg.firestoreDatabaseId.trim() : '';
+
+  if (
+    !projectId ||
+    projectId === REMIX_PROJECT_PLACEHOLDER ||
+    firestoreDatabaseId === REMIX_DB_PLACEHOLDER
+  ) {
+    return null;
+  }
+
+  return {
+    projectId,
+    firestoreDatabaseId,
+  };
+}
+
+const initialConfig = resolveValidFirebaseConfig();
+export const FIREBASE_PROJECT_ID = initialConfig?.projectId || '';
+export const FIRESTORE_DATABASE_ID = initialConfig?.firestoreDatabaseId || '';
+
 export function isEmulatorEnvironment(): boolean {
   return Boolean(
     process.env.FIRESTORE_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST
@@ -40,36 +72,25 @@ export function isEmulatorEnvironment(): boolean {
 }
 
 export function isAdminSdkConfigured(): boolean {
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
-  return parseServiceAccountJson(raw) !== null || isEmulatorEnvironment();
+  return resolveValidFirebaseConfig() !== null;
 }
 
 export function getAdminApp(): App | null {
   if (cachedApp) return cachedApp;
 
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
-  const serviceAccount = parseServiceAccountJson(raw);
-
-  if (!serviceAccount && !isEmulatorEnvironment()) {
+  const config = resolveValidFirebaseConfig();
+  if (!config) {
     cachedInitError =
-      'FIREBASE_SERVICE_ACCOUNT_JSON no configurado o inválido (faltan credenciales de cuenta de servicio).';
+      'Firebase no está provisionado en firebase-applet-config.json (projectId ausente o placeholder).';
     return null;
   }
 
   try {
-    const existingApps = getApps();
-    if (existingApps.length > 0) {
-      cachedApp = existingApps[0];
-    } else if (serviceAccount) {
-      cachedApp = initializeApp({
-        credential: cert(serviceAccount),
-        projectId: FIREBASE_PROJECT_ID,
-      });
-    } else {
-      cachedApp = initializeApp({
-        projectId: FIREBASE_PROJECT_ID,
-      });
-    }
+    cachedApp = getApps().length
+      ? getApp()
+      : initializeApp({
+          projectId: config.projectId,
+        });
     cachedInitError = null;
     return cachedApp;
   } catch (err) {
@@ -81,10 +102,14 @@ export function getAdminApp(): App | null {
 
 export function getAdminFirestore(): Firestore | null {
   if (cachedDb) return cachedDb;
+  const config = resolveValidFirebaseConfig();
   const app = getAdminApp();
-  if (!app) return null;
+  if (!app || !config) return null;
   try {
-    const db = getFirestore(app, FIRESTORE_DATABASE_ID);
+    const db =
+      config.firestoreDatabaseId && config.firestoreDatabaseId !== '(default)'
+        ? getFirestore(app, config.firestoreDatabaseId)
+        : getFirestore(app);
     try {
       db.settings({ ignoreUndefinedProperties: true });
     } catch {
@@ -122,14 +147,30 @@ export function getAdminStatus(): {
   emulator: boolean;
   error: string | null;
 } {
-  const configured = isAdminSdkConfigured();
+  const config = resolveValidFirebaseConfig();
+  const configured = config !== null;
   const auth = configured ? getAdminAuth() : null;
   return {
     configured,
     authConfigured: Boolean(auth),
-    projectId: FIREBASE_PROJECT_ID,
-    databaseId: FIRESTORE_DATABASE_ID,
+    projectId: config?.projectId || '',
+    databaseId: config?.firestoreDatabaseId || '(default)',
     emulator: isEmulatorEnvironment(),
-    error: configured ? cachedInitError : 'FIREBASE_SERVICE_ACCOUNT_JSON no configurado.',
+    error: configured
+      ? cachedInitError
+      : 'Firebase no está provisionado en firebase-applet-config.json.',
   };
+}
+
+/**
+ * Test-only helper to override firebase-applet-config.json resolution and reset cached Admin SDK handles.
+ */
+export function setFirebaseAppletConfigOverrideForTests(
+  override: FirebaseAppletConfigShape | null | undefined
+): void {
+  configOverrideForTests = override;
+  cachedApp = null;
+  cachedDb = null;
+  cachedAuth = null;
+  cachedInitError = null;
 }

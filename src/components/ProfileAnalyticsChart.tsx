@@ -21,6 +21,7 @@ import { ALBA_CLASSES } from '../design/tokens';
 import { useReducedMotionPreference } from '../hooks/useReducedMotionPreference';
 import { Card } from './ui';
 import { ShareActionMenu } from './ShareActionMenu';
+import { getChartAnimationProps } from '../skills';
 
 interface ProfileAnalyticsChartProps {
   displayName: string;
@@ -43,6 +44,7 @@ export const ProfileAnalyticsChart: React.FC<ProfileAnalyticsChartProps> = ({
   onShareToChat,
 }) => {
   const reducedMotion = useReducedMotionPreference();
+  const chartAnim = useMemo(() => getChartAnimationProps(reducedMotion), [reducedMotion]);
   const [weeksWindow, setWeeksWindow] = useState<WindowWeeks>(8);
   const [chartVariant, setChartVariant] = useState<AnalyticsChartVariant>('composed');
 
@@ -333,8 +335,7 @@ export const ProfileAnalyticsChart: React.FC<ProfileAnalyticsChartProps> = ({
                   name="sessions"
                   radius={[7, 7, 3, 3]}
                   maxBarSize={32}
-                  isAnimationActive={!reducedMotion}
-                  animationDuration={620}
+                  {...chartAnim}
                 >
                   {chartData.map((entry, idx) => (
                     <Cell
@@ -353,8 +354,7 @@ export const ProfileAnalyticsChart: React.FC<ProfileAnalyticsChartProps> = ({
                   stroke="#F04E23"
                   strokeWidth={2.75}
                   fill="url(#albaSessionLineArea)"
-                  isAnimationActive={!reducedMotion}
-                  animationDuration={680}
+                  {...chartAnim}
                   dot={{ r: 4, fill: '#fff', stroke: '#F04E23', strokeWidth: 2.25 }}
                   activeDot={{ r: 6, fill: '#F04E23', stroke: '#fff', strokeWidth: 2 }}
                 />
@@ -368,8 +368,7 @@ export const ProfileAnalyticsChart: React.FC<ProfileAnalyticsChartProps> = ({
                   stroke="#0EA5E9"
                   strokeWidth={2.5}
                   connectNulls
-                  isAnimationActive={!reducedMotion}
-                  animationDuration={720}
+                  {...chartAnim}
                   dot={{ r: 3.5, fill: '#0EA5E9', strokeWidth: 2, stroke: '#fff' }}
                   activeDot={{ r: 5.5, fill: '#0EA5E9' }}
                 />

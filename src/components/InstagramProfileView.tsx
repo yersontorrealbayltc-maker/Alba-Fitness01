@@ -100,6 +100,11 @@ const WeeklyAttendanceChart = lazy(() =>
 const ProfileAnalyticsChart = lazy(() =>
   import('./ProfileAnalyticsChart').then((m) => ({ default: m.ProfileAnalyticsChart }))
 );
+const ProfileSkillsOptimizationCard = lazy(() =>
+  import('./ProfileSkillsOptimizationCard').then((m) => ({
+    default: m.ProfileSkillsOptimizationCard,
+  }))
+);
 const LiftLogbookCard = lazy(() =>
   import('./LiftLogbookCard').then((m) => ({ default: m.LiftLogbookCard }))
 );
@@ -974,6 +979,21 @@ export const InstagramProfileView: React.FC<InstagramProfileViewProps> = ({
             weeklyTargetDays={currentProfile.weeklyTargetDays}
             onShareToCommunity={onShareToCommunity}
             onShareToChat={onShareToChat}
+          />
+          <ProfileSkillsOptimizationCard
+            profile={currentProfile}
+            logs={logs}
+            routines={routines}
+            postsCount={userPosts.length}
+            highlightsCount={highlights.length}
+            followersCount={socialGraph.followerIds.length}
+            latestWeightKg={
+              weights.length > 0
+                ? [...weights].sort((a, b) => b.dateKey.localeCompare(a.dateKey))[0].weightKg
+                : null
+            }
+            streakDays={viewedProfile.streakDays}
+            onEditProfile={onOpenSettingsHub ? () => onOpenSettingsHub('profile') : undefined}
           />
         </Suspense>
       )}

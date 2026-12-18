@@ -47,7 +47,11 @@ import {
   type StoreDocSnapshot,
   type StoreQueryOptions,
 } from './server/creatorMonetizationService.js';
-import { getAdminFirestore, isAdminSdkConfigured } from './server/firebaseAdmin.js';
+import {
+  getAdminFirestore,
+  isAdminSdkConfigured,
+  setFirebaseAppletConfigOverrideForTests,
+} from './server/firebaseAdmin.js';
 import {
   askAlbaIntelligenceCoach,
   chatWithAlbaIntelligence,
@@ -500,9 +504,18 @@ describe('Backend Security, Stripe Webhooks, Monetization 80/20, Gemini & Nutrit
   }
 
   describe('Firebase Admin & Gemini Configuration Fail-Closed Checks', () => {
-    it('no reporta Admin SDK ni Gemini configurados si faltan secretos reales', () => {
-      expect(isAdminSdkConfigured()).toBe(false);
-      expect(getAdminFirestore()).toBeNull();
+    it('habilita Admin SDK con ADC cuando firebase-applet-config es válido y falla cerrado ante placeholders o secretos faltantes', () => {
+      expect(isAdminSdkConfigured()).toBe(true);
+      try {
+        setFirebaseAppletConfigOverrideForTests({
+          projectId: 'remixed-project-id',
+          firestoreDatabaseId: 'remixed-firestore-database-id',
+        });
+        expect(isAdminSdkConfigured()).toBe(false);
+        expect(getAdminFirestore()).toBeNull();
+      } finally {
+        setFirebaseAppletConfigOverrideForTests(undefined);
+      }
       process.env.GEMINI_API_KEY = 'MY_GEMINI_API_KEY';
       expect(isGeminiConfigured()).toBe(false);
     });
@@ -917,6 +930,7 @@ describe('Backend Security, Stripe Webhooks, Monetization 80/20, Gemini & Nutrit
       const prevSecret = process.env.MFA_ENCRYPTION_SECRET;
       process.env.ALBA_MFA_STORE_PATH = tmpMfaPath;
       process.env.MFA_ENCRYPTION_SECRET = 'alba-mfa-recovery-test-secret-32chars!';
+      setFirebaseAppletConfigOverrideForTests(null);
       try {
         // Distinct salts even for identical input
         const h1 = hashRecoveryCodeScrypt('ABCD-EFGH-JKLM-NPQR');
@@ -994,6 +1008,7 @@ describe('Backend Security, Stripe Webhooks, Monetization 80/20, Gemini & Nutrit
         const statusAfter = await getMfaStatusForUser(uid, defaultStore);
         expect(statusAfter.enabled).toBe(false);
       } finally {
+        setFirebaseAppletConfigOverrideForTests(undefined);
         if (fs.existsSync(tmpMfaPath)) fs.unlinkSync(tmpMfaPath);
         if (prevStorePath === undefined) delete process.env.ALBA_MFA_STORE_PATH;
         else process.env.ALBA_MFA_STORE_PATH = prevStorePath;
@@ -1664,6 +1679,10 @@ describe('Backend Security, Stripe Webhooks, Monetization 80/20, Gemini & Nutrit
       process.env.NODE_ENV = 'production';
       process.env.MFA_ENCRYPTION_SECRET = 'alba-prod-fail-closed-test-secret-32c!';
       process.env.ALBA_MFA_STORE_PATH = forbiddenTmpFile;
+      setFirebaseAppletConfigOverrideForTests({
+        projectId: 'remixed-project-id',
+        firestoreDatabaseId: 'remixed-firestore-database-id',
+      });
       try {
         expect(isAdminSdkConfigured()).toBe(false);
         expect(() => createDefaultMfaStoreAdapter()).toThrow(/MFA_NOT_CONFIGURED/);
@@ -1702,6 +1721,7 @@ describe('Backend Security, Stripe Webhooks, Monetization 80/20, Gemini & Nutrit
           await new Promise<void>((resolve) => srv.close(() => resolve()));
         }
       } finally {
+        setFirebaseAppletConfigOverrideForTests(undefined);
         if (fs.existsSync(forbiddenTmpFile)) fs.unlinkSync(forbiddenTmpFile);
         process.env.NODE_ENV = prevEnv;
         if (prevSecret === undefined) delete process.env.MFA_ENCRYPTION_SECRET;

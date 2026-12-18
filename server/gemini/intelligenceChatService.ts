@@ -10,6 +10,10 @@ import {
   needsWebGroundingLookup,
 } from '../../src/utils/albaTopicEngine.js';
 import {
+  buildSkillContextPrompt,
+  findMatchingSkills,
+} from '../../shared/skills/index.js';
+import {
   extractVerifiedGeminiGroundingSources,
   searchScientificSourcesSafely,
 } from '../scientificSourcesService.js';
@@ -295,6 +299,12 @@ async function prepareCoachChatContext(
         : null,
       evidenceTierSummary: knowledgeSnapshot.evidenceTierSummary,
       educationalSummary: knowledgeSnapshot.educationalSummary,
+    },
+    SKILLS_ACTIVAS_ALBA: {
+      matchedSkillIds: findMatchingSkills(message, { scope: 'all', limit: 3 }).map(
+        (m) => m.skill.id
+      ),
+      skillPromptGuidance: buildSkillContextPrompt(message, 'all') || undefined,
     },
     FUENTES_EXTERNAS_VERIFICADAS: externalSources,
     SINTESIS_WEB_VERIFICADA: webGroundingNote || undefined,

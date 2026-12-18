@@ -351,12 +351,15 @@ describe('firebaseAdmin module', () => {
     vi.resetModules();
   });
 
-  it('reports unconfigured when env JSON is missing or placeholder', async () => {
-    delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  it('reports unconfigured when firebase-applet-config has remix placeholders or is missing', async () => {
     delete process.env.FIRESTORE_EMULATOR_HOST;
     delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
 
     const mod = await import('../../server/firebaseAdmin');
+    mod.setFirebaseAppletConfigOverrideForTests({
+      projectId: 'remixed-project-id',
+      firestoreDatabaseId: 'remixed-firestore-database-id',
+    });
     expect(mod.isEmulatorEnvironment()).toBe(false);
     expect(mod.isAdminSdkConfigured()).toBe(false);
     expect(mod.getAdminApp()).toBeNull();
@@ -365,46 +368,55 @@ describe('firebaseAdmin module', () => {
     const status = mod.getAdminStatus();
     expect(status.configured).toBe(false);
     expect(status.authConfigured).toBe(false);
+    mod.setFirebaseAppletConfigOverrideForTests(undefined);
   });
 
-  it('initializes app, firestore, and auth when valid service account JSON is configured', async () => {
-    const fakeApp = { name: 'mock-app' };
+  it('initializes app, named firestore database, and auth via Application Default Credentials', async () => {
+    const fakeApp = { name: 'mock-adc-app' };
     const fakeDb = { settings: vi.fn() };
     const fakeAuth = { verifyIdToken: vi.fn() };
+    const initAppMock = vi.fn(() => fakeApp);
+    const getFirestoreMock = vi.fn(() => fakeDb);
 
     vi.doMock('firebase-admin/app', () => ({
-      cert: vi.fn((sa) => sa),
+      getApp: vi.fn(() => fakeApp),
       getApps: vi.fn(() => []),
-      initializeApp: vi.fn(() => fakeApp),
+      initializeApp: initAppMock,
     }));
     vi.doMock('firebase-admin/firestore', () => ({
-      getFirestore: vi.fn(() => fakeDb),
+      getFirestore: getFirestoreMock,
     }));
     vi.doMock('firebase-admin/auth', () => ({
       getAuth: vi.fn(() => fakeAuth),
     }));
 
-    process.env.FIREBASE_SERVICE_ACCOUNT_JSON = JSON.stringify({
-      project_id: 'fifth-ability-d7cdj',
-      client_email: 'test@fifth-ability-d7cdj.iam.gserviceaccount.com',
-      private_key: '-----BEGIN PRIVATE KEY-----\nABC\n-----END PRIVATE KEY-----\n',
+    const mod = await import('../../server/firebaseAdmin');
+    mod.setFirebaseAppletConfigOverrideForTests({
+      projectId: 'fifth-ability-d7cdj',
+      firestoreDatabaseId: 'ai-studio-26611a43-0069-4d7c-9220-ef6e7f278f61',
     });
 
-    const mod = await import('../../server/firebaseAdmin');
     expect(mod.isAdminSdkConfigured()).toBe(true);
     expect(mod.getAdminApp()).toBe(fakeApp);
+    expect(initAppMock).toHaveBeenCalledWith({ projectId: 'fifth-ability-d7cdj' });
     expect(mod.getAdminFirestore()).toBe(fakeDb);
+    expect(getFirestoreMock).toHaveBeenCalledWith(
+      fakeApp,
+      'ai-studio-26611a43-0069-4d7c-9220-ef6e7f278f61'
+    );
     expect(mod.getAdminAuth()).toBe(fakeAuth);
     const status = mod.getAdminStatus();
     expect(status.configured).toBe(true);
     expect(status.authConfigured).toBe(true);
     expect(status.error).toBeNull();
+    mod.setFirebaseAppletConfigOverrideForTests(undefined);
   });
 
-  it('supports emulator mode when FIRESTORE_EMULATOR_HOST is set', async () => {
-    const fakeApp = { name: 'emu-app' };
+  it('reuses existing app via getApp() and surfaces Firestore initialization errors cleanly', async () => {
+    const fakeApp = { name: 'existing-app' };
+    const getAppMock = vi.fn(() => fakeApp);
     vi.doMock('firebase-admin/app', () => ({
-      cert: vi.fn(),
+      getApp: getAppMock,
       getApps: vi.fn(() => [fakeApp]),
       initializeApp: vi.fn(),
     }));
@@ -417,14 +429,19 @@ describe('firebaseAdmin module', () => {
       getAuth: vi.fn(() => ({})),
     }));
 
-    delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
 
     const mod = await import('../../server/firebaseAdmin');
+    mod.setFirebaseAppletConfigOverrideForTests({
+      projectId: 'fifth-ability-d7cdj',
+      firestoreDatabaseId: 'ai-studio-26611a43-0069-4d7c-9220-ef6e7f278f61',
+    });
     expect(mod.isEmulatorEnvironment()).toBe(true);
     expect(mod.getAdminApp()).toBe(fakeApp);
+    expect(getAppMock).toHaveBeenCalledTimes(1);
     expect(mod.getAdminFirestore()).toBeNull();
     expect(mod.getAdminStatus().error).toContain('firestore init failed');
+    mod.setFirebaseAppletConfigOverrideForTests(undefined);
   });
 });
 

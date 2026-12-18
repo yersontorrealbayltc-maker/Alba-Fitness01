@@ -518,6 +518,21 @@ export function resolveCheckoutAppOrigin(env: NodeJS.ProcessEnv = process.env): 
   return `http://localhost:${Number(env.PORT) || PORT}`;
 }
 
+const FIRESTORE_IAM_PERMISSION_ERROR_MESSAGE =
+  'El servidor no tiene permiso IAM sobre Firestore en tu proyecto. Otorga el rol Cloud Datastore User (roles/datastore.user) a la cuenta de servicio del entorno en Google Cloud IAM y vuelve a intentarlo.';
+
+function isFirestorePermissionDeniedError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') {
+    return typeof err === 'string' && /PERMISSION_DENIED|Missing or insufficient permissions/i.test(err);
+  }
+  const code = (err as { code?: unknown }).code;
+  if (code === 7 || code === '7' || code === 'permission-denied' || code === 'PERMISSION_DENIED') {
+    return true;
+  }
+  const msg = err instanceof Error ? err.message : String((err as { message?: unknown }).message || '');
+  return /\b7\s+PERMISSION_DENIED\b|PERMISSION_DENIED|Missing or insufficient permissions/i.test(msg);
+}
+
 export function createRequireRecentMfaMiddleware(
   resolveStore: () => MfaStoreAdapter = createDefaultMfaStoreAdapter,
   authenticateFn: (req: Request, res: Response) => Promise<VerifiedFirebaseToken | null> = authenticateBearerRequest,
@@ -563,6 +578,14 @@ export function createRequireRecentMfaMiddleware(
           ok: false,
           configured: false,
           error: safe.replace(/^MFA_NOT_CONFIGURED:\s*/, ''),
+        });
+        return;
+      }
+      if (isFirestorePermissionDeniedError(err)) {
+        res.status(403).json({
+          ok: false,
+          code: 'FIRESTORE_IAM_PERMISSION_DENIED',
+          error: FIRESTORE_IAM_PERMISSION_ERROR_MESSAGE,
         });
         return;
       }
@@ -1151,7 +1174,7 @@ export async function createAlbaApp(options?: {
           eventId: event.id,
           eventType: event.type,
           error:
-            'Firma verificada, pero falta FIREBASE_SERVICE_ACCOUNT_JSON (Admin SDK) en el servidor. No se confirmó ni activó ninguna suscripción.',
+            'Firma verificada, pero Firebase Admin SDK no está disponible en el servidor. No se confirmó ni activó ninguna suscripción.',
         });
         return;
       }
@@ -1558,7 +1581,7 @@ export async function createAlbaApp(options?: {
         ok: false,
         configured: false,
         error:
-          'Falta FIREBASE_SERVICE_ACCOUNT_JSON en el servidor para garantizar activación autoritativa tras el pago.',
+          'Firebase Admin SDK no está disponible en el servidor para garantizar activación autoritativa tras el pago.',
       });
       return;
     }
@@ -1640,7 +1663,7 @@ export async function createAlbaApp(options?: {
       res.status(503).json({
         ok: false,
         requiresAdminSdk: true,
-        error: 'Falta FIREBASE_SERVICE_ACCOUNT_JSON en el servidor para registrar eventos publicitarios.',
+        error: 'Firebase Admin SDK no está disponible en el servidor para registrar eventos publicitarios.',
       });
       return;
     }
@@ -1694,7 +1717,7 @@ export async function createAlbaApp(options?: {
       res.status(503).json({
         ok: false,
         requiresAdminSdk: true,
-        error: 'Falta FIREBASE_SERVICE_ACCOUNT_JSON en el servidor.',
+        error: 'Firebase Admin SDK no está disponible en el servidor.',
       });
       return;
     }
@@ -1934,6 +1957,14 @@ export async function createAlbaApp(options?: {
     }
     if (raw.startsWith('INVALID_INPUT:')) {
       res.status(400).json({ ok: false, error: raw.replace(/^INVALID_INPUT:\s*/, '') });
+      return;
+    }
+    if (isFirestorePermissionDeniedError(err)) {
+      res.status(403).json({
+        ok: false,
+        code: 'FIRESTORE_IAM_PERMISSION_DENIED',
+        error: FIRESTORE_IAM_PERMISSION_ERROR_MESSAGE,
+      });
       return;
     }
     console.error('[AdminOps] Error:', raw);
@@ -3510,7 +3541,7 @@ export async function createAlbaApp(options?: {
         configured: false,
         requiresAdminSdk: true,
         error:
-          'Falta FIREBASE_SERVICE_ACCOUNT_JSON (Admin SDK) en el servidor para aplicar cambios de membresía.',
+          'Firebase Admin SDK no está disponible en el servidor para aplicar cambios de membresía.',
       });
       return;
     }
@@ -3538,6 +3569,14 @@ export async function createAlbaApp(options?: {
         res.status(400).json({ ok: false, error: safe.replace(/^[A-Z_]+:\s*/, '') });
         return;
       }
+      if (isFirestorePermissionDeniedError(err)) {
+        res.status(403).json({
+          ok: false,
+          code: 'FIRESTORE_IAM_PERMISSION_DENIED',
+          error: FIRESTORE_IAM_PERMISSION_ERROR_MESSAGE,
+        });
+        return;
+      }
       console.error('[MembershipChange] Error:', safe);
       res.status(500).json({ ok: false, error: 'No se pudo procesar el cambio de membresía.' });
     }
@@ -3560,7 +3599,7 @@ export async function createAlbaApp(options?: {
         configured: false,
         requiresAdminSdk: true,
         error:
-          'Falta FIREBASE_SERVICE_ACCOUNT_JSON (Admin SDK) en el servidor para generar el respaldo de datos.',
+          'Firebase Admin SDK no está disponible en el servidor para generar el respaldo de datos.',
       });
       return;
     }
@@ -3581,6 +3620,14 @@ export async function createAlbaApp(options?: {
         res.status(400).json({ ok: false, error: safe.replace(/^INVALID_INPUT:\s*/, '') });
         return;
       }
+      if (isFirestorePermissionDeniedError(err)) {
+        res.status(403).json({
+          ok: false,
+          code: 'FIRESTORE_IAM_PERMISSION_DENIED',
+          error: FIRESTORE_IAM_PERMISSION_ERROR_MESSAGE,
+        });
+        return;
+      }
       console.error('[AccountExport] Error:', safe);
       res.status(500).json({ ok: false, error: 'No se pudo exportar el respaldo de la cuenta.' });
     }
@@ -3597,7 +3644,7 @@ export async function createAlbaApp(options?: {
         configured: false,
         requiresAdminSdk: true,
         error:
-          'Falta FIREBASE_SERVICE_ACCOUNT_JSON (Admin SDK) en el servidor para eliminar la cuenta y todos sus datos.',
+          'Firebase Admin SDK no está disponible en el servidor para eliminar la cuenta y todos sus datos.',
       });
       return;
     }
@@ -3620,6 +3667,14 @@ export async function createAlbaApp(options?: {
       }
       if (safe.startsWith('INVALID_INPUT:')) {
         res.status(400).json({ ok: false, error: safe.replace(/^INVALID_INPUT:\s*/, '') });
+        return;
+      }
+      if (isFirestorePermissionDeniedError(err)) {
+        res.status(403).json({
+          ok: false,
+          code: 'FIRESTORE_IAM_PERMISSION_DENIED',
+          error: FIRESTORE_IAM_PERMISSION_ERROR_MESSAGE,
+        });
         return;
       }
       console.error('[AccountDelete] Error:', safe);
