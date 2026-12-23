@@ -14,6 +14,9 @@ import {
   type AlbaSkillExecutionContext,
   type SkillObservabilityTrace,
 } from '../../shared/skills/index.js';
+import { buildAnatomyCoachSnippet } from '../../src/anatomyEngine/index.js';
+import { buildBiomechanicsCoachSnippet } from '../../src/biomechanicsEngine/index.js';
+import { solveFreeformSportsMathQuery } from '../../src/sportsMath/index.js';
 import {
   extractVerifiedGeminiGroundingSources,
   searchScientificSourcesSafely,
@@ -226,6 +229,7 @@ function buildCoachSystemRules(): string[] {
     '9. CAMBIO DE TEMA: Si DETECCION_TEMA.topicShift existe (detected=true), responde primero al tema nuevo y cierra brevemente preguntando si aún quiere continuar luego con previousTopicLabel o dejarlo en pausa.',
     '10. PRIVACIDAD DE MEMORIA: Si SENSIBILIDAD_PRIVACIDAD.isSensitiveIntimateOrMedical es true (temas sexuales, íntimos, enfermedades o salud clínica), NO devuelvas memoryUpdates ni sugieras remember_preference automáticamente.',
     '11. ACCIONES APP (SOLO cuando tengan sentido real para el usuario): create_program, apply_adaptation, swap_exercise (usando IDs reales de CATALOGO_EXERCISES y routineId real), open_scanner, open_stats, open_routines, open_alba_form, log_weight, remember_preference.',
+    '12. MOTORES ESPECIALIZADOS ALBA 2.0 (ANATOMÍA, BIOMECÁNICA, MATEMÁTICAS Y DECISIÓN AUTÓNOMA): Cuando exista MOTORES_ALBA_2_0_VERIFICADOS en el payload, respeta sus cálculos exactos, fórmulas, advertencias y decisiones auditables sin contradecirlos. Nunca inventes torques numéricos si faltan datos, distingue siempre entre resultados observados y proyecciones, aclara que EMG/series efectivas son estimaciones (no medición directa de hipertrofia) y recuerda que los ligamentos son tejido pasivo que no se entrena por aislamiento contráctil.',
   ];
 }
 
@@ -333,6 +337,21 @@ async function prepareCoachChatContext(
     context: buildSkillExecutionContextFromCoachInput(input.context),
   });
 
+  const mathSolved = solveFreeformSportsMathQuery(message);
+  const anatomySnippet = buildAnatomyCoachSnippet(message);
+  const biomechanicsSnippet = buildBiomechanicsCoachSnippet(message);
+  const alba2EnginesPayload =
+    mathSolved.matched || anatomySnippet || biomechanicsSnippet || input.context.alba2AutonomousBrief
+      ? {
+          ...(mathSolved.matched ? { calculoMatematicoVerificado: mathSolved.formattedAnswer } : {}),
+          ...(biomechanicsSnippet ? { analisisBiomecanicoVerificado: biomechanicsSnippet } : {}),
+          ...(anatomySnippet ? { analisisAnatomicoVerificado: anatomySnippet } : {}),
+          ...(input.context.alba2AutonomousBrief
+            ? { estadoAutonomoAtletaVerificado: input.context.alba2AutonomousBrief }
+            : {}),
+        }
+      : undefined;
+
   const payload = {
     CONTEXTO_VERIFICADO: knowledgeSnapshot.isSportsRelated
       ? input.context
@@ -388,6 +407,7 @@ async function prepareCoachChatContext(
       computedResults: skillOrchestration.computedResults,
       skillPromptGuidance: skillOrchestration.skillPromptGuidance || undefined,
     },
+    ...(alba2EnginesPayload ? { MOTORES_ALBA_2_0_VERIFICADOS: alba2EnginesPayload } : {}),
     FUENTES_EXTERNAS_VERIFICADAS: externalSources,
     SINTESIS_WEB_VERIFICADA: webGroundingNote || undefined,
     ORGANIZACIONES_REFERENCIA: AUTHORITATIVE_SOURCE_ORGANIZATIONS.slice(0, 6).map((o) => ({

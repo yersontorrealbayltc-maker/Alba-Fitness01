@@ -1520,6 +1520,14 @@ export const InstagramProfileView: React.FC<InstagramProfileViewProps> = ({
                 setSelectedPostDetail(null);
                 onOpenUserProfile(uid);
               }}
+              onShareToChat={
+                onShareToChat
+                  ? (text) => {
+                      setSelectedPostDetail(null);
+                      onShareToChat(text);
+                    }
+                  : undefined
+              }
             />
           </div>
         </div>

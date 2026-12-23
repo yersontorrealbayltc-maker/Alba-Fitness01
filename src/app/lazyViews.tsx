@@ -114,6 +114,11 @@ export const StreakCelebrationModal = lazyWithRetry(() =>
     default: m.StreakCelebrationModal,
   }))
 );
+export const AlbaIntelligenceHub = lazyWithRetry(() =>
+  import('../components/AlbaIntelligenceHub').then((m) => ({
+    default: m.AlbaIntelligenceHub,
+  }))
+);
 
 export const ViewFallback: React.FC = () => (
   <SectionSkeleton variant="page" label="Cargando contenido" count={3} />

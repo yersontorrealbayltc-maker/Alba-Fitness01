@@ -154,6 +154,7 @@ function GymAppShell() {
             onSelectSocialSection={state.handleSelectSocialSection}
             onSetTabDirect={state.setActiveTab}
             onOpenSettingsHub={state.openSettingsHub}
+            onOpenSocialComposer={state.openSocialComposer}
             onQuickCheckIn={() => void state.handleQuickTodayCheckIn()}
           />
 

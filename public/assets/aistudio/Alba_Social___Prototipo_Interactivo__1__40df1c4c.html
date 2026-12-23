@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alba Social — Prototipo Interactivo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            alba: {
+              bg: '#0b0d11',
+              card: '#14171f',
+              orange: '#f97316',
+              green: '#22c55e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Hide scrollbars inside mobile viewport */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Subtle dark studio background */
+    .studio-bg {
+      background-color: #07080b;
+      background-image:
+        radial-gradient(circle at 18% 18%, rgba(249, 115, 22, 0.12), transparent 36%),
+        radial-gradient(circle at 82% 82%, rgba(34, 197, 94, 0.08), transparent 36%),
+        linear-gradient(to right, rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: auto, auto, 32px 32px, 32px 32px;
+    }
+
+    /* Animated story gradient ring */
+    .story-ring {
+      background: linear-gradient(135deg, #f97316, #fb923c, #facc15, #ea580c);
+      background-size: 200% 200%;
+      animation: ringShift 4s ease infinite;
+    }
+    @keyframes ringShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* Smooth tab entrance */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-enter { animation: fadeSlideUp 0.26s ease-out forwards; }
+
+    /* Story progress bar animation */
+    @keyframes storyFill {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+    .story-progress-anim {
+      animation: storyFill 5s linear forwards;
+    }
+
+    /* Modal / bottom sheet entrance */
+    @keyframes sheetUp {
+      from { opacity: 0; transform: translateY(100%); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .sheet-up { animation: sheetUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Pulse animation for call & live recording */
+    @keyframes callPulse {
+      0%, 100% { transform: scale(1); opacity: 0.6; }
+      50% { transform: scale(1.22); opacity: 0.1; }
+    }
+    .call-pulse { animation: callPulse 1.9s ease-in-out infinite; }
+  </style>
+</head>
+<body class="studio-bg min-h-screen flex flex-col items-center justify-center p-2 sm:p-5 font-sans antialiased text-zinc-100 selection:bg-orange-500/30">
+
+  <!-- Studio caption -->
+  <div class="hidden sm:flex items-center gap-3 mb-3 text-xs text-zinc-400">
+    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#14171f] border border-zinc-800 text-zinc-200 font-semibold">
+      <span class="w-2 h-2 rounded-full bg-[#f97316] animate-pulse"></span>
+      Alba Social
+    </span>
+    <span>CommunityView · Stories · Messages · Calls · Creadores 80/20 · Perfil</span>
+  </div>
+
+  <!-- Smartphone Frame -->
+  <div class="relative w-full max-w-[402px] h-[836px] max-h-[96vh] rounded-[46px] p-[11px] bg-gradient-to-b from-zinc-700 via-zinc-900 to-zinc-800 shadow-[0_30px_90px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.08)] flex flex-col">
+
+    <!-- Decorative side buttons -->
+    <div class="hidden sm:block absolute -left-[3px] top-28 w-[3px] h-8 bg-zinc-700 rounded-l-md"></div>
+    <div class="hidden sm:block absolute -left-[3px] top-44 w-[3px] h-14 bg-zinc-700 rounded-l-md"></div>
+    <div class="hidden sm:block absolute -right-[3px] top-36 w-[3px] h-16 bg-zinc-700 rounded-r-md"></div>
+
+    <!-- Inner Screen -->
+    <div id="app-screen" class="relative flex-1 w-full h-full rounded-[36px] overflow-hidden flex flex-col bg-zinc-100 dark:bg-[#0b0d11] text-zinc-900 dark:text-zinc-100 transition-colors duration-300 border border-black">
+
+      <!-- Status Bar + Dynamic Island -->
+      <div class="relative shrink-0 h-11 px-6 flex items-center justify-between text-[11px] font-semibold select-none z-30 bg-white dark:bg-[#0b0d11] transition-colors">
+        <span id="status-time">23:01</span>
+        <div class="absolute left-1/2 -translate-x-1/2 top-2.5 w-24 h-6 bg-black rounded-full flex items-center justify-end pr-2.5 gap-1.5 border border-zinc-800/80">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#22c55e]"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-zinc-900 ring-1 ring-zinc-700"></span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M2 17h3v4H2v-4zm5-4h3v8H7v-8zm5-4h3v12h-3V9zm5-4h3v16h-3V5z"/></svg>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm-4.95-2.12a7 7 0 019.9 0l-1.41 1.41a5 5 0 00-7.08 0l-1.41-1.41zm-3.54-3.54a12 12 0 0116.98 0l-1.42 1.42a10 10 0 00-14.14 0l-1.42-1.42z"/></svg>
+          <div class="w-5 h-2.5 rounded-[3px] border border-current p-[1px] flex items-center">
+            <div class="h-full w-4/5 bg-current rounded-[1px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Persistent Header: Alba Social -->
+      <header class="shrink-0 px-4 py-2.5 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800/80 bg-white/95 dark:bg-[#0b0d11]/95 backdrop-blur-md z-20 transition-colors">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#f97316] to-orange-600 flex items-center justify-center shadow-lg shadow-orange-500/25">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3L4 20h4.2l1.6-3.8h4.4L15.8 20H20L12 3z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="text-sm font-black tracking-tight leading-none">ALBA <span class="text-[#f97316]">SOCIAL</span></div>
+            <div id="header-subtitle" class="text-[10px] text-zinc-500 dark:text-zinc-400 font-medium mt-0.5">Comunidad · Chivacoa</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Theme Toggle -->
+          <button onclick="toggleTheme()" title="Modo claro / oscuro" class="p-2 rounded-xl bg-zinc-100 dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:border-[#f97316] transition active:scale-95">
+            <svg id="icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg id="icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <!-- Notifications (NotificationsView) -->
+          <button onclick="openNotifications()" title="Notificaciones" class="relative p-2 rounded-xl bg-zinc-100 dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:border-[#f97316] transition active:scale-95">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span id="notif-badge" class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">4</span>
+          </button>
+          <!-- Direct Messages shortcut -->
+          <button onclick="switchTab('mensajes')" title="Mensajes directos" class="relative p-2 rounded-xl bg-zinc-100 dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:border-[#f97316] transition active:scale-95">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#f97316] text-white text-[9px] font-bold flex items-center justify-center">2</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Scrollable Viewport -->
+      <main id="main-viewport" class="flex-1 overflow-y-auto no-scrollbar pb-20 bg-zinc-100 dark:bg-[#0b0d11] transition-colors">
+
+        <!-- ==================== TAB 1: FEED (CommunityView + StoriesBarAndViewer + SocialPostCard) ==================== -->
+        <section id="tab-feed" class="tab-panel tab-enter space-y-3 pt-3">
+
+          <!-- StoriesBarAndViewer -->
+          <div class="px-3.5 flex gap-3 overflow-x-auto no-scrollbar pb-1">
+            <!-- Your Story -->
+            <button onclick="openStory(0)" class="flex flex-col items-center gap-1 shrink-0 group">
+              <div class="relative p-[2.5px] rounded-full bg-zinc-300 dark:bg-zinc-700">
+                <div class="w-14 h-14 rounded-full bg-white dark:bg-[#14171f] border-2 border-zinc-100 dark:border-[#0b0d11] flex items-center justify-center text-sm font-black text-[#f97316]">TÚ</div>
+                <span class="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-[#f97316] border-2 border-white dark:border-[#0b0d11] text-white text-xs font-bold flex items-center justify-center">+</span>
+              </div>
+              <span class="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">Tu historia</span>
+            </button>
+
+            <!-- Athlete 1 -->
+            <button onclick="openStory(1)" class="flex flex-col items-center gap-1 shrink-0">
+              <div class="story-ring p-[2.5px] rounded-full">
+                <div class="w-14 h-14 rounded-full bg-zinc-900 border-2 border-white dark:border-[#0b0d11] flex items-center justify-center text-sm font-black text-[#f97316]">CR</div>
+              </div>
+              <span class="text-[10px] font-medium text-zinc-700 dark:text-zinc-300">Carlos R.</span>
+            </button>
+
+            <!-- Athlete 2 -->
+            <button onclick="openStory(2)" class="flex flex-col items-center gap-1 shrink-0">
+              <div class="story-ring p-[2.5px] rounded-full">
+                <div class="w-14 h-14 rounded-full bg-emerald-950 border-2 border-white dark:border-[#0b0d11] flex items-center justify-center text-sm font-black text-[#22c55e]">MG</div>
+              </div>
+              <span class="text-[10px] font-medium text-zinc-700 dark:text-zinc-300">María G.</span>
+            </button>
+
+            <!-- Athlete 3 -->
+            <button onclick="openStory(3)" class="flex flex-col items-center gap-1 shrink-0">
+              <div class="story-ring p-[2.5px] rounded-full">
+                <div class="w-14 h-14 rounded-full bg-[#f97316] border-2 border-white dark:border-[#0b0d11] flex items-center justify-center text-sm font-black text-white">AF</div>
+              </div>
+              <span class="text-[10px] font-medium text-zinc-700 dark:text-zinc-300">Coach Alba</span>
+            </button>
+
+            <!-- Athlete 4 -->
+            <button onclick="openStory(4)" class="flex flex-col items-center gap-1 shrink-0">
+              <div class="story-ring p-[2.5px] rounded-full">
+                <div class="w-14 h-14 rounded-full bg-sky-950 border-2 border-white dark:border-[#0b0d11] flex items-center justify-center text-sm font-black text-sky-400">LP</div>
+              </div>
+              <span class="text-[10px] font-medium text-zinc-700 dark:text-zinc-300">Luis P.</span>
+            </button>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="px-3.5 flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button onclick="filterFeed('todos', this)" class="feed-pill shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold bg-[#f97316] text-white shadow-sm shadow-orange-500/30 transition">Para ti</button>
+            <button onclick="filterFeed('siguiendo', this)" class="feed-pill shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 transition">Siguiendo</button>
+            <button onclick="filterFeed('calistenia', this)" class="feed-pill shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 transition">Calistenia</button>
+            <button onclick="filterFeed('prs', this)" class="feed-pill shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 transition">PRs</button>
+            <button onclick="filterFeed('nutricion', this)" class="feed-pill shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 transition">Nutrición</button>
+          </div>
+
+          <!-- Feed Posts Container (injected & managed by JS) -->
+          <div id="feed-posts" class="px-3.5 space-y-3 pb-3"></div>
+        </section>
+
+        <!-- ==================== TAB 2: RETOS (ChallengesSection + AthleticCommunityHub) ==================== -->
+        <section id="tab-retos" class="tab-panel hidden px-3.5 pt-3 space-y-3.5">
+          <div class="rounded-2xl p-4 bg-gradient-to-br from-[#f97316] to-orange-700 text-white shadow-lg shadow-orange-500/20">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20">AthleticCommunityHub</span>
+              <span class="text-[11px] font-semibold">Diciembre 2026</span>
+            </div>
+            <h2 class="text-lg font-black mt-2">Retos del Club Chivacoa</h2>
+            <p class="text-xs text-orange-100 mt-0.5">Compite con la comunidad, suma XP y desbloquea insignias Elite.</p>
+          </div>
+
+          <!-- Active Challenge Cards -->
+          <div id="challenges-list" class="space-y-3"></div>
+
+          <!-- Leaderboard -->
+          <div class="rounded-2xl p-4 bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Tabla de Clasificación</h3>
+              <span class="text-[10px] font-bold text-[#22c55e]">En vivo</span>
+            </div>
+            <div class="space-y-2 text-xs">
+              <div class="flex items-center justify-between p-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                <div class="flex items-center gap-2.5"><span class="w-5 text-center font-black text-amber-400">1</span><span class="font-bold">Carlos Rodríguez</span></div>
+                <span class="font-mono font-bold text-amber-400">4,820 XP</span>
+              </div>
+              <div class="flex items-center justify-between p-2 rounded-xl bg-zinc-100 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800">
+                <div class="flex items-center gap-2.5"><span class="w-5 text-center font-black text-zinc-400">2</span><span class="font-bold">María González</span></div>
+                <span class="font-mono font-bold text-[#22c55e]">4,510 XP</span>
+              </div>
+              <div class="flex items-center justify-between p-2 rounded-xl bg-[#f97316]/10 border border-[#f97316]/40">
+                <div class="flex items-center gap-2.5"><span class="w-5 text-center font-black text-[#f97316]">3</span><span class="font-bold">Tú (Atleta Alba)</span></div>
+                <span class="font-mono font-bold text-[#f97316]">4,290 XP</span>
+              </div>
+              <div class="flex items-center justify-between p-2 rounded-xl bg-zinc-100 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800">
+                <div class="flex items-center gap-2.5"><span class="w-5 text-center font-black text-zinc-500">4</span><span class="font-bold">Luis Pérez</span></div>
+                <span class="font-mono font-bold text-zinc-400">3,980 XP</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: MENSAJES (MessagesView + CallOverlayModal) ==================== -->
+        <section id="tab-mensajes" class="tab-panel hidden px-3.5 pt-3 space-y-3">
+          <!-- Conversation List -->
+          <div id="chat-list-view" class="space-y-2.5">
+            <div class="relative">
+              <input type="text" placeholder="Buscar atleta o grupo..." class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 text-xs focus:outline-none focus:border-[#f97316]" />
+              <svg class="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </div>
+            <div id="conversations-container" class="space-y-2"></div>
+          </div>
+
+          <!-- Active Chat View (hidden until conversation tapped) -->
+          <div id="active-chat-view" class="hidden flex flex-col h-[625px] rounded-2xl bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+            <div class="px-3 py-2.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <button onclick="closeChat()" class="p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <div id="chat-avatar" class="w-8 h-8 rounded-full bg-[#f97316] flex items-center justify-center text-[11px] font-black text-white">AF</div>
+                <div>
+                  <div id="chat-name" class="text-xs font-bold leading-none">Coach Alba</div>
+                  <div class="text-[10px] text-[#22c55e] font-medium mt-0.5">● En línea</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="openCall('audio')" title="Llamada de voz" class="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-[#22c55e]/20 hover:text-[#22c55e] transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </button>
+                <button onclick="openCall('video')" title="Videollamada" class="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-[#f97316]/20 hover:text-[#f97316] transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="chat-messages" class="flex-1 overflow-y-auto no-scrollbar p-3 space-y-2.5 text-xs"></div>
+
+            <form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-zinc-200 dark:border-zinc-800 flex items-center gap-1.5">
+              <button type="button" onclick="sendVoiceNote()" title="Grabador de voz" class="p-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[#f97316] hover:bg-[#f97316] hover:text-white transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+              </button>
+              <input id="chat-input" type="text" placeholder="Escribe un mensaje..." class="flex-1 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs focus:outline-none focus:border-[#f97316]" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#f97316] hover:bg-orange-600 text-white text-xs font-bold transition">Enviar</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: CREADORES (CreatorMonetizationCard) ==================== -->
+        <section id="tab-creadores" class="tab-panel hidden px-3.5 pt-3 space-y-3.5">
+          <!-- Main Balance Card -->
+          <div class="rounded-2xl p-4 bg-gradient-to-br from-[#14171f] via-zinc-900 to-orange-950/60 border border-[#f97316]/35 text-white space-y-3 shadow-lg">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#f97316]">CreatorMonetizationCard</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#22c55e]/20 text-[#22c55e] font-bold">Modelo 80/20</span>
+            </div>
+            <div>
+              <div class="text-[11px] text-zinc-400">Saldo disponible estimado</div>
+              <div id="creator-balance" class="text-3xl font-black tracking-tight mt-0.5">$142.80 <span class="text-xs font-semibold text-zinc-400">USD</span></div>
+            </div>
+            <!-- 80/20 Split Bar -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] font-semibold">
+                <span class="text-[#f97316]">80% Tú ($142.80)</span>
+                <span class="text-zinc-400">20% Alba ($35.70)</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-zinc-800 overflow-hidden flex">
+                <div class="h-full bg-[#f97316] w-[80%]"></div>
+                <div class="h-full bg-zinc-500 w-[20%]"></div>
+              </div>
+            </div>
+            <button id="payout-btn" onclick="requestPayout()" class="w-full py-2.5 rounded-xl bg-[#f97316] hover:bg-orange-600 text-xs font-extrabold shadow-lg shadow-orange-500/25 transition active:scale-[0.98]">
+              Solicitar Retiro ($142.80)
+            </button>
+          </div>
+
+          <!-- AdBanner Metrics -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="rounded-2xl p-3 bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800">
+              <div class="text-[10px] text-zinc-500">Vistas este mes</div>
+              <div class="text-lg font-black mt-0.5">48,920</div>
+              <div class="text-[10px] font-bold text-[#22c55e]">+18.2% vs nov.</div>
+            </div>
+            <div class="rounded-2xl p-3 bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800">
+              <div class="text-[10px] text-zinc-500">Ingresos AdBanner</div>
+              <div class="text-lg font-black mt-0.5">$178.50</div>
+              <div class="text-[10px] font-bold text-[#f97316]">Bruto total</div>
+            </div>
+          </div>
+
+          <!-- Minimum Payout Progress -->
+          <div class="rounded-2xl p-3.5 bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 space-y-2">
+            <div class="flex justify-between text-xs font-bold">
+              <span>Retiro mínimo ($50.00)</span>
+              <span class="text-[#22c55e]">¡Alcanzado! (100%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+              <div class="h-full w-full bg-[#22c55e] rounded-full"></div>
+            </div>
+          </div>
+
+          <!-- Payout History -->
+          <div class="rounded-2xl p-3.5 bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 space-y-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Historial de Pagos</div>
+            <div class="flex items-center justify-between text-xs py-1.5 border-b border-zinc-100 dark:border-zinc-800">
+              <div><div class="font-bold">Noviembre 2026</div><div class="text-[10px] text-zinc-500">Transferencia completada</div></div>
+              <span class="font-mono font-bold text-[#22c55e]">+$118.40</span>
+            </div>
+            <div class="flex items-center justify-between text-xs py-1.5">
+              <div><div class="font-bold">Octubre 2026</div><div class="text-[10px] text-zinc-500">Transferencia completada</div></div>
+              <span class="font-mono font-bold text-[#22c55e]">+$94.10</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: PERFIL (InstagramProfileView) ==================== -->
+        <section id="tab-perfil" class="tab-panel hidden pt-3">
+          <div class="px-4 space-y-3">
+            <!-- Profile Header -->
+            <div class="flex items-center gap-4">
+              <div class="story-ring p-[2.5px] rounded-full shrink-0">
+                <div class="w-18 h-18 w-[72px] h-[72px] rounded-full bg-zinc-900 border-2 border-white dark:border-[#0b0d11] flex items-center justify-center text-xl font-black text-[#f97316]">AA</div>
+              </div>
+              <div class="flex-1 grid grid-cols-3 text-center">
+                <div><div class="text-sm font-black">24</div><div class="text-[10px] text-zinc-500">Posts</div></div>
+                <div><div class="text-sm font-black">1.4K</div><div class="text-[10px] text-zinc-500">Seguidores</div></div>
+                <div><div class="text-sm font-black">286</div><div class="text-[10px] text-zinc-500">Siguiendo</div></div>
+              </div>
+            </div>
+
+            <!-- Bio -->
+            <div>
+              <div class="flex items-center gap-1 text-sm font-black">
+                Atleta Alba
+                <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 2.2 3.6-.3 1.3 3.4 3.2 1.8-.9 3.5.9 3.5-3.2 1.8-1.3 3.4-3.6-.3L12 22l-2.9-2.2-3.6.3-1.3-3.4-3.2-1.8.9-3.5-.9-3.5 3.2-1.8 1.3-3.4 3.6.3L12 2zm-1.1 13.6l5.3-5.3-1.4-1.4-3.9 3.9-1.8-1.8-1.4 1.4 3.2 3.2z"/></svg>
+              </div>
+              <p class="text-xs text-zinc-600 dark:text-zinc-300 mt-0.5 leading-relaxed">
+                Calistenia · Fuerza · Nutrición Inteligente 🇻🇪<br/>
+                Club Alba Fitness · Chivacoa | Racha 14 días 🔥
+              </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="showToast('Editor de perfil abierto')" class="py-2 rounded-xl bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 text-xs font-bold hover:border-[#f97316] transition">Editar perfil</button>
+              <button onclick="openShareMenu('Perfil de Atleta Alba')" class="py-2 rounded-xl bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 text-xs font-bold hover:border-[#f97316] transition">Compartir perfil</button>
+            </div>
+
+            <!-- Profile Sub-tabs -->
+            <div class="grid grid-cols-3 border-b border-zinc-200 dark:border-zinc-800 text-xs font-bold pt-1">
+              <button onclick="switchProfileTab('posts', this)" class="prof-tab py-2 border-b-2 border-[#f97316] text-[#f97316]">Publicaciones</button>
+              <button onclick="switchProfileTab('guardados', this)" class="prof-tab py-2 border-b-2 border-transparent text-zinc-500">Guardados</button>
+              <button onclick="switchProfileTab('prs', this)" class="prof-tab py-2 border-b-2 border-transparent text-zinc-500">PRs</button>
+            </div>
+          </div>
+
+          <!-- Profile Grid -->
+          <div id="profile-grid" class="grid grid-cols-3 gap-0.5 p-0.5 mt-1"></div>
+        </section>
+
+      </main>
+
+      <!-- Persistent Bottom Navigation (5 social tabs) -->
+      <nav class="shrink-0 h-[66px] px-2 pb-2 pt-1.5 bg-white/95 dark:bg-[#0b0d11]/95 backdrop-blur-lg border-t border-zinc-200 dark:border-zinc-800/90 grid grid-cols-5 items-center z-30 transition-colors">
+        <button onclick="switchTab('feed')" data-nav="feed" class="nav-btn flex flex-col items-center gap-0.5 text-[#f97316] transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span class="text-[10px] font-semibold">Feed</span>
+        </button>
+        <button onclick="switchTab('retos')" data-nav="retos" class="nav-btn flex flex-col items-center gap-0.5 text-zinc-500 dark:text-zinc-400 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <span class="text-[10px] font-semibold">Retos</span>
+        </button>
+        <button onclick="switchTab('mensajes')" data-nav="mensajes" class="nav-btn flex flex-col items-center gap-0.5 text-zinc-500 dark:text-zinc-400 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="text-[10px] font-semibold">Mensajes</span>
+        </button>
+        <button onclick="switchTab('creadores')" data-nav="creadores" class="nav-btn flex flex-col items-center gap-0.5 text-zinc-500 dark:text-zinc-400 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span class="text-[10px] font-semibold">Creadores</span>
+        </button>
+        <button onclick="switchTab('perfil')" data-nav="perfil" class="nav-btn flex flex-col items-center gap-0.5 text-zinc-500 dark:text-zinc-400 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="text-[10px] font-semibold">Perfil</span>
+        </button>
+      </nav>
+
+      <!-- Home Indicator -->
+      <div class="shrink-0 h-4 bg-white dark:bg-[#0b0d11] flex items-center justify-center">
+        <div class="w-28 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700"></div>
+      </div>
+
+      <!-- ==================== FULLSCREEN STORY VIEWER (StoriesBarAndViewer) ==================== -->
+      <div id="story-viewer" class="hidden absolute inset-0 bg-black z-50 flex flex-col justify-between p-4 text-white">
+        <!-- Progress bar -->
+        <div class="pt-6 space-y-3">
+          <div class="w-full h-1 rounded-full bg-white/25 overflow-hidden">
+            <div id="story-progress-bar" class="h-full bg-[#f97316]"></div>
+          </div>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div id="story-avatar" class="w-8 h-8 rounded-full bg-[#f97316] flex items-center justify-center text-xs font-black">CR</div>
+              <div>
+                <div id="story-author" class="text-xs font-bold">Carlos Rodríguez</div>
+                <div id="story-time" class="text-[10px] text-zinc-300">Hace 12 min</div>
+              </div>
+            </div>
+            <button onclick="closeStory()" class="p-2 rounded-full bg-white/10 hover:bg-white/20">✕</button>
+          </div>
+        </div>
+
+        <!-- Story visual body -->
+        <div id="story-body" class="my-auto text-center px-6 space-y-3">
+          <div id="story-emoji" class="text-6xl">🔥</div>
+          <h3 id="story-title" class="text-xl font-black">¡PR en Full Front Lever!</h3>
+          <p id="story-caption" class="text-xs text-zinc-200 leading-relaxed">10 segundos limpios en barra fija · RPE 8</p>
+        </div>
+
+        <!-- Quick reply -->
+        <form onsubmit="sendStoryReply(event)" class="pb-4 flex gap-2">
+          <input id="story-reply-input" type="text" placeholder="Enviar respuesta rápida..." class="flex-1 px-4 py-2.5 rounded-full bg-white/15 border border-white/25 text-xs text-white placeholder-zinc-300 focus:outline-none focus:border-[#f97316]" />
+          <button type="submit" class="px-4 py-2.5 rounded-full bg-[#f97316] text-xs font-bold">Enviar</button>
+        </form>
+      </div>
+
+      <!-- ==================== BOTTOM SHEET: COMMENTS ==================== -->
+      <div id="comments-sheet" class="hidden absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end">
+        <div class="sheet-up w-full h-[65%] rounded-t-[28px] bg-white dark:bg-[#14171f] border-t border-zinc-200 dark:border-zinc-800 flex flex-col">
+          <div class="p-3.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+            <span class="text-xs font-extrabold">Comentarios</span>
+            <button onclick="closeComments()" class="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs">✕</button>
+          </div>
+          <div id="comments-list" class="flex-1 overflow-y-auto no-scrollbar p-3.5 space-y-3 text-xs"></div>
+          <form onsubmit="submitComment(event)" class="p-3 border-t border-zinc-200 dark:border-zinc-800 flex gap-2">
+            <input id="comment-input" type="text" placeholder="Escribe un comentario..." class="flex-1 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs focus:outline-none focus:border-[#f97316]" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#f97316] text-white text-xs font-bold">Publicar</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ==================== BOTTOM SHEET: ShareActionMenu ==================== -->
+      <div id="share-sheet" class="hidden absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end">
+        <div class="sheet-up w-full rounded-t-[28px] bg-white dark:bg-[#14171f] border-t border-zinc-200 dark:border-zinc-800 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold">ShareActionMenu</span>
+            <button onclick="closeShareMenu()" class="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs">✕</button>
+          </div>
+          <p id="share-label" class="text-[11px] text-zinc-500">Compartir publicación</p>
+          <div class="grid grid-cols-3 gap-2 text-center text-[10px] font-bold">
+            <button onclick="closeShareMenu(); showToast('Enlace copiado al portapapeles')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-900 hover:border-[#f97316] border border-transparent">🔗 Copiar link</button>
+            <button onclick="closeShareMenu(); showToast('Compartido en tu historia')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-900 hover:border-[#f97316] border border-transparent">📸 A tu historia</button>
+            <button onclick="closeShareMenu(); showToast('Enviado por mensaje directo')" class="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-900 hover:border-[#f97316] border border-transparent">💬 Enviar DM</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== MODAL: NotificationsView ==================== -->
+      <div id="notif-modal" class="hidden absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex justify-end">
+        <div class="w-[84%] h-full bg-white dark:bg-[#0b0d11] border-l border-zinc-200 dark:border-zinc-800 p-4 flex flex-col">
+          <div class="pt-7 pb-3 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+            <span class="text-sm font-black">Notificaciones</span>
+            <button onclick="closeNotifications()" class="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-900">✕</button>
+          </div>
+          <button onclick="markAllRead()" class="my-2.5 text-left text-[11px] font-bold text-[#f97316]">Marcar todas como leídas</button>
+          <div id="notif-list" class="flex-1 overflow-y-auto no-scrollbar space-y-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- ==================== MODAL: CallOverlayModal ==================== -->
+      <div id="call-modal" class="hidden absolute inset-0 bg-gradient-to-b from-zinc-900 via-[#0b0d11] to-black z-50 flex flex-col items-center justify-between py-14 px-6 text-white">
+        <div class="text-center space-y-1">
+          <div id="call-type-label" class="text-[11px] font-bold uppercase tracking-widest text-[#22c55e]">Llamada de voz</div>
+          <div id="call-person" class="text-xl font-black">Coach Alba</div>
+          <div id="call-timer" class="text-xs font-mono text-zinc-400">00:00</div>
+        </div>
+
+        <div class="relative flex items-center justify-center">
+          <span class="absolute w-32 h-32 rounded-full bg-[#f97316]/30 call-pulse"></span>
+          <div class="relative w-24 h-24 rounded-full bg-gradient-to-br from-[#f97316] to-orange-700 flex items-center justify-center text-2xl font-black shadow-2xl">AF</div>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <button onclick="this.classList.toggle('bg-white/30'); showToast('Micrófono alternado')" class="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center" title="Silenciar">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          </button>
+          <button onclick="showToast('Altavoz alternado')" class="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center" title="Altavoz">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+          <button onclick="showToast('Cámara alternada')" class="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center" title="Cámara">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          </button>
+          <button onclick="closeCall()" class="w-14 h-14 rounded-full bg-red-600 hover:bg-red-500 flex items-center justify-center shadow-lg shadow-red-600/30" title="Colgar">
+            <svg class="w-6 h-6 rotate-[135deg]" viewBox="0 0 24 24" fill="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div id="toast" class="hidden absolute top-14 left-1/2 -translate-x-1/2 px-3.5 py-2 rounded-xl bg-zinc-900/95 text-white text-[11px] font-semibold border border-[#f97316]/50 shadow-2xl z-50 whitespace-nowrap max-w-[90%] truncate"></div>
+
+    </div>
+  </div>
+
+  <script>
+    // ===== DATA =====
+    const storiesData = [
+      { initials: 'TÚ', author: 'Tu historia', time: 'Ahora', emoji: '💪', title: 'Listo para entrenar hoy', caption: 'Sesión de calistenia y fuerza en Alba Fitness · Chivacoa', bg: 'from-orange-950 via-zinc-950 to-black' },
+      { initials: 'CR', author: 'Carlos Rodríguez', time: 'Hace 12 min', emoji: '🔥', title: 'PR: Full Front Lever 10s', caption: 'RPE 8 · Retracción escapular sólida en barra fija', bg: 'from-zinc-900 via-orange-950/60 to-black' },
+      { initials: 'MG', author: 'María González', time: 'Hace 38 min', emoji: '🥑', title: 'Meal Prep Venezolano Fit', caption: 'Pabellón balanceado: 52g proteína · 790 kcal', bg: 'from-emerald-950 via-zinc-950 to-black' },
+      { initials: 'AF', author: 'Coach Alba', time: 'Hace 1 h', emoji: '🏆', title: 'Tips RTO Dips en Anillas', caption: 'Mantén rotación externa 45° en la fase superior', bg: 'from-orange-900 via-zinc-950 to-black' },
+      { initials: 'LP', author: 'Luis Pérez', time: 'Hace 2 h', emoji: '⚡', title: '100 Dominadas Completadas', caption: '¡Reto semanal superado con la comunidad!', bg: 'from-sky-950 via-zinc-950 to-black' }
+    ];
+
+    const postsData = [
+      {
+        id: 1, category: 'calistenia', tag: 'Calistenia · PR', author: 'Carlos Rodríguez', initials: 'CR',
+        verified: true, location: 'Alba Fitness · Chivacoa', time: 'Hace 2 h',
+        text: '¡Nuevo récord personal! 10 segundos limpios en Full Front Lever (RPE 8) siguiendo la periodización del Club.',
+        cardTitle: 'FULL FRONT LEVER · 10s', cardSub: 'RPE 8 · +2s vs mes pasado', cardAccent: 'from-orange-600/30 to-zinc-900',
+        likes: 48, liked: false, saved: false,
+        comments: [
+          { user: 'Coach Alba', text: '¡Brutal línea corporal, Carlos!' },
+          { user: 'Luis P.', text: 'Meta inspiradora 🔥' }
+        ]
+      },
+      {
+        id: 2, category: 'nutricion', tag: 'Nutrición VE', author: 'María González', initials: 'MG',
+        verified: true, location: 'Chivacoa, Yaracuy', time: 'Hace 4 h',
+        text: 'Almuerzo post-entreno escaneado con Alba IA: pollo a la plancha, arroz, caraotas negras y ensalada mixta.',
+        cardTitle: '790 KCAL · 52g PROTEÍNA', cardSub: 'Pabellón Fit macro-balanceado', cardAccent: 'from-emerald-600/30 to-zinc-900',
+        likes: 63, liked: false, saved: false,
+        comments: [{ user: 'Atleta Alba', text: 'Se ve espectacular y balanceado.' }]
+      },
+      {
+        id: 3, category: 'prs', tag: 'PR · Anillas', author: 'Luis Pérez', initials: 'LP',
+        verified: false, location: 'Alba Fitness · Chivacoa', time: 'Hace 6 h',
+        text: 'Cerrando el bloque de empuje con 4x8 RTO Dips controlados. Próxima parada: +15 kg de lastre.',
+        cardTitle: 'RTO DIPS · 4×8', cardSub: 'Rotación externa 45° · RIR 1', cardAccent: 'from-sky-600/30 to-zinc-900',
+        likes: 29, liked: false, saved: false,
+        comments: []
+      }
+    ];
+
+    const challengesData = [
+      { id: 1, title: 'Reto Front Lever 30 días', progress: 68, participants: 42, joined: true, reward: '+500 XP · Insignia Acero' },
+      { id: 2, title: '100 Dominadas semanales', progress: 72, participants: 67, joined: true, reward: '+300 XP · Insignia Barra' },
+      { id: 3, title: 'Racha de 21 días consecutivos', progress: 45, participants: 89, joined: false, reward: '+1,000 XP · Pase Elite 7d' }
+    ];
+
+    const conversationsData = [
+      { id: 1, name: 'Coach Alba', initials: 'AF', online: true, unread: 1, last: '¡Excelente técnica hoy en dominadas!', messages: [
+        { from: 'them', text: '¡Buenas! Revisé tu registro de hoy.' },
+        { from: 'them', text: '¡Excelente técnica hoy en dominadas!' }
+      ]},
+      { id: 2, name: 'Carlos Rodríguez', initials: 'CR', online: true, unread: 1, last: '¿Entrenamos Front Lever a las 6pm?', messages: [
+        { from: 'them', text: '¿Entrenamos Front Lever a las 6pm?' }
+      ]},
+      { id: 3, name: 'Grupo Club Chivacoa', initials: 'GC', online: false, unread: 0, last: 'María: Subí mi meal prep al feed 🥑', messages: [
+        { from: 'them', text: 'María: Subí mi meal prep al feed 🥑' }
+      ]}
+    ];
+
+    const notificationsData = [
+      { text: '<strong>Carlos R.</strong> le dio me gusta a tu PR de Front Lever.', time: 'Hace 5 min', read: false },
+      { text: '<strong>María G.</strong> te mencionó en el reto semanal.', time: 'Hace 22 min', read: false },
+      { text: 'Pago acreditado en Creadores: <strong class="text-[#22c55e]">+$142.80 USD</strong>.', time: 'Hace 2 h', read: false },
+      { text: '<strong>Luis P.</strong> comenzó a seguirte.', time: 'Hace 4 h', read: false }
+    ];
+
+    const verifiedSvg = `<svg class="w-3.5 h-3.5 text-sky-400 inline shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 2.2 3.6-.3 1.3 3.4 3.2 1.8-.9 3.5.9 3.5-3.2 1.8-1.3 3.4-3.6-.3L12 22l-2.9-2.2-3.6.3-1.3-3.4-3.2-1.8.9-3.5-.9-3.5 3.2-1.8 1.3-3.4 3.6.3L12 2zm-1.1 13.6l5.3-5.3-1.4-1.4-3.9 3.9-1.8-1.8-1.4 1.4 3.2 3.2z"/></svg>`;
+
+    // ===== NAVIGATION =====
+    const subtitles = {
+      feed: 'Feed · Comunidad Alba',
+      retos: 'Retos · Athletic Hub',
+      mensajes: 'Mensajes · Directo',
+      creadores: 'Creadores · Modelo 80/20',
+      perfil: 'Perfil · @atleta_alba'
+    };
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => { p.classList.add('hidden'); p.classList.remove('tab-enter'); });
+      const target = document.getElementById('tab-' + tab);
+      if (target) { target.classList.remove('hidden'); void target.offsetWidth; target.classList.add('tab-enter'); }
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.nav === tab;
+        b.classList.toggle('text-[#f97316]', active);
+        b.classList.toggle('text-zinc-500', !active);
+        b.classList.toggle('dark:text-zinc-400', !active);
+      });
+      document.getElementById('header-subtitle').textContent = subtitles[tab];
+      document.getElementById('main-viewport').scrollTop = 0;
+    }
+
+    // ===== THEME TOGGLE =====
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('icon-sun').classList.toggle('hidden', isDark);
+      document.getElementById('icon-moon').classList.toggle('hidden', !isDark);
+      showToast(isDark ? 'Modo oscuro atlético activo' : 'Modo claro activo');
+    }
+
+    // ===== TOAST =====
+    let toastTimeout;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    // ===== FEED RENDER & FILTER =====
+    let activeFilter = 'todos';
+    function renderFeed() {
+      const container = document.getElementById('feed-posts');
+      const filtered = activeFilter === 'todos' || activeFilter === 'siguiendo'
+        ? postsData
+        : postsData.filter(p => p.category === activeFilter);
+
+      let html = '';
+      filtered.forEach((p, idx) => {
+        html += `
+        <article class="rounded-2xl bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800/90 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#f97316] to-orange-700 flex items-center justify-center text-xs font-black text-white">${p.initials}</div>
+              <div>
+                <div class="flex items-center gap-1 text-xs font-bold">${p.author} ${p.verified ? verifiedSvg : ''}</div>
+                <div class="text-[10px] text-zinc-500">${p.location} · ${p.time}</div>
+              </div>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#f97316]/15 text-[#f97316] font-bold">${p.tag}</span>
+          </div>
+          <p class="text-xs text-zinc-700 dark:text-zinc-200 leading-relaxed">${p.text}</p>
+          <div class="rounded-xl p-4 bg-gradient-to-br ${p.cardAccent} border border-zinc-700/60 text-white">
+            <div class="text-sm font-black tracking-tight">${p.cardTitle}</div>
+            <div class="text-[11px] text-zinc-300 mt-0.5">${p.cardSub}</div>
+          </div>
+          <div class="flex items-center gap-4 pt-1 border-t border-zinc-100 dark:border-zinc-800/80 text-xs font-semibold">
+            <button onclick="toggleLike(${p.id})" class="flex items-center gap-1 ${p.liked ? 'text-[#f97316]' : 'text-zinc-500'} hover:text-[#f97316] transition">
+              <svg class="w-4 h-4 ${p.liked ? 'fill-[#f97316]' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span>${p.likes}</span>
+            </button>
+            <button onclick="openComments(${p.id})" class="flex items-center gap-1 text-zinc-500 hover:text-zinc-300 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>${p.comments.length}</span>
+            </button>
+            <button onclick="toggleSave(${p.id})" class="flex items-center gap-1 ${p.saved ? 'text-[#22c55e]' : 'text-zinc-500'} hover:text-[#22c55e] transition">
+              <svg class="w-4 h-4 ${p.saved ? 'fill-[#22c55e]' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            </button>
+            <button onclick="openShareMenu('${p.author}')" class="ml-auto text-zinc-500 hover:text-[#f97316] transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+            </button>
+          </div>
+        </article>`;
+
+        // Insert subtle AdBanner after first post
+        if (idx === 0) {
+          html += `
+          <div class="rounded-2xl p-3 bg-gradient-to-r from-[#14171f] to-zinc-900 border border-dashed border-[#f97316]/40 text-white flex items-center justify-between">
+            <div>
+              <div class="text-[9px] font-bold uppercase tracking-wider text-[#f97316]">AdBanner · Patrocinado</div>
+              <div class="text-xs font-bold mt-0.5">Alba Pro Nutrition · 15% OFF</div>
+              <div class="text-[10px] text-zinc-400">Genera ingresos 80/20 para creadores</div>
+            </div>
+            <button onclick="showToast('Cupón ALBA15 copiado')" class="px-3 py-1.5 rounded-xl bg-[#f97316] text-[10px] font-bold">Ver</button>
+          </div>`;
+        }
+      });
+      container.innerHTML = html;
+    }
+
+    function filterFeed(cat, btn) {
+      activeFilter = cat;
+      document.querySelectorAll('.feed-pill').forEach(b => {
+        b.className = 'feed-pill shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 transition';
+      });
+      btn.className = 'feed-pill shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold bg-[#f97316] text-white shadow-sm shadow-orange-500/30 transition';
+      renderFeed();
+    }
+
+    function toggleLike(id) {
+      const p = postsData.find(x => x.id === id);
+      p.liked = !p.liked;
+      p.likes += p.liked ? 1 : -1;
+      renderFeed();
+    }
+
+    function toggleSave(id) {
+      const p = postsData.find(x => x.id === id);
+      p.saved = !p.saved;
+      showToast(p.saved ? 'Guardado en tu perfil' : 'Eliminado de guardados');
+      renderFeed();
+    }
+
+    // ===== COMMENTS BOTTOM SHEET =====
+    let activeCommentPostId = null;
+    function openComments(id) {
+      activeCommentPostId = id;
+      renderCommentsList();
+      document.getElementById('comments-sheet').classList.remove('hidden');
+    }
+    function closeComments() { document.getElementById('comments-sheet').classList.add('hidden'); }
+    function renderCommentsList() {
+      const p = postsData.find(x => x.id === activeCommentPostId);
+      const list = document.getElementById('comments-list');
+      if (!p.comments.length) {
+        list.innerHTML = '<div class="text-center text-zinc-500 py-6">Sé el primero en comentar.</div>';
+        return;
+      }
+      list.innerHTML = p.comments.map(c => `
+        <div class="p-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+          <span class="font-bold text-[#f97316]">${c.user}:</span> ${c.text}
+        </div>`).join('');
+    }
+    function submitComment(e) {
+      e.preventDefault();
+      const input = document.getElementById('comment-input');
+      const val = input.value.trim();
+      if (!val) return;
+      const p = postsData.find(x => x.id === activeCommentPostId);
+      p.comments.push({ user: 'Tú', text: val });
+      input.value = '';
+      renderCommentsList();
+      renderFeed();
+    }
+
+    // ===== SHARE MENU =====
+    function openShareMenu(label) {
+      document.getElementById('share-label').textContent = 'Compartir: ' + label;
+      document.getElementById('share-sheet').classList.remove('hidden');
+    }
+    function closeShareMenu() { document.getElementById('share-sheet').classList.add('hidden'); }
+
+    // ===== STORY VIEWER =====
+    let storyTimer;
+    function openStory(idx) {
+      const s = storiesData[idx];
+      document.getElementById('story-avatar').textContent = s.initials;
+      document.getElementById('story-author').textContent = s.author;
+      document.getElementById('story-time').textContent = s.time;
+      document.getElementById('story-emoji').textContent = s.emoji;
+      document.getElementById('story-title').textContent = s.title;
+      document.getElementById('story-caption').textContent = s.caption;
+      const viewer = document.getElementById('story-viewer');
+      viewer.className = `absolute inset-0 bg-gradient-to-b ${s.bg} z-50 flex flex-col justify-between p-4 text-white`;
+      const bar = document.getElementById('story-progress-bar');
+      bar.classList.remove('story-progress-anim');
+      void bar.offsetWidth;
+      bar.classList.add('story-progress-anim');
+      clearTimeout(storyTimer);
+      storyTimer = setTimeout(closeStory, 5000);
+    }
+    function closeStory() {
+      clearTimeout(storyTimer);
+      document.getElementById('story-viewer').classList.add('hidden');
+    }
+    function sendStoryReply(e) {
+      e.preventDefault();
+      const input = document.getElementById('story-reply-input');
+      if (!input.value.trim()) return;
+      showToast('Respuesta enviada a la historia');
+      input.value = '';
+      closeStory();
+    }
+
+    // ===== CHALLENGES =====
+    function renderChallenges() {
+      document.getElementById('challenges-list').innerHTML = challengesData.map(c => `
+        <div class="rounded-2xl p-3.5 bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold">${c.title}</div>
+              <div class="text-[10px] text-zinc-500 mt-0.5">${c.participants} atletas · ${c.reward}</div>
+            </div>
+            <button onclick="toggleJoin(${c.id})" class="px-3 py-1.5 rounded-xl text-[10px] font-bold transition ${c.joined ? 'bg-[#22c55e]/15 text-[#22c55e] border border-[#22c55e]/40' : 'bg-[#f97316] text-white'}">
+              ${c.joined ? 'Unido ✓' : 'Unirme'}
+            </button>
+          </div>
+          <div class="w-full h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-[#f97316] to-amber-400 rounded-full" style="width:${c.progress}%"></div>
+          </div>
+        </div>`).join('');
+    }
+    function toggleJoin(id) {
+      const c = challengesData.find(x => x.id === id);
+      c.joined = !c.joined;
+      c.participants += c.joined ? 1 : -1;
+      showToast(c.joined ? '¡Te uniste al reto!' : 'Saliste del reto');
+      renderChallenges();
+    }
+
+    // ===== MESSAGES & CALLS =====
+    let activeChatId = null;
+    function renderConversations() {
+      document.getElementById('conversations-container').innerHTML = conversationsData.map(c => `
+        <button onclick="openChat(${c.id})" class="w-full p-3 rounded-2xl bg-white dark:bg-[#14171f] border border-zinc-200 dark:border-zinc-800 hover:border-[#f97316] flex items-center gap-3 text-left transition">
+          <div class="relative shrink-0">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-[#f97316] to-orange-700 flex items-center justify-center text-xs font-black text-white">${c.initials}</div>
+            ${c.online ? '<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#22c55e] border-2 border-white dark:border-[#14171f]"></span>' : ''}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-bold">${c.name}</div>
+            <div class="text-[11px] text-zinc-500 truncate">${c.last}</div>
+          </div>
+          ${c.unread ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-[#f97316] text-white text-[10px] font-bold flex items-center justify-center">${c.unread}</span>` : ''}
+        </button>`).join('');
+    }
+
+    function openChat(id) {
+      activeChatId = id;
+      const c = conversationsData.find(x => x.id === id);
+      c.unread = 0;
+      document.getElementById('chat-avatar').textContent = c.initials;
+      document.getElementById('chat-name').textContent = c.name;
+      document.getElementById('chat-list-view').classList.add('hidden');
+      document.getElementById('active-chat-view').classList.remove('hidden');
+      renderChatMessages();
+    }
+    function closeChat() {
+      document.getElementById('active-chat-view').classList.add('hidden');
+      document.getElementById('chat-list-view').classList.remove('hidden');
+      renderConversations();
+    }
+    function renderChatMessages() {
+      const c = conversationsData.find(x => x.id === activeChatId);
+      const box = document.getElementById('chat-messages');
+      box.innerHTML = c.messages.map(m => `
+        <div class="flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-[80%] px-3 py-2 rounded-2xl ${m.from === 'me' ? 'bg-[#f97316] text-white rounded-tr-sm' : 'bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-tl-sm'}">
+            ${m.text}
+          </div>
+        </div>`).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const val = input.value.trim();
+      if (!val) return;
+      const c = conversationsData.find(x => x.id === activeChatId);
+      c.messages.push({ from: 'me', text: val });
+      c.last = val;
+      input.value = '';
+      renderChatMessages();
+    }
+    function sendVoiceNote() {
+      const c = conversationsData.find(x => x.id === activeChatId);
+      c.messages.push({ from: 'me', text: '🎤 Nota de voz (0:06)' });
+      c.last = '🎤 Nota de voz';
+      renderChatMessages();
+      showToast('Nota de voz enviada');
+    }
+
+    let callInterval, callSecs = 0;
+    function openCall(type) {
+      const c = conversationsData.find(x => x.id === activeChatId) || conversationsData[0];
+      document.getElementById('call-type-label').textContent = type === 'video' ? 'Videollamada en curso' : 'Llamada de voz';
+      document.getElementById('call-person').textContent = c.name;
+      document.getElementById('call-modal').classList.remove('hidden');
+      callSecs = 0;
+      clearInterval(callInterval);
+      callInterval = setInterval(() => {
+        callSecs++;
+        const m = String(Math.floor(callSecs / 60)).padStart(2, '0');
+        const s = String(callSecs % 60).padStart(2, '0');
+        document.getElementById('call-timer').textContent = `${m}:${s}`;
+      }, 1000);
+    }
+    function closeCall() {
+      clearInterval(callInterval);
+      document.getElementById('call-modal').classList.add('hidden');
+      showToast('Llamada finalizada');
+    }
+
+    // ===== CREATOR MONETIZATION =====
+    function requestPayout() {
+      const btn = document.getElementById('payout-btn');
+      btn.textContent = 'Retiro en proceso ✓';
+      btn.classList.remove('bg-[#f97316]');
+      btn.classList.add('bg-[#22c55e]');
+      showToast('Solicitud de retiro de $142.80 enviada');
+    }
+
+    // ===== NOTIFICATIONS =====
+    function renderNotifications() {
+      document.getElementById('notif-list').innerHTML = notificationsData.map(n => `
+        <div class="p-3 rounded-xl border ${n.read ? 'bg-zinc-50 dark:bg-[#14171f]/50 border-zinc-200 dark:border-zinc-800/50 opacity-75' : 'bg-white dark:bg-[#14171f] border-[#f97316]/35'}">
+          <div>${n.text}</div>
+          <div class="text-[10px] text-zinc-500 mt-1">${n.time}</div>
+        </div>`).join('');
+      const unread = notificationsData.filter(n => !n.read).length;
+      const badge = document.getElementById('notif-badge');
+      badge.textContent = unread;
+      badge.classList.toggle('hidden', unread === 0);
+    }
+    function openNotifications() { renderNotifications(); document.getElementById('notif-modal').classList.remove('hidden'); }
+    function closeNotifications() { document.getElementById('notif-modal').classList.add('hidden'); }
+    function markAllRead() {
+      notificationsData.forEach(n => n.read = true);
+      renderNotifications();
+      showToast('Notificaciones marcadas como leídas');
+    }
+
+    // ===== PROFILE GRID =====
+    const profileGrids = {
+      posts: [
+        { label: 'PR 10s', sub: 'Front Lever', bg: 'from-orange-600/40 to-zinc-900' },
+        { label: 'RTO Dips', sub: '4×8', bg: 'from-zinc-800 to-zinc-950' },
+        { label: '790 kcal', sub: 'Pabellón Fit', bg: 'from-emerald-700/40 to-zinc-900' },
+        { label: '14 Días', sub: 'Racha', bg: 'from-amber-600/40 to-zinc-900' },
+        { label: 'Planche', sub: 'Tuck 18s', bg: 'from-sky-700/40 to-zinc-900' },
+        { label: 'Chivacoa', sub: 'Club Alba', bg: 'from-zinc-700 to-zinc-900' }
+      ],
+      guardados: [
+        { label: 'Meal Prep', sub: '52g Prot', bg: 'from-emerald-800/50 to-zinc-900' },
+        { label: 'RTO Guide', sub: 'Coach Alba', bg: 'from-orange-800/50 to-zinc-900' }
+      ],
+      prs: [
+        { label: 'Front Lever', sub: '10s RPE 8', bg: 'from-orange-600/50 to-zinc-900' },
+        { label: 'Dominadas', sub: '+25kg', bg: 'from-sky-700/50 to-zinc-900' },
+        { label: 'Press Banca', sub: '95kg', bg: 'from-amber-700/50 to-zinc-900' }
+      ]
+    };
+    function switchProfileTab(key, btn) {
+      document.querySelectorAll('.prof-tab').forEach(b => {
+        b.className = 'prof-tab py-2 border-b-2 border-transparent text-zinc-500';
+      });
+      if (btn) btn.className = 'prof-tab py-2 border-b-2 border-[#f97316] text-[#f97316]';
+      document.getElementById('profile-grid').innerHTML = profileGrids[key].map(g => `
+        <div class="aspect-square bg-gradient-to-br ${g.bg} text-white flex flex-col items-center justify-center p-2 text-center border border-white/5">
+          <div class="text-xs font-black">${g.label}</div>
+          <div class="text-[9px] text-zinc-300">${g.sub}</div>
+        </div>`).join('');
+    }
+
+    // ===== INIT =====
+    renderFeed();
+    renderChallenges();
+    renderConversations();
+    renderNotifications();
+    switchProfileTab('posts');
+  </script>
+</body>
+</html>

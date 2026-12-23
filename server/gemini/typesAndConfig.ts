@@ -293,6 +293,7 @@ export interface HybridCoachChatInput {
       fiberGrams?: number;
       waterLiters?: number;
     };
+    alba2AutonomousBrief?: string;
     coachMemory?: {
       preferredDiscipline?: string;
       preferredEquipment?: string[];

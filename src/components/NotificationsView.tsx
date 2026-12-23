@@ -99,6 +99,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
   }));
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [markingAllRead, setMarkingAllRead] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -248,6 +249,26 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
       await Promise.all(ids.map((id) => onMarkRead(id)));
     } catch {
       setErrorMsg('No se pudo marcar la alerta como leída.');
+    }
+  };
+
+  const unreadNotificationIds = useMemo(
+    () => notifications.filter((n) => !n.read).map((n) => n.id),
+    [notifications]
+  );
+
+  const handleMarkAllRead = async () => {
+    if (unreadNotificationIds.length === 0 || markingAllRead) return;
+    setMarkingAllRead(true);
+    setErrorMsg('');
+    setFeedback('');
+    try {
+      await Promise.all(unreadNotificationIds.map((id) => onMarkRead(id)));
+      setFeedback('Todas las notificaciones marcadas como leídas.');
+    } catch {
+      setErrorMsg('No se pudieron marcar todas las notificaciones como leídas.');
+    } finally {
+      setMarkingAllRead(false);
     }
   };
 
@@ -499,9 +520,24 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
               Alertas por días sin asistir, hitos de racha y mensajes de entrenador
             </p>
           </div>
-          <span className={`font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}>
-            {notifications.filter((n) => !n.read).length} sin leer
-          </span>
+          <div className="flex items-center gap-2.5">
+            <span className={`font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}>
+              {unreadNotificationIds.length} sin leer
+            </span>
+            {unreadNotificationIds.length > 0 && (
+              <Button
+                variant="secondary"
+                size="md"
+                data-testid="mark-all-notifications-read-btn"
+                disabled={markingAllRead}
+                onClick={() => void handleMarkAllRead()}
+                leftIcon={<Check className="w-4 h-4 text-emerald-500" />}
+                className="text-xs"
+              >
+                {markingAllRead ? 'Marcando...' : 'Marcar todo leído'}
+              </Button>
+            )}
+          </div>
         </div>
 
         {groupedInboxItems.length === 0 ? (

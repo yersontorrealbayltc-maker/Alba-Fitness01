@@ -14,14 +14,17 @@ import {
   MessageSquarePlus,
   Mic,
   MicOff,
+  Pause,
   Pin,
   PinOff,
+  Play,
   RotateCcw,
   Search,
   Send,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
+  Square,
   Trash2,
   Volume2,
   VolumeX,
@@ -73,9 +76,14 @@ import type {
 import { getTopicLabel } from '../utils/albaTopicEngine';
 import {
   detectBrowserVoiceSupport,
+  getCoachSpeechSnapshot,
+  pauseCoachSpeech,
+  resumeCoachSpeech,
   speakCoachText,
   startCoachVoiceDictation,
   stopCoachSpeech,
+  subscribeCoachSpeechState,
+  type CoachSpeechSnapshot,
   type CoachVoiceMode,
 } from '../utils/coachVoiceAdapter';
 import { detectExhaustionOrDiscouragement } from '../utils/sessionIntegrity';
@@ -145,10 +153,10 @@ interface AlbaIntelligenceHubProps {
 }
 
 const CHAT_STARTERS = [
-  '¿La masturbación o el sexo antes de entrenar afectan la hipertrofia o fuerza?',
-  '¿Puedo entrenar con gripe, fiebre o tomando antibióticos?',
-  '¿La creatina causa calvicie o el agua helada frena la hipertrofia?',
-  '¿Cómo empiezo Front Lever o ajusto mi rutina actual?',
+  '¿Cómo voy realmente en las últimas 8 semanas y en qué fase estoy?',
+  'Compara sentadilla barra alta vs barra baja y sus músculos estabilizadores',
+  'Calcula mi 1RM con 85 kg x 6 reps a RPE 8 y mis cargas al 80%',
+  '¿Qué músculos y tendones exige el Front Lever y estoy listo para avanzar?',
 ];
 
 const PLAN_STARTERS = [
@@ -245,9 +253,38 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
     }
   });
   const [voiceNotice, setVoiceNotice] = useState('');
+  const [speechState, setSpeechState] = useState<CoachSpeechSnapshot>(() =>
+    getCoachSpeechSnapshot()
+  );
+  const [activeAudioMessageId, setActiveAudioMessageId] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const voiceStopRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = subscribeCoachSpeechState((snap) => {
+      setSpeechState(snap);
+      if (snap.status === 'idle' || snap.status === 'completed') {
+        setActiveAudioMessageId(null);
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  const handleSpeakMessage = (messageId: string, text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    if (activeAudioMessageId === messageId && speechState.status === 'playing') {
+      pauseCoachSpeech();
+      return;
+    }
+    if (activeAudioMessageId === messageId && speechState.status === 'paused') {
+      resumeCoachSpeech();
+      return;
+    }
+    setActiveAudioMessageId(messageId);
+    speakCoachText(trimmed);
+  };
 
   const handleToggleVoiceMode = () => {
     const nextMode: CoachVoiceMode =
@@ -255,6 +292,7 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
     setVoiceMode(nextMode);
     if (nextMode === 'silencioso') {
       stopCoachSpeech();
+      setActiveAudioMessageId(null);
     }
     try {
       localStorage.setItem('alba_coach_voice_mode', nextMode);
@@ -363,6 +401,8 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
 
   const startNewConversation = () => {
     abortRef.current?.abort();
+    stopCoachSpeech();
+    setActiveAudioMessageId(null);
     setMessages([]);
     setLatestChatRes(null);
     setActiveThreadId(null);
@@ -376,6 +416,8 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
   };
 
   const handleResumeThread = (thread: AlbaCoachThread) => {
+    stopCoachSpeech();
+    setActiveAudioMessageId(null);
     const parsed = parseThreadMessages(thread.messagesJson);
     setMessages(parsed);
     setActiveThreadId(thread.id);
@@ -547,6 +589,7 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
       setPausedTopicIds(nextPaused);
       setPendingTopicShift(res.topicShift);
       if (voiceMode === 'acompanamiento') {
+        setActiveAudioMessageId(streamAssistantId);
         speakCoachText(res.answer);
       }
 
@@ -1263,6 +1306,81 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
             </p>
           )}
 
+          {(speechState.status === 'playing' ||
+            speechState.status === 'paused' ||
+            speechState.status === 'error') && (
+            <div
+              role="region"
+              aria-label="Controles de lectura de voz de Alba"
+              className="rounded-2xl border border-[#F04E23]/35 bg-[#F04E23]/[0.06] px-3.5 py-2.5 space-y-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Volume2 className="w-4 h-4 text-[#F04E23] shrink-0" />
+                  <span className="text-xs font-semibold text-[var(--alba-ink)] truncate">
+                    {speechState.status === 'playing'
+                      ? 'Reproduciendo respuesta completa'
+                      : speechState.status === 'paused'
+                        ? 'Lectura en pausa'
+                        : 'Lectura interrumpida por el navegador'}
+                  </span>
+                  {speechState.totalSegments > 0 && (
+                    <span className="text-xs font-mono-num tabular-nums text-[var(--alba-ink-muted)]">
+                      Fragmento {Math.min(speechState.currentSegmentIndex + 1, speechState.totalSegments)}/
+                      {speechState.totalSegments}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {speechState.status === 'playing' ? (
+                    <button
+                      type="button"
+                      onClick={() => pauseCoachSpeech()}
+                      aria-label="Pausar lectura"
+                      className="min-h-[38px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[var(--alba-ink)] inline-flex items-center gap-1.5 hover:border-[#F04E23]"
+                    >
+                      <Pause className="w-3.5 h-3.5" />
+                      Pausar
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => resumeCoachSpeech()}
+                      aria-label="Reanudar lectura"
+                      className="min-h-[38px] px-3 rounded-xl bg-[#F04E23] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#D94017]"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      Reanudar
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopCoachSpeech();
+                      setActiveAudioMessageId(null);
+                    }}
+                    aria-label="Detener lectura"
+                    className="min-h-[38px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[var(--alba-ink-secondary)] inline-flex items-center gap-1.5 hover:text-red-500"
+                  >
+                    <Square className="w-3 h-3" />
+                    Detener
+                  </button>
+                </div>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-[var(--alba-hairline)] overflow-hidden">
+                <div
+                  className="h-full bg-[#F04E23] transition-all duration-300"
+                  style={{ width: `${Math.max(4, Math.min(100, speechState.progressPct))}%` }}
+                />
+              </div>
+              {(speechState.errorMessage || speechState.platformNotice) && (
+                <p className="text-xs text-[var(--alba-ink-muted)]">
+                  {speechState.errorMessage || speechState.platformNotice}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* CHAT MODE OUTPUT */}
           {coachMode === 'chat' && (messages.length > 0 || latestChatRes) && (
             <div className="space-y-3">
@@ -1325,30 +1443,56 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
                             {m.topicLabel || 'Alba Intelligence'}
                             {m.guidanceMode === 'exploratory' ? ' · Orientación informativa' : ''}
                           </span>
-                          {onSaveLibraryItem && (
-                            <button
-                              type="button"
-                              disabled={savingMessageId === m.id}
-                              onClick={() => void handleSaveMessageToLibrary(m, prevUserPrompt)}
-                              className={`inline-flex items-center gap-1 font-semibold transition-colors ${
-                                isSaved
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-[var(--alba-ink-secondary)] hover:text-[#F04E23]'
-                              }`}
-                            >
-                              {isSaved ? (
-                                <>
-                                  <BookmarkCheck className="w-3.5 h-3.5" />
-                                  En Biblioteca
-                                </>
-                              ) : (
-                                <>
-                                  <Bookmark className="w-3.5 h-3.5" />
-                                  Guardar en Biblioteca
-                                </>
-                              )}
-                            </button>
-                          )}
+                          <div className="flex items-center gap-3">
+                            {m.content && m.id !== streamingMessageId && (
+                              <button
+                                type="button"
+                                onClick={() => handleSpeakMessage(m.id, m.content)}
+                                className="inline-flex items-center gap-1 font-semibold text-[var(--alba-ink-secondary)] hover:text-[#F04E23] transition-colors"
+                              >
+                                {activeAudioMessageId === m.id && speechState.status === 'playing' ? (
+                                  <>
+                                    <Pause className="w-3.5 h-3.5 text-[#F04E23]" />
+                                    Pausar audio
+                                  </>
+                                ) : activeAudioMessageId === m.id && speechState.status === 'paused' ? (
+                                  <>
+                                    <Play className="w-3.5 h-3.5 text-[#F04E23]" />
+                                    Reanudar audio
+                                  </>
+                                ) : (
+                                  <>
+                                    <Volume2 className="w-3.5 h-3.5" />
+                                    Escuchar
+                                  </>
+                                )}
+                              </button>
+                            )}
+                            {onSaveLibraryItem && (
+                              <button
+                                type="button"
+                                disabled={savingMessageId === m.id}
+                                onClick={() => void handleSaveMessageToLibrary(m, prevUserPrompt)}
+                                className={`inline-flex items-center gap-1 font-semibold transition-colors ${
+                                  isSaved
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-[var(--alba-ink-secondary)] hover:text-[#F04E23]'
+                                }`}
+                              >
+                                {isSaved ? (
+                                  <>
+                                    <BookmarkCheck className="w-3.5 h-3.5" />
+                                    En Biblioteca
+                                  </>
+                                ) : (
+                                  <>
+                                    <Bookmark className="w-3.5 h-3.5" />
+                                    Guardar en Biblioteca
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
                         </div>
                       )}
 

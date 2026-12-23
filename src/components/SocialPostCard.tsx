@@ -51,6 +51,7 @@ import {
   parseEmbedVideoUrl,
   resolveMediaSrc,
 } from '../utils/mediaUtils';
+import { ShareActionMenu } from './ShareActionMenu';
 import { SocialAvatar, VerifiedBadge } from './VerifiedBadge';
 import { VoiceRecorderButton } from './VoiceRecorderButton';
 
@@ -547,6 +548,7 @@ interface SocialPostCardProps {
   onDelete?: (postId: string) => void;
   onOpenUserProfile: (uid: string) => void;
   onOpenMembership?: (tab: 'qr' | 'pro') => void;
+  onShareToChat?: (prefillText: string) => void;
 }
 
 export const SocialPostCard: React.FC<SocialPostCardProps> = React.memo(({
@@ -575,6 +577,7 @@ export const SocialPostCard: React.FC<SocialPostCardProps> = React.memo(({
   onDelete,
   onOpenUserProfile,
   onOpenMembership,
+  onShareToChat,
 }) => {
   const isOnline = useOnlineStatus();
   const [expanded, setExpanded] = useState(defaultExpandedComments);
@@ -1261,6 +1264,21 @@ export const SocialPostCard: React.FC<SocialPostCardProps> = React.memo(({
               <span>{isSaved ? 'Guardado' : 'Guardar'}</span>
             </button>
           )}
+          <ShareActionMenu
+            compact
+            label="Compartir publicación"
+            payload={{
+              title: `${post.authorName} en Alba Social`,
+              text: (post.content || post.workoutSummary || 'Publicación en Alba Social').slice(0, 220),
+              communityText: `${post.authorName} compartió en Alba Social: "${(
+                post.content ||
+                post.workoutSummary ||
+                'Entrenamiento en Alba Fitness'
+              ).slice(0, 180)}"`,
+              url: typeof window !== 'undefined' ? window.location.href : undefined,
+            }}
+            onShareToChat={onShareToChat}
+          />
         </div>
       </div>
 

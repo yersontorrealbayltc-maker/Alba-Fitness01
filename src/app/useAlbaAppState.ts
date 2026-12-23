@@ -6,6 +6,7 @@ import type {
   HamburgerProfileSavePatch,
   HamburgerSettingsSectionId,
 } from '../components/app/HamburgerSettingsView';
+import type { ProgressTabId } from '../components/progress/progressTypes';
 import { auth, completeGmailRedirect } from '../firebase';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useUserAppPreferences } from '../hooks/useUserAppPreferences';
@@ -184,6 +185,12 @@ export function useAlbaAppState() {
   const [savedTrainingScrollY, setSavedTrainingScrollY] = useState<number>(0);
   const [foodScannerTrigger, setFoodScannerTrigger] = useState(0);
   const [scannerReturnTab, setScannerReturnTab] = useState<AppTab | null>(null);
+  const [aiCoachModalOpen, setAiCoachModalOpen] = useState(false);
+  const [socialComposerTrigger, setSocialComposerTrigger] = useState(0);
+  const [progressTabRequest, setProgressTabRequest] = useState<{
+    tab: ProgressTabId;
+    token: number;
+  } | null>(null);
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     if (typeof window === 'undefined') return 'auto';
     const saved = localStorage.getItem('alba_theme') || localStorage.getItem('forja_theme');
@@ -1119,6 +1126,7 @@ export function useAlbaAppState() {
       lastSignedInUidRef.current = null;
       await signOut(auth);
       setMembershipModalOpen(false);
+      setAiCoachModalOpen(false);
       setWorkoutFinishPill(null);
       setActiveCelebration(null);
       setBackgroundWorkoutSummary(null);
@@ -1197,6 +1205,27 @@ export function useAlbaAppState() {
     setTrainingSection('programs');
     setActiveTab('training');
   };
+
+  const openAiCoach = useCallback(() => {
+    setAiCoachModalOpen(true);
+  }, []);
+
+  const closeAiCoach = useCallback(() => {
+    setAiCoachModalOpen(false);
+  }, []);
+
+  const openSocialComposer = useCallback(() => {
+    setAppMode('social');
+    setCommunitySection('wall');
+    setActiveTab('community');
+    setSocialComposerTrigger((n) => n + 1);
+  }, []);
+
+  const openProgressSection = useCallback((tab: ProgressTabId) => {
+    setAppMode('fitness');
+    setProgressTabRequest({ tab, token: Date.now() });
+    setActiveTab('progress');
+  }, []);
 
   const resumeBackgroundWorkout = () => {
     setActiveTab('training');
@@ -1371,5 +1400,12 @@ export function useAlbaAppState() {
     scannerReturnLabel,
     handleReturnFromNutritionScanner,
     handleSaveNutritionParams,
+    aiCoachModalOpen,
+    openAiCoach,
+    closeAiCoach,
+    socialComposerTrigger,
+    openSocialComposer,
+    progressTabRequest,
+    openProgressSection,
   };
 }

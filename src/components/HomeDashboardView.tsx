@@ -10,6 +10,7 @@ import {
   Droplets,
   Dumbbell,
   FolderKanban,
+  Minus,
   Play,
   Plus,
   QrCode,
@@ -18,6 +19,7 @@ import {
   Users,
   Utensils,
 } from 'lucide-react';
+import type { ProgressTabId } from './progress/progressTypes';
 import { ALBA_CLASSES } from '../design/tokens';
 import { useReducedMotionPreference } from '../hooks/useReducedMotionPreference';
 import {
@@ -113,6 +115,8 @@ interface HomeDashboardViewProps {
   onGoToTraining: () => void;
   onGoToPrograms?: () => void;
   onGoToProgress: () => void;
+  onGoToProgressSection?: (tab: ProgressTabId) => void;
+  onOpenAiCoach?: () => void;
   onOpenNutritionScanner: () => void;
   onGoToCommunity: () => void;
   onOpenMembership: (tab: 'qr' | 'pro') => void;
@@ -137,6 +141,8 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   onGoToTraining,
   onGoToPrograms,
   onGoToProgress,
+  onGoToProgressSection,
+  onOpenAiCoach,
   onOpenNutritionScanner,
   onGoToCommunity,
   onOpenMembership,
@@ -497,8 +503,9 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                 </p>
                 <button
                   type="button"
-                  onClick={onGoToTraining}
-                  className="inline-flex items-center gap-1.5 pt-0.5 text-xs font-semibold text-[#FB923C] hover:text-orange-300 transition-colors min-h-[32px]"
+                  data-testid="home-ask-ai-coach-btn"
+                  onClick={onOpenAiCoach ?? onGoToTraining}
+                  className="inline-flex items-center gap-1.5 pt-0.5 text-xs font-semibold text-[#FB923C] hover:text-orange-300 transition-colors min-h-[44px]"
                 >
                   <span>Preguntar al Coach IA</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -672,7 +679,10 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           {/* Control de Peso */}
           <button
             type="button"
-            onClick={onGoToProgress}
+            data-testid="home-weight-tile"
+            onClick={() =>
+              onGoToProgressSection ? onGoToProgressSection('cuerpo') : onGoToProgress()
+            }
             className="text-left min-h-[116px] p-4 rounded-[var(--alba-radius-lg)] surface-panel hover:border-sky-500/60 transition-all active:scale-[0.985] group flex flex-col justify-between gap-2.5"
           >
             <div className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center group-hover:bg-sky-500 group-hover:text-white transition-colors shrink-0">
@@ -809,17 +819,30 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               </div>
             </div>
 
-            <Button
-              variant="secondary"
-              size="md"
-              fullWidth
-              onClick={() => handleQuickAddWater(250)}
-              aria-label="Sumar 250 ml de agua"
-              leftIcon={<Plus className="w-4 h-4 text-sky-500" />}
-              className="text-xs font-mono-num"
-            >
-              {tAlba(language, 'home.addWater250')}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="md"
+                disabled={loggedWaterMl <= 0}
+                onClick={() => handleQuickAddWater(-250)}
+                aria-label="Restar 250 ml de agua"
+                leftIcon={<Minus className="w-4 h-4 text-[var(--alba-ink-muted)]" />}
+                className="text-xs font-mono-num shrink-0 px-3"
+              >
+                -250
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                fullWidth
+                onClick={() => handleQuickAddWater(250)}
+                aria-label="Sumar 250 ml de agua"
+                leftIcon={<Plus className="w-4 h-4 text-sky-500" />}
+                className="text-xs font-mono-num"
+              >
+                {tAlba(language, 'home.addWater250')}
+              </Button>
+            </div>
           </Card>
         </motion.div>
       </motion.div>
@@ -1000,6 +1023,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             weights={weights}
             nutritionLogs={nutritionLogs}
             coachMemory={coachMemory}
+            onOpenAiCoach={onOpenAiCoach}
             onGoToTraining={onGoToTraining}
             onGoToProgress={onGoToProgress}
             onOpenNutritionScanner={onOpenNutritionScanner}
@@ -1021,7 +1045,9 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               <Button
                 variant="ghost"
                 size="md"
-                onClick={onGoToProgress}
+                onClick={() =>
+                  onGoToProgressSection ? onGoToProgressSection('logros') : onGoToProgress()
+                }
                 rightIcon={<ArrowRight className="w-4 h-4" />}
                 className="px-3 text-xs text-[#F04E23] shrink-0"
               >

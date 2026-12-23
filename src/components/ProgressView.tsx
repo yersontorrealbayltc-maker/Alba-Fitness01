@@ -191,6 +191,7 @@ interface ProgressViewProps {
   routines: WorkoutRoutine[];
   monetizationSettings: MonetizationSettings;
   userAppPrefs?: UserAppPreferences;
+  requestedTab?: { tab: ProgressTabId; token: number } | null;
   onUpdateRestDays?: (codes: string[]) => Promise<unknown> | void;
   onActivateStreakProtector?: (dateKey?: string) => Promise<{ ok: boolean; reason?: string }>;
   onUpdateVacationMode?: (payload: {
@@ -249,6 +250,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   routines,
   monetizationSettings,
   userAppPrefs,
+  requestedTab = null,
   onUpdateRestDays,
   onActivateStreakProtector,
   onUpdateVacationMode,
@@ -289,6 +291,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   useEffect(() => {
     setActiveTab(getStoredProgressTab(profile.uid));
   }, [profile.uid]);
+
+  // Honor external deep-link requests (e.g. Home -> Control de Peso -> cuerpo)
+  useEffect(() => {
+    if (!requestedTab) return;
+    setActiveTab(requestedTab.tab);
+    saveStoredProgressTab(profile.uid, requestedTab.tab);
+  }, [requestedTab, profile.uid]);
 
   const handleSelectTab = useCallback(
     (tab: ProgressTabId) => {

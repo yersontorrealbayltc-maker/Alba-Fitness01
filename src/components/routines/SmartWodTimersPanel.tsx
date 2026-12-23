@@ -175,6 +175,25 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
     setStatus('paused');
   };
 
+  const handleFinishEarly = () => {
+    if (status !== 'running' && status !== 'paused') return;
+    if (status === 'running' && startedAtMsRef.current !== null) {
+      accumulatedMsRef.current += Math.max(0, Date.now() - startedAtMsRef.current);
+      startedAtMsRef.current = null;
+    }
+    const finalElapsed = Math.floor(accumulatedMsRef.current / 1000);
+    setElapsedSeconds(finalElapsed);
+    setStatus('finished');
+    lastActiveRemainingRef.current = 0;
+    const finishCue = evaluateActiveSecondCue(0, totalTargetSeconds, true);
+    dispatchTimerAudioCue(finishCue, mutedRef.current);
+    setVisualCue(
+      mode === 'amrap' && roundsCounter > 0
+        ? `¡Felicidades! ${roundsCounter} rondas en ${formatClock(finalElapsed)}`
+        : `¡Felicidades! Finalizado en ${formatClock(finalElapsed)}`
+    );
+  };
+
   // 5s prep countdown with Sonido 1 at 3-2-1, then «comienza» + Sonido 2 at 0s
   useEffect(() => {
     if (status !== 'prep') return;
@@ -638,6 +657,18 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
               className="min-h-[46px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] hover:border-[#F04E23]/50 text-[var(--alba-ink)] text-xs font-bold transition-colors"
             >
               Marcar parcial
+            </button>
+          )}
+
+          {(status === 'running' || status === 'paused') && (
+            <button
+              type="button"
+              data-testid="wod-finish-btn"
+              onClick={handleFinishEarly}
+              className="min-h-[46px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              Finalizar
             </button>
           )}
 

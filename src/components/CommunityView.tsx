@@ -106,11 +106,13 @@ interface CommunityViewProps {
   activeSection?: CommunitySectionTab;
   onSectionChange?: (section: CommunitySectionTab) => void;
   refreshSignal?: number;
+  openComposerSignal?: number;
   onRefreshFeed?: () => Promise<number | void>;
   isRefreshingFeed?: boolean;
   onOpenMembership: (initialTab: 'qr' | 'pro') => void;
   onOpenUserProfile: (uid: string) => void;
   onOpenChatWithUser: (uid: string) => void;
+  onShareToChat?: (prefillText: string) => void;
 }
 
 type FeedScopeFilter = 'all' | 'following' | 'friends' | 'saved';
@@ -217,11 +219,13 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
   activeSection,
   onSectionChange,
   refreshSignal = 0,
+  openComposerSignal = 0,
   onRefreshFeed,
   isRefreshingFeed = false,
   onOpenMembership,
   onOpenUserProfile,
   onOpenChatWithUser,
+  onShareToChat,
 }) => {
   const isAdmin = userEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase();
   const hasProEliteAccess = canAccessCommunity(profile, userEmail);
@@ -332,6 +336,17 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
       });
     }
   }, [prefillPostContent, onClearPrefill]);
+
+  useEffect(() => {
+    if (openComposerSignal > 0) {
+      setCommunitySection('wall');
+      setComposerExpanded(true);
+      requestAnimationFrame(() => {
+        composerTextareaRef.current?.focus();
+        composerTextareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+  }, [openComposerSignal]);
 
   const currentStreak = useMemo(
     () =>
@@ -1380,6 +1395,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
                     onDelete={handleDeletePost}
                     onOpenUserProfile={onOpenUserProfile}
                     onOpenMembership={onOpenMembership}
+                    onShareToChat={onShareToChat}
                   />
                 ))}
               </div>
@@ -2136,6 +2152,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
                         onDelete={handleDeletePost}
                         onOpenUserProfile={onOpenUserProfile}
                         onOpenMembership={onOpenMembership}
+                        onShareToChat={onShareToChat}
                       />
                     </motion.div>
                   );

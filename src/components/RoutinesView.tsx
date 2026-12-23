@@ -118,6 +118,8 @@ import {
   computeContextTrainingStats,
   type TrainingStatsDomain,
 } from '../utils/trainingContextStats';
+import { AutonomousTrainingCommandPanel } from './routines/AutonomousTrainingCommandPanel';
+import { AnatomyBiomechanicsLibraryPanel } from './routines/AnatomyBiomechanicsLibraryPanel';
 import {
   deduplicateRoutineCatalog,
 } from '../utils/routineCatalog';
@@ -2914,6 +2916,15 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
               </button>
             </section>
           )}
+          <AutonomousTrainingCommandPanel
+            profile={profile}
+            routines={uniquePrimaryRoutines}
+            logs={logs}
+            liftLogs={liftLogs}
+            weights={weights}
+            onStartRoutine={(r) => startWorkout(r)}
+            onAskAlba={() => setActiveDrawer('hub')}
+          />
         </div>
       )}
 
@@ -2937,7 +2948,17 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
 
       {/* SECCIÓN 2: MIS RUTINAS */}
       {trainingSection === 'routines' && (
-        <MyRoutinesSection
+        <div className="space-y-5">
+          <AutonomousTrainingCommandPanel
+            profile={profile}
+            routines={uniquePrimaryRoutines}
+            logs={logs}
+            liftLogs={liftLogs}
+            weights={weights}
+            onStartRoutine={(r) => startWorkout(r)}
+            onAskAlba={() => setActiveDrawer('hub')}
+          />
+          <MyRoutinesSection
           profile={profile}
           routines={routines}
           deduplicatedRoutines={deduplicatedRoutines}
@@ -2964,6 +2985,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
           onShareToCommunity={onShareToCommunity}
           onShareToChat={onShareToChat}
         />
+        </div>
       )}
 
       {/* SECCIÓN 2B: MIS PROGRAMAS (Biblioteca dedicada + Detalle completo independiente) */}
@@ -3055,9 +3077,11 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
         </section>
       )}
 
-      {/* SECCIÓN 4: BIBLIOTECA (Ejercicios, Alba Form y Programas) */}
+      {/* SECCIÓN 4: BIBLIOTECA (Ejercicios, Atlas Anatómico-Biomecánico, Alba Form y Programas) */}
       {trainingSection === 'library' && (
-        <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+        <div className="space-y-5">
+          <AnatomyBiomechanicsLibraryPanel />
+          <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
           <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <h2 className="font-display text-xl font-bold text-[var(--alba-ink)]">
@@ -3246,6 +3270,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             </button>
           </div>
         </section>
+        </div>
       )}
 
       {/* SECCIÓN EXCLUSIVA: TEMPORIZADORES */}

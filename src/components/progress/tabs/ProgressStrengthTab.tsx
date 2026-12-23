@@ -25,6 +25,7 @@ import {
   type ProgressGlobalPeriod,
   type ProgressSheetRequest,
 } from '../progressTypes';
+import { analyzeAthleteLongitudinalProgress } from '../../../progressEngine';
 
 export interface ProgressStrengthTabProps {
   logs: AttendanceLog[];
@@ -102,6 +103,16 @@ export const ProgressStrengthTab: React.FC<ProgressStrengthTabProps> = React.mem
     const skillsProgress = useMemo(
       () => computeCalisthenicsSkillProgress(liftLogs),
       [liftLogs]
+    );
+
+    const longitudinalAnalysis = useMemo(
+      () =>
+        analyzeAthleteLongitudinalProgress({
+          logs,
+          liftLogs,
+          routines,
+        }),
+      [logs, liftLogs, routines]
     );
 
     // 6. Period lift logbook & distribution preview
@@ -317,6 +328,46 @@ export const ProgressStrengthTab: React.FC<ProgressStrengthTabProps> = React.mem
             })
           }
         />
+
+        {longitudinalAnalysis.exercises.length > 0 && (
+          <section
+            aria-label="Clasificación longitudinal de ejercicios"
+            data-testid="progress-strength-longitudinal-card"
+            className="sm:col-span-2 rounded-[var(--alba-radius-lg)] bg-[var(--alba-surface)] border border-[var(--alba-hairline)] p-4 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-[#F04E23]">
+                Diagnóstico longitudinal por ejercicio (observado vs tendencia)
+              </p>
+              <span className="text-xs font-mono-num text-[var(--alba-ink-muted)]">
+                Estado global: {longitudinalAnalysis.overallStateLabel}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {longitudinalAnalysis.exercises.slice(0, 4).map((ex) => (
+                <div
+                  key={ex.exerciseName}
+                  className="rounded-xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)]/50 p-3 text-xs space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-[var(--alba-ink)] truncate">{ex.exerciseName}</strong>
+                    <span className="font-mono-num text-[#F04E23] shrink-0">
+                      {ex.observedRecent1RM > 0 ? `1RM ${ex.observedRecent1RM} kg` : `${ex.sessionsCount} ses.`}
+                    </span>
+                  </div>
+                  <p className="font-semibold text-[var(--alba-ink-secondary)]">
+                    {ex.stateLabel} · confianza {ex.confidence}
+                  </p>
+                  <p className="text-[var(--alba-ink-muted)]">
+                    {ex.projected4Session1RM !== null
+                      ? `Proyección orientativa (+4 ses.): ~${ex.projected4Session1RM} kg (no observado)`
+                      : ex.explanation}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     );
   }

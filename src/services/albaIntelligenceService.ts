@@ -48,6 +48,14 @@ import {
   findLocalQuickAnswer,
   LOCAL_NO_KNOWLEDGE_ANSWER,
 } from '../utils/albaLocalQuickKnowledge';
+import {
+  buildCompactEngineContextForPrompt,
+  orchestrateAlbaIntelligenceQuery,
+} from '../coachDecisionEngine/albaIntelligenceOrchestrator';
+import { generateAutonomousTrainingBrief } from '../coachDecisionEngine/index';
+import { buildAnatomyCoachSnippet } from '../anatomyEngine/index';
+import { buildBiomechanicsCoachSnippet } from '../biomechanicsEngine/index';
+import { solveFreeformSportsMathQuery } from '../sportsMath/index';
 
 export interface HybridCoachQuestion {
   id: string;
@@ -250,6 +258,7 @@ export interface AthleteContextBundle {
       exercises: string[];
     }>;
     coachMemory: AlbaCoachMemory | null;
+    alba2AutonomousBrief?: string;
   };
   adaptationsByProgramId: Record<string, AdaptationAnalysisResult>;
 }
@@ -395,6 +404,16 @@ export function buildAthleteContextPayload(params: {
         exercises: r.exercises.slice(0, 10).map((e) => e.name),
       })),
       coachMemory,
+      alba2AutonomousBrief: buildCompactEngineContextForPrompt(
+        generateAutonomousTrainingBrief({
+          profile,
+          routines,
+          logs: validAttendanceLogs,
+          liftLogs: validLiftLogs,
+          weightLogs: weights,
+          weeklyTargetDays: profile.weeklyTargetDays || 4,
+        })
+      ),
     },
     adaptationsByProgramId,
   };
@@ -786,6 +805,66 @@ export function buildDeterministicLocalChat(params: {
 
   if (knowledgeSnapshot.safetyEvaluation.redFlagBanner) {
     answerParts.push(knowledgeSnapshot.safetyEvaluation.redFlagBanner);
+  }
+
+  // 0. Alba Intelligence 2.0 deterministic engines (Sports Math, Biomechanics, Variant Comparison, Anatomy, Longitudinal 8w/1RM/Fatigue/Phase)
+  const mathSolved = solveFreeformSportsMathQuery(cleanMessage);
+  if (mathSolved.matched) {
+    answerParts.push(mathSolved.formattedAnswer);
+    groundedFactsUsed.push(`Cálculo determinista (${mathSolved.category})`);
+  } else if (
+    /(compar|vs|versus|diferencia biomecanica|biomecanica|palanca|torque|brazo de momento|perfil de resistencia|barra alta|barra baja|convencional.*sumo|paralelas.*anillas|prona.*supina|mancuerna.*polea)/.test(
+      lower
+    )
+  ) {
+    const bioSnippet = buildBiomechanicsCoachSnippet(cleanMessage);
+    if (bioSnippet) {
+      answerParts.push(bioSnippet);
+      groundedFactsUsed.push('Motor Biomecánico Alba 2.0');
+    }
+  } else if (
+    /(anatomia|musculos trabaja|agonista|antagonista|sinergista|estabilizador|tendon|ligamento|articulacion|insercion|origen|inervacion|cobertura anatomica)/.test(
+      lower
+    )
+  ) {
+    const anatSnippet = buildAnatomyCoachSnippet(cleanMessage);
+    if (anatSnippet) {
+      answerParts.push(anatSnippet);
+      groundedFactsUsed.push('Motor Anatómico Alba 2.0');
+    }
+  } else if (
+    /(8 semanas|ultimas semanas|mi 1rm|cual es mi rm|series semanales|cuantas series|en que fase|fase del ciclo|estoy fatigado|necesito descarga|listo para subir|listo para avanzar|progresion)/.test(
+      lower
+    )
+  ) {
+    const syntheticLogs: AttendanceLog[] = (chatContext.recentSessionDates || []).map((dateKey, idx) => ({
+      id: `ctx_log_${idx}`,
+      userId: 'local',
+      dateKey,
+      routineName: chatContext.routineNames?.[0] || 'Sesión registrada',
+      durationMinutes: 50,
+    }));
+    const syntheticLifts: LiftLog[] = (chatContext.topLifts || []).map((l, idx) => ({
+      id: `ctx_lift_${idx}`,
+      userId: 'local',
+      exerciseName: l.exerciseName,
+      muscleGroup: 'Full Body',
+      weightKg: l.weightKg,
+      sets: 3,
+      reps: l.reps,
+      dateKey: l.dateKey,
+    }));
+    const orchestrated = orchestrateAlbaIntelligenceQuery({
+      question: cleanMessage,
+      routines,
+      logs: syntheticLogs,
+      liftLogs: syntheticLifts,
+      weeklyTargetDays: chatContext.weeklyTargetDays || 4,
+    });
+    if (orchestrated.deterministicAnswer) {
+      answerParts.push(orchestrated.deterministicAnswer);
+      groundedFactsUsed.push(`Motor Autónomo Alba 2.0 (${orchestrated.intent})`);
+    }
   }
 
   // 1. Exercise swap in existing routine ONLY if user asks inside a sports/training context

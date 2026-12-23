@@ -751,9 +751,59 @@ export const NutritionMacrosCard: React.FC<NutritionMacrosCardProps> = ({
         />
       )}
 
-      {/* 2. PESTAÑAS TIPO CHEVRON — Todas las demás secciones organizadas en acordeones accesibles */}
+      {/* 2. PESTAÑAS TIPO CHEVRON — Accesos rápidos de 1 toque + acordeones accesibles */}
       {hasAccess && (
         <div className="space-y-3" data-testid="nutrition-chevron-tabs">
+          <div
+            data-testid="nutrition-quick-shortcuts"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+          >
+            <button
+              type="button"
+              onClick={() => openScannerWindow(scannerReturnLabel || 'Nutrición')}
+              className="min-h-[46px] px-3 py-2 rounded-[var(--alba-radius-md)] border border-[#F04E23]/40 bg-[#F04E23]/10 text-xs font-bold text-[#F04E23] hover:bg-[#F04E23] hover:text-white transition-colors inline-flex items-center justify-center gap-1.5"
+            >
+              <Camera className="w-4 h-4 shrink-0" />
+              <span>Escáner / OCR</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpenChevrons((prev) => ({ ...prev, planner: true }));
+                document
+                  .querySelector('[data-testid="nutrition-tab-planner"]')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }}
+              className="min-h-[46px] px-3 py-2 rounded-[var(--alba-radius-md)] border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[var(--alba-ink)] hover:border-[#F04E23]/50 hover:text-[#F04E23] transition-colors inline-flex items-center justify-center gap-1.5"
+            >
+              <CalendarDays className="w-4 h-4 shrink-0 text-[#F04E23]" />
+              <span>Plan semanal</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpenChevrons((prev) => ({ ...prev, week: true }));
+                document
+                  .querySelector('[data-testid="nutrition-tab-week"]')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }}
+              className="min-h-[46px] px-3 py-2 rounded-[var(--alba-radius-md)] border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[var(--alba-ink)] hover:border-[#F04E23]/50 hover:text-[#F04E23] transition-colors inline-flex items-center justify-center gap-1.5"
+            >
+              <TrendingUp className="w-4 h-4 shrink-0 text-emerald-500" />
+              <span>Resumen 7 días</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpenChevrons((prev) => ({ ...prev, hydration: true }));
+              }}
+              className="min-h-[46px] px-3 py-2 rounded-[var(--alba-radius-md)] border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[var(--alba-ink)] hover:border-sky-500/60 hover:text-sky-500 transition-colors inline-flex items-center justify-center gap-1.5"
+            >
+              <Droplets className="w-4 h-4 shrink-0 text-sky-500" />
+              <span>Hidratación</span>
+            </button>
+          </div>
+
           <div className="flex items-center justify-between gap-3 px-1">
             <h2 className={`font-display text-sm sm:text-base font-bold ${ALBA_CLASSES.textPrimary}`}>
               Secciones de nutrición

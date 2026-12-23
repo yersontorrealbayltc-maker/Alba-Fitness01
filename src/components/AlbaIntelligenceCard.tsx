@@ -35,6 +35,7 @@ interface AlbaIntelligenceCardProps {
   weights?: WeightLog[];
   nutritionLogs?: NutritionLog[];
   coachMemory?: AlbaCoachMemory | null;
+  onOpenAiCoach?: () => void;
   onGoToTraining?: () => void;
   onGoToProgress?: () => void;
   onOpenNutritionScanner?: () => void;
@@ -55,6 +56,7 @@ export const AlbaIntelligenceCard: React.FC<AlbaIntelligenceCardProps> = ({
   weights = [],
   nutritionLogs = [],
   coachMemory = null,
+  onOpenAiCoach,
   onGoToTraining,
   onGoToProgress,
   onOpenNutritionScanner,
@@ -157,11 +159,12 @@ export const AlbaIntelligenceCard: React.FC<AlbaIntelligenceCardProps> = ({
               Restantes hoy: {response.usage.remainingToday}
             </span>
           )}
-          {onGoToTraining && (
+          {(onOpenAiCoach || onGoToTraining) && (
             <button
               type="button"
-              onClick={onGoToTraining}
-              className="min-h-[38px] px-3.5 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold text-[var(--alba-ink)] inline-flex items-center gap-1.5 hover:border-[#F04E23]/50 hover:text-[#F04E23] transition-colors whitespace-nowrap"
+              data-testid="alba-card-open-hub-btn"
+              onClick={onOpenAiCoach ?? onGoToTraining}
+              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold text-[var(--alba-ink)] inline-flex items-center gap-1.5 hover:border-[#F04E23]/50 hover:text-[#F04E23] transition-colors whitespace-nowrap"
             >
               Abrir Hub IA
               <ArrowRight className="w-3.5 h-3.5" />

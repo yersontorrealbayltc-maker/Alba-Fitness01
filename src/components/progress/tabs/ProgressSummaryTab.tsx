@@ -32,6 +32,7 @@ import {
   type ProgressSheetRequest,
   type ProgressTabId,
 } from '../progressTypes';
+import { analyzeAthleteLongitudinalProgress } from '../../../progressEngine';
 
 export interface ProgressSummaryTabProps {
   profile: UserProfile;
@@ -160,6 +161,18 @@ export const ProgressSummaryTab: React.FC<ProgressSummaryTabProps> = React.memo(
           globalPeriod === '7d' ? 14 : 28
         ),
       [dailyCheckIns, logs, liftLogs, globalPeriod]
+    );
+
+    const longitudinal = useMemo(
+      () =>
+        analyzeAthleteLongitudinalProgress({
+          profile,
+          logs,
+          liftLogs,
+          weightLogs: weights,
+          weeklyTargetDays: profile.weeklyTargetDays || 4,
+        }),
+      [profile, logs, liftLogs, weights]
     );
 
     const todayHydration = useMemo(
@@ -365,6 +378,34 @@ export const ProgressSummaryTab: React.FC<ProgressSummaryTabProps> = React.memo(
             <p className={`text-xs ${ALBA_CLASSES.textMuted} truncate`}>{hydrationHelper}</p>
           </button>
         </section>
+
+        {/* 2b. Alba 2.0 Longitudinal Adaptation Intelligence (Observed vs Projected) */}
+        <Card
+          padding="sm"
+          className="space-y-2.5"
+          data-testid="progress-longitudinal-intelligence"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-[#F04E23]">
+                Motor de Progreso Longitudinal (8 semanas)
+              </p>
+              <h3 className="font-display text-base font-extrabold text-[var(--alba-ink)]">
+                {longitudinal.overallStateLabel}
+              </h3>
+            </div>
+            <span className="text-xs font-mono-num tabular-nums text-[var(--alba-ink-muted)]">
+              Confianza: {longitudinal.confidence}
+              {longitudinal.acwr.ratio !== null ? ` · ACWR ${longitudinal.acwr.ratio}` : ''}
+            </span>
+          </div>
+          <p className="text-xs text-[var(--alba-ink-secondary)] leading-relaxed">
+            {longitudinal.observedSummary}
+          </p>
+          <p className="text-xs text-[var(--alba-ink-muted)] leading-relaxed border-t border-[var(--alba-hairline)] pt-2">
+            {longitudinal.projectedTrendNote}
+          </p>
+        </Card>
 
         {/* 3. Compact Today Daily Check-In */}
         <Card padding="sm" className="space-y-3" data-testid="progress-summary-checkin">

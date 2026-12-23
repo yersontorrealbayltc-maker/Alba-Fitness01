@@ -1,10 +1,11 @@
 import React, { Suspense } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bot, QrCode } from 'lucide-react';
+import { Bot, QrCode, X } from 'lucide-react';
 import { ALBA_CLASSES } from '../../design/tokens';
 import { useReducedMotionPreference } from '../../hooks/useReducedMotionPreference';
 import { Button, ScreenHeader } from '../ui';
 import {
+  AlbaIntelligenceHub,
   CommunityView,
   HamburgerSettingsView,
   HomeDashboardView,
@@ -182,6 +183,12 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
     scannerReturnLabel,
     handleReturnFromNutritionScanner,
     handleSaveNutritionParams,
+    aiCoachModalOpen,
+    openAiCoach,
+    closeAiCoach,
+    socialComposerTrigger,
+    progressTabRequest,
+    openProgressSection,
   } = state;
 
   const reducedMotion = useReducedMotionPreference();
@@ -190,6 +197,17 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
   const trainingSkeletonVariant = trainingExplorerHubOpen ? 'hub' : trainingSection;
   const wasTrainingMountedRef = React.useRef<boolean>(shouldKeepTrainingMounted);
   const [showBriefTrainingSkeleton, setShowBriefTrainingSkeleton] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!aiCoachModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeAiCoach();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [aiCoachModalOpen, closeAiCoach]);
 
   React.useEffect(() => {
     const wasMounted = wasTrainingMountedRef.current;
@@ -578,6 +596,8 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
                     onGoToTraining={() => setActiveTab('training')}
                     onGoToPrograms={() => openTrainingPrograms(null)}
                     onGoToProgress={() => setActiveTab('progress')}
+                    onGoToProgressSection={openProgressSection}
+                    onOpenAiCoach={openAiCoach}
                     onOpenNutritionScanner={openNutritionScanner}
                     onGoToCommunity={() => setActiveTab('community')}
                     onOpenMembership={openMembershipModal}
@@ -627,6 +647,7 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
               userEmail={user.email || ''}
               profile={profile}
               userAppPrefs={appPrefs}
+              requestedTab={progressTabRequest}
               onUpdateRestDays={async (codes) => {
                 await updateAppPrefs({ restDayCodes: codes });
               }}
@@ -733,6 +754,7 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
               activeSection={communitySection}
               onSectionChange={setCommunitySection}
               refreshSignal={socialRefreshSignal}
+              openComposerSignal={socialComposerTrigger}
               onRefreshFeed={handleRefreshSocialFeed}
               isRefreshingFeed={isRefreshingSocialFeed}
               onBlockUser={(target) => blockUserAccount(user.uid, target)}
@@ -740,6 +762,7 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
               onOpenMembership={openMembershipModal}
               onOpenUserProfile={openUserProfile}
               onOpenChatWithUser={openChatWithUser}
+              onShareToChat={openChatWithShareText}
             />
           </Suspense>
           </ErrorBoundary>
@@ -993,10 +1016,128 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
         </Suspense>
       )}
 
-      {/* Floating Alba Intelligence Coach Quick Trigger (oculto en Entrenamiento, Mensajes, Ajustes o modales) */}
-      {activeTab !== 'training' &&
-        activeTab !== 'messages' &&
+      {/* Global Alba Intelligence Hub Modal (accesible desde el botón flotante e Inicio sin perder el contexto) */}
+      {aiCoachModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Alba Intelligence Coach IA"
+          data-testid="global-ai-coach-modal"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs p-0 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeAiCoach();
+          }}
+        >
+          <div className="w-full max-w-4xl max-h-[92dvh] flex flex-col rounded-t-[24px] sm:rounded-[24px] bg-[var(--alba-canvas)] border border-[var(--alba-hairline-strong)] shadow-2xl overflow-hidden">
+            <div className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-[var(--alba-hairline)] bg-[var(--alba-surface)] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-[#F04E23]/15 text-[#F04E23] flex items-center justify-center shrink-0">
+                  <Bot className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className={`font-display text-base font-extrabold truncate ${ALBA_CLASSES.textPrimary}`}>
+                    Alba Intelligence Coach
+                  </h2>
+                  <p className={`text-xs truncate ${ALBA_CLASSES.textMuted}`}>
+                    Entrenamiento, ciencia deportiva, nutrición y programas adaptados
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="close-global-ai-coach-btn"
+                onClick={closeAiCoach}
+                aria-label="Cerrar Alba Intelligence Coach"
+                className="min-h-[44px] min-w-[44px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-xs font-semibold text-[var(--alba-ink)] hover:border-[#F04E23] hover:text-[#F04E23] inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Cerrar</span>
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 sm:p-5">
+              <Suspense fallback={<ViewFallback />}>
+                <AlbaIntelligenceHub
+                  profile={profile}
+                  routines={routines}
+                  trainingPrograms={trainingPrograms}
+                  logs={logs}
+                  liftLogs={liftLogs}
+                  weights={weights}
+                  nutritionLogs={nutritionLogs}
+                  coachMemory={coachMemory}
+                  coachThreads={coachThreads}
+                  coachLibrary={coachLibrary}
+                  onOpenWizard={() => {
+                    closeAiCoach();
+                    setTrainingSection('create');
+                    setTrainingExplorerHubOpen(false);
+                    setActiveTab('training');
+                  }}
+                  onOpenAlbaForm={() => {
+                    closeAiCoach();
+                    setTrainingSection('today');
+                    setTrainingExplorerHubOpen(false);
+                    setActiveTab('training');
+                  }}
+                  onGoToProgress={() => {
+                    closeAiCoach();
+                    setActiveTab('progress');
+                  }}
+                  onOpenNutritionScanner={() => {
+                    closeAiCoach();
+                    openNutritionScanner();
+                  }}
+                  onGoToTraining={() => {
+                    closeAiCoach();
+                    setTrainingSection('routines');
+                    setTrainingExplorerHubOpen(false);
+                    setActiveTab('training');
+                  }}
+                  onStartActiveRoutine={() => {
+                    closeAiCoach();
+                    setTrainingSection('today');
+                    setTrainingExplorerHubOpen(false);
+                    setActiveTab('training');
+                  }}
+                  onUpdateRoutine={async (updated) => {
+                    await saveWorkoutRoutine(user.uid, updated, false);
+                  }}
+                  onSaveTrainingProgram={async (programRecord, routinesToSave) => {
+                    await saveTrainingProgramWithRoutines(user.uid, programRecord, routinesToSave);
+                  }}
+                  onApplyAdaptation={async (programId, updates, updatedRoutines) => {
+                    await updateTrainingProgramVersion(user.uid, programId, updates, updatedRoutines);
+                  }}
+                  onDeleteProgram={async (programId) => {
+                    await deleteTrainingProgram(user.uid, programId);
+                  }}
+                  onSaveCoachMemory={async (updates) => {
+                    await saveCoachMemory(user.uid, updates);
+                  }}
+                  onClearCoachMemory={async () => {
+                    await clearCoachMemory(user.uid);
+                  }}
+                  onSaveCoachThread={(payload) => saveCoachThread(user.uid, payload)}
+                  onRenameCoachThread={(threadId, newTitle) =>
+                    renameCoachThread(user.uid, threadId, newTitle)
+                  }
+                  onDeleteCoachThread={(threadId) => deleteCoachThread(user.uid, threadId)}
+                  onSaveLibraryItem={(payload) => saveCoachLibraryItem(user.uid, payload)}
+                  onTogglePinLibraryItem={(itemId, pinned) =>
+                    togglePinCoachLibraryItem(user.uid, itemId, pinned)
+                  }
+                  onDeleteLibraryItem={(itemId) => deleteCoachLibraryItem(user.uid, itemId)}
+                />
+              </Suspense>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Alba Intelligence Coach Quick Trigger (abre el Hub IA real desde cualquier vista principal) */}
+      {activeTab !== 'messages' &&
         activeTab !== 'settings_hub' &&
+        !aiCoachModalOpen &&
         !membershipModalOpen &&
         !interstitialState.open &&
         !activeCelebration && (
@@ -1005,11 +1146,7 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
             data-testid="floating-ai-coach-btn"
             aria-label="Abrir Alba Intelligence Coach"
             title="Alba Intelligence Coach"
-            onClick={() => {
-              setTrainingSection('today');
-              setTrainingExplorerHubOpen(false);
-              setActiveTab('training');
-            }}
+            onClick={openAiCoach}
             className="fixed right-4 bottom-24 md:bottom-6 z-30 min-w-[52px] min-h-[52px] w-[52px] h-[52px] rounded-2xl bg-[#F04E23] bg-gradient-to-br from-[#F04E23] to-[#EA580C] text-white shadow-xl shadow-[#F04E23]/35 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F04E23] focus-visible:ring-offset-2"
           >
             {!reducedMotion && (
