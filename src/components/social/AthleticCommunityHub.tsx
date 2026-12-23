@@ -382,13 +382,26 @@ export const AthleticCommunityHub: React.FC<AthleticCommunityHubProps> = ({
   );
 
   return (
-    <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-5 sm:p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--alba-ink)]">
+    <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-4 sm:p-6 space-y-5">
+      {/* Prototype-inspired Orange Athletic Banner */}
+      <div
+        data-testid="athletic-hub-banner"
+        className="alba-social-accent-banner rounded-2xl p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold text-white">
+              Athletic Community Hub
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-200/35 text-xs font-bold text-emerald-50">
+              <span className="w-2 h-2 rounded-full bg-emerald-300" aria-hidden="true" />
+              En vivo
+            </span>
+          </div>
+          <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-white">
             Comunidad deportiva verificada
           </h2>
-          <p className="text-xs text-[var(--alba-ink-muted)]">
+          <p className="text-xs text-white/90 max-w-2xl leading-relaxed">
             Grupos públicos y privados, retos sincronizados con tu entrenamiento real y compañeros opt-in con privacidad estricta.
           </p>
         </div>
@@ -396,14 +409,14 @@ export const AthleticCommunityHub: React.FC<AthleticCommunityHubProps> = ({
           type="button"
           onClick={() => void refreshActiveTab()}
           aria-label="Actualizar comunidad deportiva"
-          className="min-h-[40px] min-w-[40px] rounded-xl border border-[var(--alba-hairline-strong)] flex items-center justify-center text-[var(--alba-ink-secondary)]"
+          className="min-h-[44px] min-w-[44px] self-start sm:self-center rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors shrink-0"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#F04E23]' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
       {/* Sub-navigation */}
-      <div className="flex flex-wrap gap-2 border-b border-[var(--alba-hairline)] pb-3">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-[var(--alba-hairline)] pb-3">
         {(
           [
             ['groups', 'Grupos deportivos', Users],
@@ -421,9 +434,9 @@ export const AthleticCommunityHub: React.FC<AthleticCommunityHubProps> = ({
                 setStatusNotice('');
                 setErrorMsg('');
               }}
-              className={`min-h-[42px] px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+              className={`min-h-[44px] px-4 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
                 active
-                  ? 'bg-[#F04E23] text-white'
+                  ? 'bg-[#F04E23] bg-gradient-to-r from-[#F04E23] to-[#EA580C] text-white shadow-sm shadow-[#F04E23]/25'
                   : 'bg-[var(--alba-surface-subtle)] text-[var(--alba-ink-secondary)] hover:text-[#F04E23]'
               }`}
             >

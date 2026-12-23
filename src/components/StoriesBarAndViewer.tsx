@@ -490,10 +490,16 @@ export const StoriesBarAndViewer: React.FC<StoriesBarAndViewerProps> = ({
     <>
       <section className="overflow-hidden rounded-[var(--alba-radius-lg)] bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] p-4 sm:p-5 text-[var(--alba-ink)]">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-          <p className="text-xs font-bold text-[var(--alba-ink)] tracking-tight">
-            Historias 24h
-          </p>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="w-2 h-2 rounded-full bg-[#F04E23]"
+            />
+            <p className="font-display text-sm font-bold text-[var(--alba-ink)] tracking-tight">
+              Historias 24h
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5">
             {onUpdateAppPrefs && (
               <button
                 type="button"
@@ -501,7 +507,7 @@ export const StoriesBarAndViewer: React.FC<StoriesBarAndViewerProps> = ({
                   setMoodNoteInput(activeMoodNote);
                   setMoodModalOpen(true);
                 }}
-                className="min-h-[44px] text-xs font-semibold text-[var(--alba-ink-secondary)] hover:text-[#F04E23] inline-flex items-center gap-1 transition-colors"
+                className="min-h-[44px] px-3 rounded-full border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] text-xs font-semibold text-[var(--alba-ink-secondary)] hover:text-[#F04E23] hover:border-[#F04E23]/40 inline-flex items-center gap-1.5 transition-colors"
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#F04E23]" />
                 {activeMoodNote ? 'Editar nota 24 h' : 'Nota rápida 24 h'}
@@ -510,7 +516,7 @@ export const StoriesBarAndViewer: React.FC<StoriesBarAndViewerProps> = ({
             <button
               type="button"
               onClick={() => setComposerOpen(true)}
-              className="min-h-[44px] px-3.5 rounded-full bg-[#F04E23] text-white text-xs font-semibold hover:bg-[#DC4118] inline-flex items-center gap-1 transition-colors"
+              className="min-h-[44px] px-3.5 rounded-full bg-[#F04E23] bg-gradient-to-r from-[#F04E23] to-[#EA580C] text-white text-xs font-semibold hover:from-[#F97316] hover:to-[#DC4118] shadow-sm shadow-[#F04E23]/25 inline-flex items-center gap-1 transition-all active:scale-[0.98]"
             >
               <Plus className="w-3.5 h-3.5" />
               Subir historia
@@ -530,7 +536,7 @@ export const StoriesBarAndViewer: React.FC<StoriesBarAndViewerProps> = ({
                 setComposerOpen(true);
               }
             }}
-            className="flex flex-col items-center gap-1.5 min-w-[64px] min-h-[44px] w-16 shrink-0 group relative"
+            className="flex flex-col items-center gap-1.5 min-w-[66px] min-h-[48px] w-[66px] shrink-0 group relative"
           >
             {activeMoodNote && (
               <span
@@ -543,9 +549,9 @@ export const StoriesBarAndViewer: React.FC<StoriesBarAndViewerProps> = ({
             <div
               data-testid="my-story-ring"
               data-story-ring={myOwnGroupIndex >= 0 ? 'alba-gradient' : 'neutral'}
-              className={`relative p-[2.5px] rounded-full ${
+              className={`relative p-[2.5px] rounded-full transition-transform group-hover:scale-[1.03] ${
                 myOwnGroupIndex >= 0
-                  ? 'bg-gradient-to-tr from-[#F04E23] via-[#FF7A1A] to-amber-400'
+                  ? 'bg-gradient-to-tr from-[#F04E23] via-[#FF7A1A] to-amber-400 alba-story-ring'
                   : 'border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)]'
               }`}
             >
@@ -586,12 +592,12 @@ export const StoriesBarAndViewer: React.FC<StoriesBarAndViewerProps> = ({
                     setViewerGroupIdx(realIdx);
                     setViewerItemIdx(0);
                   }}
-                  className="flex flex-col items-center gap-1.5 min-w-[64px] min-h-[44px] w-16 shrink-0 relative"
+                  className="flex flex-col items-center gap-1.5 min-w-[66px] min-h-[48px] w-[66px] shrink-0 group relative"
                 >
                   <div
                     data-testid={`story-ring-${group.authorId}`}
                     data-story-ring="alba-gradient"
-                    className="relative p-[2.5px] rounded-full bg-gradient-to-tr from-[#F04E23] via-[#FF7A1A] to-amber-400"
+                    className="relative p-[2.5px] rounded-full bg-gradient-to-tr from-[#F04E23] via-[#FF7A1A] to-amber-400 alba-story-ring transition-transform group-hover:scale-[1.03]"
                   >
                     <div className="p-[2px] rounded-full bg-[var(--alba-surface)]">
                       <SocialAvatar

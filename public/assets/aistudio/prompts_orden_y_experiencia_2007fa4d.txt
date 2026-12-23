@@ -1,0 +1,112 @@
+PROMPTS PARA ORDENAR Y MEJORAR LA EXPERIENCIA DE ALBA FITNESS
+Cómo usarlos:
+1) Guarda los 5 archivos de alba_skills en tu proyecto (carpeta docs/skills) o pégalos al inicio de la conversación de AI Studio.
+2) Haz una copia del proyecto antes de cada prompt.
+3) Pega UN prompt por envío, en este orden: P0, P1, P2, P3, P4, P5.
+4) Al terminar cada uno, revisa en tu teléfono y mándame capturas o video.
+
+Instrucción común (ya incluida en cada prompt): "Lee y aplica las reglas de docs/skills: alba-principios-ux, alba-cambios-seguros, alba-revision-movil, alba-textos-es y alba-mapa-de-pantallas. Si no existen en el proyecto, aplica las reglas que te pegué arriba."
+
+=====================================================================
+P0: ESTRUCTURA GENERAL Y MAPA DE PANTALLAS
+=====================================================================
+Lee y aplica las reglas de docs/skills (alba-principios-ux, alba-cambios-seguros, alba-revision-movil, alba-textos-es, alba-mapa-de-pantallas).
+Objetivo: ordenar la navegación sin quitar funciones ni cambiar datos.
+1. Inventario: lista cada pestaña actual, cada sección de cada pestaña y cuántos bloques muestra. Entrégame la tabla antes de modificar nada.
+2. Navegación inferior: máximo 5 pestañas: Inicio, Entrenar, Nutrición, Progreso y Comunidad. El Perfil se abre desde el avatar de la parte superior. Si hoy hay 6, propón y aplica la mejor forma de pasar a 5 sin perder acceso a nada.
+3. Detecta duplicados (datos que aparecen en 2 o más pantallas) y define una fuente única por dato. Lista qué se mueve y a dónde.
+4. Crea un componente de encabezado de pantalla (título, subtítulo opcional, acción principal opcional) y úsalo en todas las pestañas.
+5. Sin cambios de lógica, datos ni reglas de Firebase. Aplica solo la navegación y el componente de encabezado.
+6. Entrega el reporte final obligatorio (archivos, resultados reales de typecheck, build y pruebas, pendientes, qué debo probar).
+
+=====================================================================
+P1: INICIO CON LO ESENCIAL
+=====================================================================
+Lee y aplica las reglas de docs/skills. Archivo base: src/components/HomeDashboardView.tsx (905 líneas).
+Objetivo: que el usuario entienda en 3 segundos qué hacer hoy.
+1. Inventario de todo lo que muestra Inicio hoy, y una tabla "se queda / se mueve / se elimina duplicado" con el destino de lo que se mueve.
+2. Inicio debe tener SOLO estos bloques, en este orden:
+   a) Saludo corto con el nombre.
+   b) "Tu entrenamiento de hoy": tarjeta con nombre de la rutina, duración estimada y un botón grande "Empezar". Si hoy no hay rutina: "Hoy descansas" o "Elige una rutina" con botón.
+   c) Racha y meta semanal en una sola tarjeta (anillo de progreso, "3 de 4 días").
+   d) "Tu comida de hoy": calorías restantes y botón "Registrar comida".
+   e) UN solo aviso o consejo, el más importante (por ejemplo, inactividad o membresía por vencer). Nunca varios.
+3. Todo lo demás (estadísticas, reportes, tarjetas de coach, retos) va detrás de un enlace "Ver más" o se muestra en su pestaña correspondiente. No elimines funciones.
+4. La IA/coach: un botón discreto de acceso (burbuja o icono), no una tarjeta grande en Inicio.
+5. Máximo 5 bloques visibles sin scroll; sin scroll largo.
+6. Estados: sin rutina, sin comidas, primera vez (sin datos), cargando, error.
+7. Pruebas de los estados anteriores y reporte final obligatorio.
+
+=====================================================================
+P2: ENTRENAMIENTO: INICIO DE SESIÓN INTUITIVO
+=====================================================================
+Lee y aplica las reglas de docs/skills. Archivos base: src/components/RoutinesView.tsx, src/components/routines/*.
+Problema: al iniciar un entrenamiento aparece un panel con demasiados controles (Sesión activa, series completadas, "Consultar", "Vista enfocada", sensación al terminar, casilla de sincronizar marcas, "Finalizar y registrar asistencia hoy"). No es intuitivo.
+Objetivo: un flujo de 3 momentos, claro y rápido. No cambies datos, cálculos ni lo que se guarda: solo la presentación y el orden.
+1. ANTES: al tocar una rutina se abre una pantalla "Listo para empezar": nombre, cantidad de ejercicios, duración estimada, lista corta de ejercicios, botón grande "Empezar entrenamiento". Opciones secundarias (editar, cambiar ejercicio, duplicar) dentro de "Más opciones".
+2. DURANTE (modo foco): una pantalla por ejercicio.
+   - Barra superior fija: progreso "Serie 3 de 15", cronómetro total, botón de salir con confirmación ("Pausar" o "Terminar").
+   - Centro: nombre del ejercicio, la demostración visual pequeña (2D o 3D, con opción de verla grande), y debajo la serie actual con PESO y REPETICIONES en selectores grandes (botones - y +). Si hubo una serie anterior, muestra "Última vez: 20 kg x 10".
+   - Botón principal enorme "Serie hecha". Al tocar: marca la serie, vibración leve, inicia el descanso automáticamente.
+   - Descanso: anillo con cuenta regresiva, "Saltar" y "+30 s". Muestra "Siguiente: ejercicio y serie".
+   - Abajo, una barra con 3 iconos: Técnica, Lista de ejercicios, Notas. La consulta a la IA entra en "Más" (no como botón principal).
+   - Un solo gesto de avance: deslizar a la izquierda o botón "Siguiente ejercicio".
+3. DESPUÉS: resumen claro (tiempo, series, volumen, récords nuevos, racha) con un único botón "Guardar y terminar". La pregunta de sensación (3 caritas) es opcional y breve. La sincronización con la bitácora de pesos ocurre automáticamente por defecto (sin casilla visible; sigue existiendo como ajuste en Más opciones).
+4. La sesión sobrevive a cambios de pestaña y recargas (ya implementado): no lo rompas. Respeta el estado persistido y la píldora de descanso.
+5. Animaciones cortas y útiles: check al completar serie, anillo de descanso, transición entre ejercicios. Respeta "Reducir movimiento".
+6. Pruebas: flujo completo (empezar, registrar 2 series, descansar, saltar, terminar), recarga a mitad de sesión y salida con confirmación. Reporte final obligatorio.
+
+=====================================================================
+P3: PROGRESO FÁCIL DE ENTENDER
+=====================================================================
+Lee y aplica las reglas de docs/skills. Archivo base: src/components/ProgressView.tsx y src/components/progress/*.
+Objetivo: que el usuario sepa si va bien sin abrumarse. Los datos no cambian; cambia cómo se presentan.
+1. Pantalla inicial "Mi progreso" con un resumen en lenguaje simple:
+   - Una frase principal ("Vas bien: entrenaste 3 de 4 días esta semana") generada con reglas locales a partir de los datos existentes.
+   - Tres indicadores con semáforo (verde, ámbar, gris): Constancia, Fuerza y Cuerpo, cada uno con un dato grande y una frase corta. El ámbar nunca es alarmante.
+   - Tu meta actual (si hay) y cuánto falta.
+2. Cada indicador abre su detalle en una pantalla o pestaña propia: Constancia (calendario, racha), Fuerza (récords, curva de 1RM, mapa muscular, niveles), Cuerpo (peso, medidas, fotos, IMC, calorías), Hábitos (sueño, agua, check-in) y Logros. Dentro de cada una, primero un número protagonista y la gráfica; el detalle técnico va plegado.
+3. Un solo selector de periodo para todas las gráficas (7 días, 30 días, 90 días, 1 año).
+4. Interruptor "Modo simple / Modo avanzado". Simple es el predeterminado: oculta datos técnicos (RIR, RPE, volumen por músculo detallado).
+5. Ayuda contextual: icono "¿Qué significa?" junto a cada término técnico, con una explicación de una línea (usa el glosario de alba-textos-es).
+6. Estados vacíos que enseñan ("Aún no hay pesos. Registra tu primer peso para ver tu tendencia") con botón de acción.
+7. Cada gráfica tiene título corto, un valor destacado y una lectura en palabras ("Tu fuerza subió 8% este mes").
+8. Reporte mensual como un botón "Ver informe del mes", no como un bloque grande.
+9. Carga diferida del contenido de cada pestaña. Pruebas de textos del resumen (casos: sin datos, pocos datos, buen progreso, retroceso) y reporte final obligatorio.
+
+=====================================================================
+P4: NUTRICIÓN ORDENADA Y BONITA
+=====================================================================
+Lee y aplica las reglas de docs/skills. Archivos base: src/components/NutritionMacrosCard.tsx (1.064 líneas), src/components/AlbaFoodScanner.tsx (3.875 líneas), src/components/nutrition/*.
+Objetivo: una pantalla limpia donde registrar comida sea lo más fácil. No cambies cálculos, datos ni el motor del escáner.
+1. Tres pestañas dentro de Nutrición: "Hoy", "Semana" y "Plan".
+2. HOY (la que se ve al entrar):
+   a) Resumen: anillo de calorías con "te quedan X kcal" y 3 barras de macros (proteína, carbohidratos, grasa) con colores consistentes.
+   b) Cuatro franjas: Desayuno, Almuerzo, Cena y Snacks. Cada una es una tarjeta con total de calorías y un botón "+". Al tocar la franja se despliega su lista de alimentos.
+   c) Botón flotante "Registrar" que abre una hoja inferior con 4 opciones grandes: Foto, Código de barras, Buscar y Manual. (Recientes y favoritos dentro de Buscar.)
+   d) Agua en una tarjeta pequeña.
+3. SEMANA: promedios, días que llegó a su proteína, constancia de registro, puntuación amable del día (tono positivo). Reutiliza WeeklyNutritionSummaryCard y GentleDailyScoreCard.
+4. PLAN: metas calculadas, estilo de dieta, ajustes por entrenamiento (TrainingFuelingCard), extras y micronutrientes plegados. Texto sencillo, sin jerga.
+5. Quita las tarjetas anidadas y los bordes dobles; todas las secciones usan el mismo estilo (título, dato, detalle). Una sola sección plegable por tema, cerrada por defecto.
+6. El escáner de foto: pantalla propia con cámara/subir, estados claros (Preparando, Analizando, Calculando) y resultado editable, como ya está. Solo ordena la presentación.
+7. La mascota de nutrición es pequeña y no tapa nada; se desactiva en Modo ligero.
+8. Estados: sin comidas, cargando, error con "Reintentar". Pruebas y reporte final obligatorio.
+
+=====================================================================
+P5: PERFIL: LO QUE SOBRA Y LO QUE FALTA
+=====================================================================
+Lee y aplica las reglas de docs/skills. Archivo base: src/components/InstagramProfileView.tsx (1.759 líneas).
+Hoy el perfil mezcla identidad con análisis (resumen semanal, gráfica de asistencia, analítica, macros de nutrición, informe mensual, bitácora de levantamientos, peso, IMC, logros). Eso duplica Progreso y Nutrición.
+1. SE QUEDA en Perfil: foto de portada y de perfil, nombre, usuario, bio, objetivo y nivel, insignia de membresía y fecha de vencimiento, estadísticas públicas (racha, entrenos, seguidores), tarjeta del pase Elite (solo propio), 3 logros destacados, pestañas de Publicaciones y Rutinas compartidas.
+2. SE MUEVE a Progreso (que sea su fuente única, y el perfil solo enlaza): WeeklyGoalSummaryCard, WeeklyAttendanceChart, ProfileAnalyticsChart, NutritionMacrosCard, MonthlyReportCard, LiftLogbookCard, BodyWeightTracker, BMICard y AchievementsSection completa. Si algún dato es "público" (por ejemplo, récords), mostrarlo en Perfil solo como un resumen con permiso del usuario.
+3. SE AGREGA:
+   a) Botón "Editar perfil" claro (foto, bio, objetivo, deporte, ciudad opcional).
+   b) Privacidad: quién puede ver mis estadísticas, publicaciones y rutinas (todos, seguidores, solo yo).
+   c) "Mi gimnasio": el gimnasio al que pertenece, su membresía y botón para renovar o contactar.
+   d) Invitar a un amigo (enlace compartible).
+   e) Mis rutinas compartidas y mis programas.
+   f) Récords personales destacados (elegibles por el usuario).
+   g) Estado de creador solo si el usuario es creador (CreatorMonetizationCard va aquí, plegada).
+4. Ajustes (desde el menú del perfil): cuenta y seguridad (MFA), notificaciones, privacidad, apariencia, Modo ligero, ayuda, reportar un problema, eliminar cuenta, cerrar sesión.
+5. Perfil ajeno: solo lo público y los botones Seguir, Mensaje, Reportar y Bloquear.
+6. Pruebas de ambos tipos de perfil, estados vacíos y permisos. Reporte final obligatorio.

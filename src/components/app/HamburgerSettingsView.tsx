@@ -80,7 +80,7 @@ import {
   TRAINING_NUTRITION_PREF_EVENT,
 } from '../../utils/trainingNutritionEngine';
 import { PWAInstallButton } from '../PWAInstallButton';
-import { Button, Card, CollapsibleSection, SectionSkeleton } from '../ui';
+import { Button, Card, CollapsibleSection, ScreenHeader, SectionSkeleton } from '../ui';
 import { SocialAvatar, VerifiedBadge } from '../VerifiedBadge';
 
 const SecurityMfaSettingsSection = lazy(() =>
@@ -667,36 +667,31 @@ export const HamburgerSettingsView: React.FC<HamburgerSettingsViewProps> = ({
       className="max-w-3xl mx-auto space-y-4 pb-6"
     >
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      <ScreenHeader
+        testId="settings-screen-header"
+        compact
+        leading={
           <button
             type="button"
             onClick={onBack}
             aria-label="Volver"
-            className="min-h-[44px] min-w-[44px] rounded-2xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink)] hover:border-[#F04E23]/50 flex items-center justify-center shrink-0 transition-colors"
+            className="min-h-[48px] min-w-[48px] rounded-2xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink)] hover:border-[#F04E23]/50 flex items-center justify-center shrink-0 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#F04E23]">
-              Menú principal · Alba Fitness
-            </p>
-            <h1
-              className={`font-display text-xl sm:text-2xl font-extrabold tracking-tight truncate ${ALBA_CLASSES.textPrimary}`}
-            >
-              Configuración y edición de perfil
-            </h1>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onOpenFullProfile}
-          className="min-h-[44px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[var(--alba-ink)] hover:border-[#F04E23]/50 transition-colors whitespace-nowrap shrink-0"
-        >
-          Ver mi perfil
-        </button>
-      </div>
+        }
+        eyebrow={<span className="text-[#F04E23]">Menú principal · Alba Fitness</span>}
+        title="Ajustes y perfil"
+        action={
+          <button
+            type="button"
+            onClick={onOpenFullProfile}
+            className="min-h-[48px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[var(--alba-ink)] hover:border-[#F04E23]/50 transition-colors whitespace-nowrap shrink-0"
+          >
+            Ver mi perfil
+          </button>
+        }
+      />
 
       {/* Athlete Summary Strip */}
       <Card

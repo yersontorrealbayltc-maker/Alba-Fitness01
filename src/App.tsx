@@ -143,6 +143,7 @@ function GymAppShell() {
             activeTab={state.activeTab}
             communitySection={state.communitySection}
             language={state.appPrefs.language}
+            profile={state.profile}
             unreadCount={state.unreadCount}
             unreadMessagesCount={state.unreadMessagesCount}
             quickCheckInBusy={state.quickCheckInBusy}

@@ -87,11 +87,11 @@ function buildNavEntries(params: {
         onClick: () => onSelectTab('messages'),
       },
       {
-        id: 'social-profile',
-        label: tAlba(language, 'nav.profile'),
-        icon: <UserIcon className="w-[19px] h-[19px]" />,
-        isActive: activeTab === 'profile',
-        onClick: () => onSelectTab('profile'),
+        id: 'social-home',
+        label: tAlba(language, 'nav.home'),
+        icon: <Home className="w-[19px] h-[19px]" />,
+        isActive: activeTab === 'home',
+        onClick: () => onSelectTab('home'),
       },
     ];
   }
@@ -126,11 +126,11 @@ function buildNavEntries(params: {
       onClick: () => onSelectTab('progress'),
     },
     {
-      id: 'profile',
-      label: tAlba(language, 'nav.profile'),
-      icon: <UserIcon className="w-[19px] h-[19px]" />,
-      isActive: activeTab === 'profile',
-      onClick: () => onSelectTab('profile'),
+      id: 'community',
+      label: tAlba(language, 'nav.community'),
+      icon: <Users className="w-[19px] h-[19px]" />,
+      isActive: activeTab === 'community',
+      onClick: () => onSelectTab('community'),
     },
   ];
 }
@@ -161,6 +161,44 @@ function formatTierLabel(tier?: MembershipTier): string {
   if (tier === 'pro') return 'Pro';
   return 'Promedio';
 }
+
+const AlbaBrandBadge: React.FC<{ subtitle?: string; appMode?: AppMode }> = ({
+  subtitle,
+  appMode = 'fitness',
+}) => (
+  <span className="inline-flex items-center gap-2.5 min-w-0">
+    <span
+      aria-hidden="true"
+      className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F04E23] to-[#EA580C] flex items-center justify-center shadow-lg shadow-[#F04E23]/25 shrink-0"
+    >
+      <svg
+        className="w-[18px] h-[18px] text-white"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M12 3L4 20h4.2l1.6-3.8h4.4L15.8 20H20L12 3z" />
+        <path d="M10.6 13.2L12 9.8l1.4 3.4h-2.8z" fill="currentColor" stroke="none" />
+      </svg>
+    </span>
+    <span className="flex flex-col items-start min-w-0">
+      <span
+        data-testid="alba-brand-wordmark"
+        className="font-display text-sm font-extrabold tracking-tight leading-none text-[var(--alba-ink)] whitespace-nowrap"
+      >
+        ALBA <span className="text-[#F04E23]">{appMode === 'social' ? 'SOCIAL' : 'FITNESS'}</span>
+      </span>
+      {subtitle && (
+        <span className="text-xs font-medium text-[var(--alba-ink-muted)] leading-tight truncate max-w-[148px] sm:max-w-[200px] mt-0.5">
+          {subtitle}
+        </span>
+      )}
+    </span>
+  </span>
+);
 
 interface AppDesktopSidebarProps {
   appMode: AppMode;
@@ -217,29 +255,18 @@ export const AppDesktopSidebar: React.FC<AppDesktopSidebarProps> = ({
       className="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-[256px] z-40 bg-[var(--alba-surface)] border-r border-black/[0.075] dark:border-white/[0.075]"
     >
       {/* Brand Lockup */}
-      <div className="h-16 px-5 flex items-center justify-between border-b border-[var(--alba-hairline)]">
+      <div className="h-16 px-4 flex items-center justify-between border-b border-[var(--alba-hairline)]">
         <button
           type="button"
           onClick={() =>
             appMode === 'social' ? onSelectSocialSection('wall') : onSetTabDirect('home')
           }
-          className="inline-flex items-center gap-2 rounded-lg py-1 hover:opacity-90 transition-opacity"
+          className="inline-flex items-center rounded-xl py-1 hover:opacity-90 transition-opacity min-w-0"
         >
-          <img
-            src="/brand/alba-logo-dark.png"
-            alt="Alba Fitness"
-            width={102}
-            height={32}
-            className="h-7 w-auto object-contain shrink-0 dark:hidden"
+          <AlbaBrandBadge
+            appMode={appMode}
+            subtitle={appMode === 'social' ? 'Comunidad · Club' : 'Club Performance'}
           />
-          <img
-            src="/brand/alba-logo-white.png"
-            alt="Alba Fitness"
-            width={102}
-            height={32}
-            className="hidden dark:block h-7 w-auto object-contain shrink-0"
-          />
-          <span className="sr-only">Alba Fitness</span>
         </button>
 
         <button
@@ -247,7 +274,7 @@ export const AppDesktopSidebar: React.FC<AppDesktopSidebarProps> = ({
           onClick={() => onToggleTheme(isDark ? 'light' : 'dark')}
           aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
           title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-[#0F1115] dark:hover:text-white hover:bg-black/[0.045] dark:hover:bg-white/[0.06] transition-colors"
+          className="w-9 h-9 rounded-xl flex items-center justify-center border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] text-[var(--alba-ink-secondary)] hover:text-[var(--alba-ink)] hover:border-[#F04E23]/45 transition-colors shrink-0"
         >
           {isDark ? <Sun className="w-[17px] h-[17px]" /> : <Moon className="w-[17px] h-[17px]" />}
         </button>
@@ -437,6 +464,7 @@ interface AppHeaderProps {
   activeTab: AppTab;
   communitySection?: CommunitySectionTab;
   language?: AppLanguageCode;
+  profile?: Pick<UserProfile, 'displayName' | 'photoUrl'>;
   unreadCount: number;
   unreadMessagesCount?: number;
   quickCheckInBusy: boolean;
@@ -456,6 +484,7 @@ export const AppTopHeader: React.FC<AppHeaderProps> = ({
   activeTab,
   communitySection = 'wall',
   language = 'es',
+  profile,
   unreadCount,
   unreadMessagesCount = 0,
   quickCheckInBusy,
@@ -484,33 +513,18 @@ export const AppTopHeader: React.FC<AppHeaderProps> = ({
   const canShowProfileMenu = Boolean(showHamburgerMenu && onOpenSettingsHub);
 
   return (
-    <header className="sticky top-0 z-30 h-14 lg:h-16 bg-[var(--alba-canvas)]/92 backdrop-blur-xl border-b border-[var(--alba-hairline)]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3 sm:gap-4">
-        {/* Mobile & Tablet Left Cluster: Brand Mark */}
+    <header className="sticky top-0 z-30 h-16 bg-[var(--alba-surface)]/90 dark:bg-[var(--alba-canvas)]/90 backdrop-blur-xl border-b border-[var(--alba-hairline)]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-2.5 sm:gap-4">
+        {/* Mobile & Tablet Left Cluster: Brand Mark + Live Section Subtitle */}
         <div className="flex items-center gap-2 min-w-0">
-
           <button
             type="button"
             onClick={() =>
               appMode === 'social' ? onSelectSocialSection('wall') : onSelectTab('home')
             }
-            className="lg:hidden min-h-[44px] inline-flex items-center gap-2 font-display text-lg font-extrabold tracking-tight text-[var(--alba-ink)] whitespace-nowrap shrink-0 rounded-xl py-1 pr-1.5 hover:opacity-90 transition-opacity"
+            className="lg:hidden min-h-[44px] inline-flex items-center rounded-xl py-1 pr-1 hover:opacity-90 transition-opacity min-w-0"
           >
-            <img
-              src="/brand/alba-logo-dark.png"
-              alt="Alba Fitness"
-              width={88}
-              height={28}
-              className="h-6 sm:h-7 w-auto object-contain shrink-0 dark:hidden"
-            />
-            <img
-              src="/brand/alba-logo-white.png"
-              alt="Alba Fitness"
-              width={88}
-              height={28}
-              className="hidden dark:block h-6 sm:h-7 w-auto object-contain shrink-0"
-            />
-            <span className="sr-only">Alba Fitness</span>
+            <AlbaBrandBadge appMode={appMode} subtitle={sectionTitle} />
           </button>
 
           {/* Desktop Contextual Breadcrumb (paired with sidebar) */}
@@ -623,7 +637,7 @@ export const AppTopHeader: React.FC<AppHeaderProps> = ({
                       onSelectSocialSection('wall');
                     }
                   }}
-                  className="min-h-[44px] rounded-xl bg-[#F04E23] px-3 sm:px-4 py-2 text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:bg-[#DC4118] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-xs"
+                  className="min-h-[44px] rounded-xl bg-[#F04E23] bg-gradient-to-r from-[#F04E23] to-[#EA580C] px-3 sm:px-4 py-2 text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:from-[#F97316] hover:to-[#DC4118] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-sm shadow-[#F04E23]/25"
                 >
                   <MessageCircle className="w-3.5 h-3.5 shrink-0 hidden sm:inline" />
                   <span>{language === 'en' ? 'Create' : 'Publicar'}</span>
@@ -646,7 +660,7 @@ export const AppTopHeader: React.FC<AppHeaderProps> = ({
                 type="button"
                 disabled={quickCheckInBusy}
                 onClick={onQuickCheckIn}
-                className="hidden sm:inline-flex min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 py-2 text-xs font-semibold text-[var(--alba-ink)] items-center gap-1.5 hover:bg-[var(--alba-surface-subtle)] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                className="hidden sm:inline-flex min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 py-2 text-xs font-semibold text-[var(--alba-ink)] items-center gap-1.5 hover:border-[#F04E23]/45 hover:bg-[var(--alba-surface-subtle)] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 <CalendarCheck2 className="w-3.5 h-3.5 shrink-0 text-[#F04E23]" />
                 <span>
@@ -664,7 +678,7 @@ export const AppTopHeader: React.FC<AppHeaderProps> = ({
                     onSelectSocialSection('wall');
                   }
                 }}
-                className="min-h-[44px] rounded-xl bg-[#F04E23] px-3 sm:px-4 py-2 text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:bg-[#DC4118] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-xs"
+                className="min-h-[44px] rounded-xl bg-[#F04E23] bg-gradient-to-r from-[#F04E23] to-[#EA580C] px-3 sm:px-4 py-2 text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:from-[#F97316] hover:to-[#DC4118] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-sm shadow-[#F04E23]/25"
               >
                 <MessageCircle className="w-3.5 h-3.5 shrink-0 hidden sm:inline" />
                 <span>{language === 'en' ? 'Create' : 'Publicar'}</span>
@@ -675,9 +689,9 @@ export const AppTopHeader: React.FC<AppHeaderProps> = ({
               type="button"
               disabled={quickCheckInBusy}
               onClick={onQuickCheckIn}
-              className="min-h-[44px] rounded-xl bg-[#F04E23] px-3 sm:px-4 py-2 text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:bg-[#DC4118] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 disabled:opacity-60 shadow-xs"
+              className="hidden sm:inline-flex min-h-[44px] rounded-xl bg-[#F04E23] bg-gradient-to-r from-[#F04E23] to-[#EA580C] px-3.5 py-2 text-xs font-semibold text-white items-center gap-1.5 hover:from-[#F97316] hover:to-[#DC4118] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 disabled:opacity-60 shadow-sm shadow-[#F04E23]/25"
             >
-              <CalendarCheck2 className="w-3.5 h-3.5 shrink-0 hidden sm:inline" />
+              <CalendarCheck2 className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {quickCheckInBusy
                   ? tAlba(language, 'nav.saving')
@@ -685,6 +699,31 @@ export const AppTopHeader: React.FC<AppHeaderProps> = ({
               </span>
             </button>
           )}
+
+          {/* Profile Avatar Entry (always accessible from top corner) */}
+          <button
+            type="button"
+            data-testid="header-profile-avatar-btn"
+            onClick={() => onSelectTab('profile')}
+            aria-label={language === 'en' ? 'Open my profile' : 'Abrir mi perfil'}
+            aria-current={activeTab === 'profile' ? 'page' : undefined}
+            title={tAlba(language, 'nav.profile')}
+            className={`min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center border transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F04E23] ${
+              activeTab === 'profile'
+                ? 'border-[#F04E23] ring-2 ring-[#F04E23]/25 bg-[#F04E23]/10'
+                : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] hover:border-[#F04E23]/60'
+            }`}
+          >
+            {profile ? (
+              <SocialAvatar
+                name={profile.displayName}
+                src={profile.photoUrl}
+                sizeClass="w-8 h-8 text-xs"
+              />
+            ) : (
+              <UserIcon className="w-[18px] h-[18px] text-[var(--alba-ink-secondary)]" />
+            )}
+          </button>
         </div>
       </div>
     </header>

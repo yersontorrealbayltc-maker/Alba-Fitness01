@@ -790,8 +790,14 @@ export const SocialPostCard: React.FC<SocialPostCardProps> = React.memo(({
         </button>
 
         <div className="flex items-center gap-1 shrink-0">
+          <span
+            data-testid="post-category-pill"
+            className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-[#F04E23]/15 text-[#F04E23] text-xs font-bold whitespace-nowrap"
+          >
+            {CATEGORY_LABELS[post.category]}
+          </span>
           {post.mediaType === 'video' && (
-            <span className="px-2 py-1 rounded-lg bg-black/[0.05] dark:bg-white/[0.06] text-xs font-semibold text-zinc-600 dark:text-zinc-300 inline-flex items-center gap-1">
+            <span className="px-2.5 py-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-xs font-semibold text-zinc-600 dark:text-zinc-300 inline-flex items-center gap-1">
               <Film className="w-3 h-3 text-[#F04E23]" />
               {post.videoFormat === 'short' ? 'Clip corto' : 'Video largo'}
             </span>
@@ -1151,9 +1157,23 @@ export const SocialPostCard: React.FC<SocialPostCardProps> = React.memo(({
       })()}
 
       {post.workoutSummary && (
-        <p className="mt-3 pt-3 border-t border-black/[0.05] dark:border-white/[0.05] text-xs font-mono-num text-zinc-500 dark:text-zinc-400">
-          Actividad adjunta · {post.workoutSummary}
-        </p>
+        <div
+          data-testid="post-workout-spotlight"
+          className="mt-3.5 rounded-2xl p-4 bg-gradient-to-br from-[#F04E23]/25 via-[#18181B] to-[#0B0D11] border border-white/10 text-white shadow-sm"
+        >
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <span className="text-xs font-semibold text-[#FB923C] inline-flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              Actividad verificada
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-white/10 text-xs font-bold text-white/90">
+              {CATEGORY_LABELS[post.category]}
+            </span>
+          </div>
+          <p className="font-display text-sm sm:text-base font-bold tracking-tight text-white">
+            {post.workoutSummary}
+          </p>
+        </div>
       )}
 
       {/* Actions Bar: Like, Dislike, Comments, Interested & Save */}
@@ -1231,9 +1251,9 @@ export const SocialPostCard: React.FC<SocialPostCardProps> = React.memo(({
               onClick={() => onToggleSave(post.id)}
               aria-pressed={isSaved}
               aria-label={isSaved ? 'Quitar de guardados' : 'Guardar publicación'}
-              className={`min-h-[40px] px-3 rounded-xl inline-flex items-center gap-1 text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] px-3 rounded-xl inline-flex items-center gap-1 text-xs font-semibold transition-colors ${
                 isSaved
-                  ? 'bg-[#F04E23]/15 text-[#F04E23]'
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                   : 'text-zinc-600 dark:text-zinc-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.04]'
               }`}
             >

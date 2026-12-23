@@ -3,16 +3,18 @@ import { motion } from 'motion/react';
 import {
   ArrowRight,
   Award,
+  Bot,
   CalendarCheck2,
   CalendarDays,
-  Check,
+  CreditCard,
   Droplets,
   Dumbbell,
   FolderKanban,
   Play,
   Plus,
   QrCode,
-  Scale,
+  ScanLine,
+  TrendingUp,
   Users,
   Utensils,
 } from 'lucide-react';
@@ -46,7 +48,7 @@ import { formatWeightUnit, tAlba } from '../utils/i18n';
 import { computeWeeklyCompliance } from '../utils/trainingPlanner';
 import { AlbaIntelligenceCard } from './AlbaIntelligenceCard';
 import { StreakRevealButton } from './StreakRevealButton';
-import { Button, Card, ListItem, ProgressRing, StatCard } from './ui';
+import { Button, Card, ListItem, ProgressRing, ScreenHeader } from './ui';
 
 const HYDRATION_SYNC_EVENT = 'alba:hydration-updated';
 const WEEKDAY_INITIALS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
@@ -82,6 +84,14 @@ function readStoredWaterMl(userId: string, dateKey: string): number {
 
 function formatShortDayMonth(date: Date): string {
   return `${date.getDate()} ${SHORT_MONTHS_ES[date.getMonth()] || ''}`;
+}
+
+function formatCompactDuration(totalMinutes: number): string {
+  const safe = Math.max(0, Math.round(totalMinutes));
+  if (safe < 60) return `${safe} min`;
+  const hours = Math.floor(safe / 60);
+  const mins = safe % 60;
+  return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
 }
 
 interface HomeDashboardViewProps {
@@ -137,15 +147,15 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
 
   const staggerSectionVariants = useMemo(
     () => ({
-      hidden: { opacity: 0, y: 14 },
+      hidden: { opacity: 0, y: 12 },
       visible: {
         opacity: 1,
         y: 0,
         transition: {
-          duration: 0.36,
+          duration: 0.32,
           ease: [0.22, 1, 0.36, 1] as const,
-          staggerChildren: 0.06,
-          delayChildren: 0.03,
+          staggerChildren: 0.05,
+          delayChildren: 0.02,
         },
       },
     }),
@@ -154,12 +164,12 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
 
   const staggerItemVariants = useMemo(
     () => ({
-      hidden: { opacity: 0, y: 10 },
+      hidden: { opacity: 0, y: 8 },
       visible: {
         opacity: 1,
         y: 0,
         transition: {
-          duration: 0.32,
+          duration: 0.28,
           ease: [0.22, 1, 0.36, 1] as const,
         },
       },
@@ -222,28 +232,49 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
 
   const weekDaysStrip = useMemo(() => {
     const weekDateObjs = getCurrentWeekDates();
+    const durationByDate = new Map<string, number>();
+    for (const log of logs) {
+      const prev = durationByDate.get(log.dateKey) || 0;
+      durationByDate.set(log.dateKey, prev + Math.max(0, log.durationMinutes || 45));
+    }
+    const maxMinutes = Math.max(60, ...Array.from(durationByDate.values()));
+
     return weekDateObjs.map((dateObj, idx) => {
       const key = toDateKey(dateObj);
+      const done = loggedDateSet.has(key);
+      const mins = durationByDate.get(key) || 0;
+      const barPct = done
+        ? Math.max(48, Math.min(96, Math.round((mins / maxMinutes) * 96)))
+        : key === todayKey
+        ? 44
+        : 16;
       return {
         label: WEEKDAY_INITIALS[idx] || '·',
         dayNumber: dateObj.getDate(),
         dateKey: key,
-        done: loggedDateSet.has(key),
+        done,
         isToday: key === todayKey,
+        minutes: mins,
+        barPct,
       };
     });
-  }, [loggedDateSet, todayKey]);
+  }, [loggedDateSet, logs, todayKey]);
 
   const weekSummary = useMemo(() => {
     const weekDateObjs = getCurrentWeekDates();
     const weekDates = new Set(weekDateObjs.map((d) => toDateKey(d)));
-    const doneThisWeek = logs.filter((l) => weekDates.has(l.dateKey)).length;
+    const weekLogs = logs.filter((l) => weekDates.has(l.dateKey));
+    const doneThisWeek = weekLogs.length;
+    const weekMinutes = weekLogs.reduce((acc, l) => acc + Math.max(0, l.durationMinutes || 0), 0);
     const compliance = computeWeeklyCompliance(routines, logs, weekDateObjs);
     const target = profile.weeklyTargetDays || 4;
     const goalPct = Math.min(100, Math.round((doneThisWeek / Math.max(1, target)) * 100));
+    const remaining = Math.max(0, target - doneThisWeek);
     return {
       doneThisWeek,
+      weekMinutes,
       target,
+      remaining,
       compliancePct: compliance.compliancePct,
       goalPct,
     };
@@ -380,33 +411,102 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   const activeProgramsCount = trainingPrograms.filter((p) => p.status !== 'archived').length;
   const firstName = profile.displayName.split(' ')[0] || 'Atleta';
 
+  const tierBadgeLabel =
+    effectiveTier === 'elite' ? 'ELITE' : effectiveTier === 'pro' ? 'PRO' : 'PROMEDIO';
+
+  const intelligenceSummary = loggedToday
+    ? todayNutrition.mealsCount > 0
+      ? `Sesión completada hoy. Llevas ${todayNutrition.calories} kcal y ${todayNutrition.proteinG} g de proteína registrados.`
+      : 'Entrenamiento de hoy registrado. Enfócate en recuperación, proteína e hidratación.'
+    : todaysRoutines.length > 0
+    ? `Hoy toca ${todaysRoutines[0].title}${
+        todayNutrition.proteinG > 0
+          ? ` · ${todayNutrition.proteinG} g de proteína registrados hoy.`
+          : '. Activa tu sesión cuando estés listo.'
+      }`
+    : 'Día libre o de recuperación activa según tu programación semanal.';
+
   return (
-    <div className="space-y-6 min-w-0" data-testid="home-dashboard-stagger-root">
-      {/* 1. Cabecera limpia de bienvenida + acción principal */}
-      <motion.div {...sectionMotionProps} data-testid="home-stagger-block-hero">
-        <Card padding="lg" className="space-y-5">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-            <motion.div {...itemMotionProps} className="space-y-2 min-w-0 flex-1">
-              <p className={`text-xs font-semibold ${ALBA_CLASSES.textMuted} flex flex-wrap items-center gap-x-2 gap-y-1`}>
-                <span className="text-[#F04E23]">{tAlba(language, 'mode.fitness')}</span>
-                <span aria-hidden="true">·</span>
-                <span>{GOAL_LABELS[profile.goal]}</span>
-              </p>
-
-              <h1 className={`font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight break-words ${ALBA_CLASSES.textPrimary}`}>
-                {tAlba(language, 'home.hello', { name: firstName })}
-              </h1>
-
-              <p className={`text-sm sm:text-base ${ALBA_CLASSES.textMuted} max-w-2xl leading-relaxed`}>
-                {loggedToday
-                  ? 'Entrenamiento de hoy registrado. Enfócate en recuperación, proteína e hidratación.'
+    <div className="space-y-5 min-w-0" data-testid="home-dashboard-stagger-root">
+      {/* 1. Cabecera limpia + Racha desplegable + Tarjeta destacada Alba Intelligence Hub */}
+      <motion.div
+        {...sectionMotionProps}
+        data-testid="home-stagger-block-hero"
+        className="space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <ScreenHeader
+              testId="home-screen-header"
+              eyebrow={
+                <>
+                  <span className="text-[#F04E23]">{tAlba(language, 'mode.fitness')}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{GOAL_LABELS[profile.goal]}</span>
+                </>
+              }
+              title={tAlba(language, 'home.hello', { name: firstName })}
+              subtitle={
+                loggedToday
+                  ? 'Sesión de hoy completada · Mantén tu recuperación y constancia.'
                   : todaysRoutines.length > 0
-                  ? `Hoy toca: ${todaysRoutines.map((r) => r.title).join(' · ')}.`
-                  : 'Día libre o de recuperación activa según tu programación semanal.'}
-              </p>
-            </motion.div>
+                  ? `Hoy toca: ${todaysRoutines.map((r) => r.title).join(' · ')}`
+                  : 'Listo para avanzar hacia tu meta semanal.'
+              }
+            />
+          </div>
 
-            <motion.div {...itemMotionProps} className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0">
+          <div className="shrink-0 sm:pt-1" data-testid="home-stagger-block-attendance">
+            <StreakRevealButton
+              streak={streak}
+              bestStreak={attendanceMetrics.bestStreak}
+              visitsThisMonth={attendanceMetrics.visitsThisMonth}
+              totalMinutes={attendanceMetrics.totalMinutes}
+              loggedToday={loggedToday}
+            />
+          </div>
+        </div>
+
+        {/* Alba Intelligence Hub Spotlight Card (dark orange-glow hero from prototype) */}
+        <motion.section
+          {...itemMotionProps}
+          aria-label="Alba Intelligence Hub"
+          data-testid="home-intelligence-spotlight"
+          className="relative overflow-hidden rounded-[var(--alba-radius-lg)] p-5 sm:p-6 alba-intelligence-hero text-white"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-10 w-36 h-36 rounded-full bg-[#F04E23]/25 blur-3xl"
+          />
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5 min-w-0 flex-1">
+              <div className="w-11 h-11 rounded-2xl bg-[#F04E23]/20 border border-[#F04E23]/40 flex items-center justify-center shrink-0">
+                <Bot className="w-5 h-5 text-[#FB923C]" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#FB923C]">
+                    Alba Intelligence Hub
+                  </span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    {loggedToday ? 'Completado' : 'Óptimo'}
+                  </span>
+                </div>
+                <p className="text-sm text-zinc-200 leading-relaxed max-w-2xl">
+                  {intelligenceSummary}
+                </p>
+                <button
+                  type="button"
+                  onClick={onGoToTraining}
+                  className="inline-flex items-center gap-1.5 pt-0.5 text-xs font-semibold text-[#FB923C] hover:text-orange-300 transition-colors min-h-[32px]"
+                >
+                  <span>Preguntar al Coach IA</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
               {!loggedToday ? (
                 <>
                   <Button
@@ -426,7 +526,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                     size="md"
                     onClick={onGoToTraining}
                     leftIcon={<Play className="w-4 h-4 fill-current text-[#F04E23]" />}
-                    className="w-full sm:w-auto"
+                    className="w-full sm:w-auto bg-white/10 text-white border-white/15 hover:bg-white/15 hover:border-[#F04E23]/60"
                   >
                     Entrenar
                   </Button>
@@ -448,330 +548,428 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                   variant="secondary"
                   size="md"
                   onClick={onGoToPrograms}
-                  leftIcon={<FolderKanban className="w-4 h-4 text-[#F04E23]" />}
-                  className="w-full sm:w-auto"
+                  leftIcon={<FolderKanban className="w-4 h-4 text-[#FB923C]" />}
+                  className="w-full sm:w-auto bg-white/10 text-white border-white/15 hover:bg-white/15"
                 >
                   Mis programas ({activeProgramsCount})
                 </Button>
               )}
-            </motion.div>
+            </div>
           </div>
-        </Card>
+        </motion.section>
       </motion.div>
 
-      {/* 2. Núcleo Asistencia: Racha como icono desplegable (5 s) & Meta semanal */}
+      {/* 2. Meta Semanal (Ring naranja degradado estilo prototipo) + 2x2 Accesos Rápidos */}
       <motion.div
         {...sectionMotionProps}
-        data-testid="home-stagger-block-attendance"
-        className="space-y-4 sm:space-y-5"
+        data-testid="home-stagger-block-indicators"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
       >
-        <motion.div {...itemMotionProps}>
-          <StreakRevealButton
-            streak={streak}
-            bestStreak={attendanceMetrics.bestStreak}
-            visitsThisMonth={attendanceMetrics.visitsThisMonth}
-            totalMinutes={attendanceMetrics.totalMinutes}
-            loggedToday={loggedToday}
-          />
+        {/* Meta semanal card */}
+        <motion.div {...itemMotionProps} className="lg:col-span-5 flex">
+          <Card
+            as="section"
+            padding="md"
+            className="w-full flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className={`font-display text-base font-bold ${ALBA_CLASSES.textPrimary}`}>
+                Meta semanal
+              </h2>
+              <span className="font-mono-num text-xs font-semibold text-[#F04E23]">
+                {weekSummary.compliancePct}% del plan
+              </span>
+            </div>
+
+            <div className="flex items-center gap-4 sm:gap-5">
+              <ProgressRing
+                value={weekSummary.goalPct}
+                size={116}
+                strokeWidth={10}
+                tone="accent"
+                sublabel={`${weekSummary.doneThisWeek} / ${weekSummary.target} días`}
+                ariaLabel={`Meta semanal ${weekSummary.goalPct}%`}
+              />
+
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <p className={`text-sm font-semibold ${ALBA_CLASSES.textPrimary} leading-snug`}>
+                  {weekSummary.remaining === 0
+                    ? '¡Meta semanal cumplida!'
+                    : weekSummary.remaining === 1
+                    ? 'Solo 1 sesión más para cumplir tu meta semanal.'
+                    : `Te faltan ${weekSummary.remaining} sesiones para completar tu objetivo.`}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-lg bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline)] font-mono-num text-xs font-semibold text-[var(--alba-ink)]">
+                    {attendanceMetrics.visitsThisMonth} sesiones/mes
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline)] font-mono-num text-xs font-semibold text-[var(--alba-ink)]">
+                    Activo:{' '}
+                    {formatCompactDuration(
+                      weekSummary.weekMinutes > 0
+                        ? weekSummary.weekMinutes
+                        : attendanceMetrics.totalMinutes
+                    )}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </Card>
         </motion.div>
 
-        <motion.div {...itemMotionProps}>
-        <Card as="section" padding="lg" className="flex flex-col justify-between gap-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className={`text-sm font-bold ${ALBA_CLASSES.textPrimary}`}>
-              Meta semanal
-            </p>
-            <span className={`font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}>
-              {weekSummary.compliancePct}% del plan
-            </span>
-          </div>
-
-          {/* Centered emerald-teal progress ring flanked symmetrically by key counts */}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-5 py-1">
-            <div className="text-center min-w-0">
-              <p className="font-display font-mono-num text-xl sm:text-2xl font-extrabold text-[#14B88A] leading-none">
-                {logs.length}
+        {/* 2x2 Quick Access Grid (matching prototype) */}
+        <motion.section
+          {...itemMotionProps}
+          aria-label="Accesos directos"
+          data-testid="home-quick-grid"
+          className="lg:col-span-7 grid grid-cols-2 gap-3 sm:gap-4"
+        >
+          {/* Rutina de Hoy */}
+          <button
+            type="button"
+            onClick={onGoToTraining}
+            className="text-left min-h-[116px] p-4 rounded-[var(--alba-radius-lg)] surface-panel hover:border-[#F04E23]/60 transition-all active:scale-[0.985] group flex flex-col justify-between gap-2.5"
+          >
+            <div className="w-10 h-10 rounded-xl bg-[#F04E23]/15 text-[#F04E23] flex items-center justify-center group-hover:bg-[#F04E23] group-hover:text-white transition-colors shrink-0">
+              <Dumbbell className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className={`text-sm font-bold ${ALBA_CLASSES.textPrimary} truncate`}>
+                Rutina de Hoy
               </p>
-              <p className={`mt-1 text-xs font-medium ${ALBA_CLASSES.textMuted} truncate`}>
-                Total días
+              <p className={`text-xs ${ALBA_CLASSES.textMuted} truncate mt-0.5`}>
+                {todaysRoutines.length > 0
+                  ? todaysRoutines[0].title
+                  : routines.length > 0
+                  ? 'Descanso activo'
+                  : 'Crear mi rutina'}
               </p>
             </div>
+          </button>
 
-            <ProgressRing
-              value={weekSummary.goalPct}
-              size={120}
-              strokeWidth={11}
-              tone="teal"
-              sublabel={`${weekSummary.doneThisWeek} / ${weekSummary.target} días`}
-              ariaLabel={`Meta semanal ${weekSummary.goalPct}%`}
-            />
-
-            <div className="text-center min-w-0">
-              <p className="font-display font-mono-num text-xl sm:text-2xl font-extrabold text-[#14B88A] leading-none">
-                {attendanceMetrics.visitsThisMonth}
+          {/* Escáner IA */}
+          <button
+            type="button"
+            onClick={onOpenNutritionScanner}
+            className="text-left min-h-[116px] p-4 rounded-[var(--alba-radius-lg)] surface-panel hover:border-emerald-500/60 transition-all active:scale-[0.985] group flex flex-col justify-between gap-2.5"
+          >
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white transition-colors shrink-0">
+              <ScanLine className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className={`text-sm font-bold ${ALBA_CLASSES.textPrimary} truncate`}>
+                Escáner IA
               </p>
-              <p className={`mt-1 text-xs font-medium ${ALBA_CLASSES.textMuted} truncate`}>
-                Sesiones
+              <p className={`text-xs ${ALBA_CLASSES.textMuted} truncate mt-0.5 font-mono-num`}>
+                {todayNutrition.mealsCount > 0
+                  ? `${todayNutrition.calories} kcal · ${todayNutrition.proteinG}g P`
+                  : 'Foto a macros'}
               </p>
             </div>
-          </div>
+          </button>
 
-          <div className="pt-3 border-t border-[var(--alba-hairline)]">
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+          {/* Control de Peso */}
+          <button
+            type="button"
+            onClick={onGoToProgress}
+            className="text-left min-h-[116px] p-4 rounded-[var(--alba-radius-lg)] surface-panel hover:border-sky-500/60 transition-all active:scale-[0.985] group flex flex-col justify-between gap-2.5"
+          >
+            <div className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center group-hover:bg-sky-500 group-hover:text-white transition-colors shrink-0">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className={`text-sm font-bold ${ALBA_CLASSES.textPrimary} truncate`}>
+                Control de Peso
+              </p>
+              <p className={`text-xs ${ALBA_CLASSES.textMuted} truncate mt-0.5 font-mono-num`}>
+                {latestWeightKg
+                  ? formatWeightUnit(latestWeightKg, weightUnit)
+                  : `${logs.length} sesiones`}
+              </p>
+            </div>
+          </button>
+
+          {/* Pase Miembro / Membresía */}
+          <button
+            type="button"
+            data-testid="home-member-pass-tile"
+            onClick={() => onOpenMembership(effectiveTier === 'elite' ? 'qr' : 'pro')}
+            className="text-left min-h-[116px] p-4 rounded-[var(--alba-radius-lg)] bg-gradient-to-br from-[#141418] to-[#232329] border border-amber-500/35 hover:border-amber-400/70 transition-all active:scale-[0.985] text-white flex flex-col justify-between gap-2.5 shadow-sm"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                <CreditCard className="w-5 h-5" />
+              </div>
+              <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                {tierBadgeLabel}
+              </span>
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-white truncate">Pase Miembro</p>
+              <p className="text-xs text-zinc-400 truncate mt-0.5">
+                {effectiveTier === 'elite'
+                  ? 'Acceso QR Club'
+                  : effectiveTier === 'pro'
+                  ? 'Plan Pro activo'
+                  : `Pro $${proPriceUsd.toFixed(2)}/mes`}
+              </p>
+            </div>
+          </button>
+        </motion.section>
+      </motion.div>
+
+      {/* 3. Asistencia Semanal (L–D barras verticales degradadas) + Hidratación en vivo */}
+      <motion.div
+        {...sectionMotionProps}
+        className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
+      >
+        {/* Weekly Attendance Bar Chart (Lunes – Domingo) */}
+        <motion.div {...itemMotionProps} className="lg:col-span-7 flex">
+          <Card
+            as="section"
+            padding="md"
+            aria-label="Asistencia semanal"
+            className="w-full flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className={`font-display text-base font-bold ${ALBA_CLASSES.textPrimary}`}>
+                Asistencia Semanal
+              </h2>
+              <span className="text-xs font-semibold text-[#F04E23]">Lunes – Domingo</span>
+            </div>
+
+            <div className="grid grid-cols-7 gap-2 sm:gap-3 items-end h-28 pt-2">
               {weekDaysStrip.map((day) => (
                 <div
                   key={day.dateKey}
-                  className="flex flex-col items-center gap-1.5 min-w-0"
-                  title={`${day.label} ${day.dayNumber}`}
+                  title={`${day.label} ${day.dayNumber}${day.done ? ' · Completado' : ''}`}
+                  className="flex flex-col items-center gap-2 h-full justify-end min-w-0"
                 >
+                  <div className="w-full max-w-[38px] flex-1 flex items-end">
+                    <div
+                      className={`w-full rounded-t-lg transition-all duration-300 ${
+                        day.done
+                          ? 'bg-gradient-to-t from-[#EA580C] to-[#FB923C] shadow-xs shadow-[#F04E23]/25'
+                          : day.isToday
+                          ? 'bg-[#F04E23]/25 border border-dashed border-[#F04E23]'
+                          : 'bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline)]'
+                      }`}
+                      style={{ height: `${day.barPct}%` }}
+                    />
+                  </div>
                   <span
                     className={`text-xs font-semibold leading-none ${
-                      day.isToday ? 'text-[#F04E23]' : ALBA_CLASSES.textMuted
+                      day.isToday
+                        ? 'text-[#F04E23] font-bold'
+                        : day.done
+                        ? ALBA_CLASSES.textPrimary
+                        : ALBA_CLASSES.textMuted
                     }`}
                   >
                     {day.label}
                   </span>
-                  <div
-                    className={`w-full max-w-[40px] aspect-square rounded-[var(--alba-radius-sm)] flex items-center justify-center font-mono-num text-xs font-bold transition-colors ${
-                      day.done
-                        ? 'bg-[#14B88A] text-white'
-                        : day.isToday
-                        ? 'bg-[var(--alba-surface-subtle)] text-[var(--alba-ink)] ring-2 ring-[#F04E23]'
-                        : 'bg-[var(--alba-surface-subtle)] text-[var(--alba-ink-muted)]'
+                </div>
+              ))}
+            </div>
+          </Card>
+        </motion.div>
+
+        {/* Live Hydration Card (+250 ml sync) */}
+        <motion.div {...itemMotionProps} className="lg:col-span-5 flex">
+          <Card
+            as="section"
+            padding="md"
+            aria-label={tAlba(language, 'home.dailyHydration')}
+            className="w-full flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-500 flex items-center justify-center shrink-0">
+                  <Droplets className="w-4 h-4" />
+                </span>
+                <h2 className={`font-display text-base font-bold truncate ${ALBA_CLASSES.textPrimary}`}>
+                  {tAlba(language, 'home.dailyHydration')}
+                </h2>
+              </div>
+              <span className="font-mono-num text-sm font-extrabold text-sky-600 dark:text-sky-400">
+                {hydrationPct}%
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              <p className={`font-mono-num text-sm font-semibold ${ALBA_CLASSES.textPrimary}`}>
+                {loggedWaterMl.toLocaleString()} / {hydrationTargetMl.toLocaleString()} ml
+              </p>
+              <div className="h-2.5 w-full rounded-full bg-[var(--alba-surface-subtle)] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-400 transition-all duration-200"
+                  style={{ width: `${hydrationPct}%` }}
+                />
+              </div>
+            </div>
+
+            <Button
+              variant="secondary"
+              size="md"
+              fullWidth
+              onClick={() => handleQuickAddWater(250)}
+              aria-label="Sumar 250 ml de agua"
+              leftIcon={<Plus className="w-4 h-4 text-sky-500" />}
+              className="text-xs font-mono-num"
+            >
+              {tAlba(language, 'home.addWater250')}
+            </Button>
+          </Card>
+        </motion.div>
+      </motion.div>
+
+      {/* 4. Semanas recientes (gráfica de barras naranja + línea punteada de meta + detalle 4 semanas) */}
+      <motion.div {...sectionMotionProps} data-testid="home-stagger-block-weeks">
+        <Card as="section" padding="none" aria-label="Semanas recientes">
+          <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <CalendarDays className="w-4 h-4 text-[#F04E23] shrink-0" />
+              <h2 className={`font-display text-lg font-bold ${ALBA_CLASSES.textPrimary}`}>
+                Semanas recientes
+              </h2>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className={`font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}>
+                Meta: {weekSummary.target} d/sem
+              </span>
+              <Button
+                variant="ghost"
+                size="md"
+                onClick={onGoToProgress}
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+                className="px-3 text-xs text-[#F04E23]"
+              >
+                Ver historial
+              </Button>
+            </div>
+          </div>
+
+          {/* Orange Bar Chart with Dashed Target Reference Line */}
+          <div className="px-5 sm:px-6 pb-5">
+            <div className="relative pt-4 pb-2 pl-7">
+              <div
+                aria-hidden="true"
+                className="absolute left-7 right-0 border-t border-dashed border-[var(--alba-ink-muted)]/45 pointer-events-none"
+                style={{
+                  bottom: `${28 + Math.min(100, (weekSummary.target / chartMaxDays) * 100) * 1.04}px`,
+                }}
+              />
+              <div
+                aria-hidden="true"
+                className={`absolute left-0 top-4 bottom-7 flex flex-col justify-between text-xs font-mono-num ${ALBA_CLASSES.textMuted}`}
+              >
+                <span>{chartMaxDays}</span>
+                <span>{weekSummary.target}</span>
+                <span>0</span>
+              </div>
+
+              <div className="grid grid-cols-4 gap-3 sm:gap-5 items-end h-[112px]">
+                {recentWeeksChrono.map((week) => {
+                  const heightPct = Math.max(
+                    week.completedDays > 0 ? 14 : 6,
+                    Math.min(100, Math.round((week.completedDays / chartMaxDays) * 100))
+                  );
+                  return (
+                    <div
+                      key={`bar-${week.id}`}
+                      className="flex flex-col items-center justify-end h-full gap-1.5 min-w-0"
+                    >
+                      <span
+                        className={`font-mono-num text-xs font-bold leading-none ${
+                          week.isCurrent ? 'text-[#F04E23]' : ALBA_CLASSES.textMuted
+                        }`}
+                      >
+                        {week.completedDays}
+                      </span>
+                      <div className="w-full max-w-[44px] flex-1 flex items-end">
+                        <div
+                          className={`w-full rounded-t-lg transition-all duration-300 ${
+                            week.completedDays === 0
+                              ? 'bg-[var(--alba-surface-subtle)]'
+                              : week.goalMet
+                              ? 'bg-gradient-to-t from-[#EA580C] to-[#FB923C]'
+                              : 'bg-[#F04E23]/80'
+                          }`}
+                          style={{ height: `${heightPct}%` }}
+                          title={`${week.label}: ${week.completedDays}/${week.target} días`}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-2 grid grid-cols-4 gap-3 sm:gap-5">
+                {recentWeeksChrono.map((week) => (
+                  <span
+                    key={`axis-${week.id}`}
+                    className={`text-center text-xs font-medium truncate ${
+                      week.isCurrent ? 'text-[#F04E23] font-semibold' : ALBA_CLASSES.textMuted
                     }`}
                   >
-                    {day.done ? <Check className="w-4 h-4 stroke-[2.5]" /> : day.dayNumber}
-                  </div>
-                </div>
-              ))}
+                    {week.shortAxis}
+                  </span>
+                ))}
+              </div>
             </div>
+          </div>
+
+          <div className={`border-t border-[var(--alba-hairline)] ${ALBA_CLASSES.hairlineDivider}`}>
+            {recentWeeks.map((week) => (
+              <div
+                key={week.id}
+                className="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3 min-w-0"
+              >
+                <div className="min-w-0">
+                  <p className={`text-sm font-semibold ${ALBA_CLASSES.textPrimary} truncate`}>
+                    {week.label}
+                  </p>
+                  <p className={`text-xs ${ALBA_CLASSES.textMuted}`}>{week.rangeLabel}</p>
+                </div>
+                <div className="text-right shrink-0">
+                  <span
+                    className={`font-mono-num text-sm font-extrabold ${
+                      week.goalMet
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : week.isCurrent && week.completedDays > 0
+                        ? 'text-[#F04E23]'
+                        : ALBA_CLASSES.textPrimary
+                    }`}
+                  >
+                    {week.completedDays}/{week.target} días
+                  </span>
+                  <span
+                    className={`ml-2 font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}
+                  >
+                    {week.pct}%
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
         </Card>
-        </motion.div>
       </motion.div>
-
-      {/* 3. Semanas recientes (gráfica de barras naranja + línea punteada de meta + detalle 4 semanas) */}
-      <motion.div {...sectionMotionProps} data-testid="home-stagger-block-weeks">
-      <Card as="section" padding="none" aria-label="Semanas recientes">
-        <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <CalendarDays className="w-4 h-4 text-[#F04E23] shrink-0" />
-            <h2 className={`font-display text-lg font-bold ${ALBA_CLASSES.textPrimary}`}>
-              Semanas recientes
-            </h2>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className={`font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}>
-              Meta: {weekSummary.target} d/sem
-            </span>
-            <Button
-              variant="ghost"
-              size="md"
-              onClick={onGoToProgress}
-              rightIcon={<ArrowRight className="w-4 h-4" />}
-              className="px-3 text-xs text-[#F04E23]"
-            >
-              Ver historial
-            </Button>
-          </div>
-        </div>
-
-        {/* Orange Bar Chart with Dashed Target Reference Line */}
-        <div className="px-5 sm:px-6 pb-5">
-          <div className="relative pt-4 pb-2 pl-7">
-            {/* Dashed weekly goal line */}
-            <div
-              aria-hidden="true"
-              className="absolute left-7 right-0 border-t border-dashed border-[var(--alba-ink-muted)]/45 pointer-events-none"
-              style={{
-                bottom: `${28 + Math.min(100, (weekSummary.target / chartMaxDays) * 100) * 1.04}px`,
-              }}
-            />
-            {/* Y-axis reference ticks */}
-            <div
-              aria-hidden="true"
-              className={`absolute left-0 top-4 bottom-7 flex flex-col justify-between text-xs font-mono-num ${ALBA_CLASSES.textMuted}`}
-            >
-              <span>{chartMaxDays}</span>
-              <span>{weekSummary.target}</span>
-              <span>0</span>
-            </div>
-
-            <div className="grid grid-cols-4 gap-3 sm:gap-5 items-end h-[112px]">
-              {recentWeeksChrono.map((week) => {
-                const heightPct = Math.max(
-                  week.completedDays > 0 ? 14 : 6,
-                  Math.min(100, Math.round((week.completedDays / chartMaxDays) * 100))
-                );
-                return (
-                  <div
-                    key={`bar-${week.id}`}
-                    className="flex flex-col items-center justify-end h-full gap-1.5 min-w-0"
-                  >
-                    <span className={`font-mono-num text-xs font-bold leading-none ${week.isCurrent ? 'text-[#F04E23]' : ALBA_CLASSES.textMuted}`}>
-                      {week.completedDays}
-                    </span>
-                    <div className="w-full max-w-[44px] flex-1 flex items-end">
-                      <div
-                        className={`w-full rounded-t-lg transition-all duration-300 ${
-                          week.completedDays === 0
-                            ? 'bg-[var(--alba-surface-subtle)]'
-                            : week.goalMet
-                            ? 'bg-[#F04E23]'
-                            : 'bg-[#F04E23]/80'
-                        }`}
-                        style={{ height: `${heightPct}%` }}
-                        title={`${week.label}: ${week.completedDays}/${week.target} días`}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="mt-2 grid grid-cols-4 gap-3 sm:gap-5">
-              {recentWeeksChrono.map((week) => (
-                <span
-                  key={`axis-${week.id}`}
-                  className={`text-center text-xs font-medium truncate ${
-                    week.isCurrent ? 'text-[#F04E23] font-semibold' : ALBA_CLASSES.textMuted
-                  }`}
-                >
-                  {week.shortAxis}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className={`border-t border-[var(--alba-hairline)] ${ALBA_CLASSES.hairlineDivider}`}>
-          {recentWeeks.map((week) => (
-            <div key={week.id} className="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3 min-w-0">
-              <div className="min-w-0">
-                <p className={`text-sm font-semibold ${ALBA_CLASSES.textPrimary} truncate`}>
-                  {week.label}
-                </p>
-                <p className={`text-xs ${ALBA_CLASSES.textMuted}`}>
-                  {week.rangeLabel}
-                </p>
-              </div>
-              <div className="text-right shrink-0">
-                <span
-                  className={`font-mono-num text-sm font-extrabold ${
-                    week.goalMet
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : week.isCurrent && week.completedDays > 0
-                      ? 'text-[#F04E23]'
-                      : ALBA_CLASSES.textPrimary
-                  }`}
-                >
-                  {week.completedDays}/{week.target} días
-                </span>
-                <span className={`ml-2 font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}>
-                  {week.pct}%
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </Card>
-      </motion.div>
-
-      {/* 4. Indicadores del día (tarjetas limpias, un dato principal grande por tarjeta) */}
-      <motion.section
-        {...sectionMotionProps}
-        data-testid="home-stagger-block-indicators"
-        aria-label="Indicadores diarios"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
-      >
-        <motion.div {...itemMotionProps} className="min-w-0">
-          <StatCard
-            label={tAlba(language, 'home.todaySession')}
-            icon={<Dumbbell className="w-4 h-4 text-[#F04E23]" />}
-            value={
-              todaysRoutines.length > 0
-                ? todaysRoutines[0].title
-                : routines.length > 0
-                ? 'Descanso'
-                : 'Sin rutina'
-            }
-            helper={`${weekSummary.doneThisWeek}/${weekSummary.target} d/sem · ${weekSummary.compliancePct}%`}
-            onClick={onGoToTraining}
-            ariaLabel={tAlba(language, 'home.todaySession')}
-          />
-        </motion.div>
-
-        <motion.div {...itemMotionProps} className="min-w-0">
-          <StatCard
-            label={tAlba(language, 'home.todayNutrition')}
-            icon={<Utensils className="w-4 h-4 text-emerald-500" />}
-            value={todayNutrition.mealsCount > 0 ? `${todayNutrition.calories}` : '0'}
-            unit={todayNutrition.mealsCount > 0 ? 'kcal' : 'registros'}
-            helper={
-              todayNutrition.mealsCount > 0
-                ? `${todayNutrition.proteinG}g P · ${todayNutrition.mealsCount} comida(s)`
-                : 'Abrir Alba Food Scanner'
-            }
-            onClick={onOpenNutritionScanner}
-            ariaLabel={tAlba(language, 'home.todayNutrition')}
-          />
-        </motion.div>
-
-        <motion.div {...itemMotionProps} className="min-w-0">
-          <StatCard
-            label={tAlba(language, 'home.dailyHydration')}
-            icon={<Droplets className="w-4 h-4 text-sky-500" />}
-            value={`${hydrationPct}%`}
-            helper={`${loggedWaterMl.toLocaleString()} / ${hydrationTargetMl.toLocaleString()} ml`}
-            footer={
-              <div className="space-y-3">
-                <div className="h-2 w-full rounded-full bg-[var(--alba-surface-subtle)] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-sky-500 transition-all duration-200"
-                    style={{ width: `${hydrationPct}%` }}
-                  />
-                </div>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  fullWidth
-                  onClick={() => handleQuickAddWater(250)}
-                  aria-label="Sumar 250 ml de agua"
-                  leftIcon={<Plus className="w-4 h-4 text-sky-500" />}
-                  className="text-xs font-mono-num"
-                >
-                  {tAlba(language, 'home.addWater250')}
-                </Button>
-              </div>
-            }
-          />
-        </motion.div>
-
-        <motion.div {...itemMotionProps} className="min-w-0">
-          <StatCard
-            label="Peso y consistencia"
-            icon={<Scale className="w-4 h-4 text-[#F04E23]" />}
-            value={
-              latestWeightKg
-                ? formatWeightUnit(latestWeightKg, weightUnit)
-                : `${logs.length}`
-            }
-            unit={latestWeightKg ? undefined : 'sesiones'}
-            helper={`${tAlba(language, 'home.streakDays', { days: streak })} · Ver analítica`}
-            onClick={onGoToProgress}
-            ariaLabel="Peso y consistencia"
-          />
-        </motion.div>
-      </motion.section>
 
       {/* Franja sutil de membresía (solo Promedio) */}
       {effectiveTier === 'promedio' && (
         <motion.div {...sectionMotionProps} data-testid="home-stagger-block-membership">
-          <Card padding="md" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <Card
+            padding="md"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          >
             <p className={`text-sm ${ALBA_CLASSES.textMuted} leading-relaxed`}>
               <span className={`font-semibold ${ALBA_CLASSES.textPrimary}`}>Cuenta Promedio</span>
-              <span className="mx-1.5" aria-hidden="true">·</span>
-              Desbloquea Alba Pro (${proPriceUsd.toFixed(2)}/mes) o activa tu QR Elite presencial (${SCHEMA_BOUNDS.DEFAULT_ELITE_PRICE_USD}/mes).
+              <span className="mx-1.5" aria-hidden="true">
+                ·
+              </span>
+              Desbloquea Alba Pro (${proPriceUsd.toFixed(2)}/mes) o activa tu QR Elite presencial
+              (${SCHEMA_BOUNDS.DEFAULT_ELITE_PRICE_USD}/mes).
             </p>
             <Button
               variant="dark"
@@ -786,7 +984,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         </motion.div>
       )}
 
-      {/* 5. Espacio secundario: Alba Intelligence + Retos + Accesos rápidos */}
+      {/* 5. Espacio secundario: Alba Intelligence completo + Retos + Accesos rápidos */}
       <motion.div
         {...sectionMotionProps}
         data-testid="home-stagger-block-secondary"
@@ -814,7 +1012,9 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Award className="w-4 h-4 text-[#F04E23] shrink-0" />
-                <h2 className={`font-display text-base font-bold truncate ${ALBA_CLASSES.textPrimary}`}>
+                <h2
+                  className={`font-display text-base font-bold truncate ${ALBA_CLASSES.textPrimary}`}
+                >
                   {tAlba(language, 'home.activeChallenges')}
                 </h2>
               </div>
@@ -841,7 +1041,9 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                       <p className={`text-sm font-semibold truncate ${ALBA_CLASSES.textPrimary}`}>
                         {c.title}
                       </p>
-                      <span className={`text-xs font-mono-num font-semibold shrink-0 ${ALBA_CLASSES.textMuted}`}>
+                      <span
+                        className={`text-xs font-mono-num font-semibold shrink-0 ${ALBA_CLASSES.textMuted}`}
+                      >
                         {c.currentValue}/{c.targetValue} {c.unit}
                       </span>
                     </div>
@@ -872,7 +1074,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                 onClick={onGoToTraining}
                 leading={<Dumbbell className="w-4 h-4 text-[#F04E23]" />}
                 title="Entrenamiento, Rutinas y Alba Form"
-                subtitle="194 ejercicios técnicos y 36 deportes LA28"
+                subtitle="Ejercicios técnicos, biomecánica y deportes"
                 showChevron
               />
               <ListItem

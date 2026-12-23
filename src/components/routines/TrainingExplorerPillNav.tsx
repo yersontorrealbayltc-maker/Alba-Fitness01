@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { ALBA_CLASSES } from '../../design/tokens';
 import { useReducedMotionPreference } from '../../hooks/useReducedMotionPreference';
-import { Card } from '../ui';
+import { Card, ScreenHeader } from '../ui';
 
 import imgToday from '../../assets/images/explorer_today_1797086284882.jpg';
 import imgRoutines from '../../assets/images/explorer_routines_1797086287438.jpg';
@@ -617,54 +617,45 @@ export const TrainingExplorerPillNav: React.FC<TrainingExplorerPillNavProps> = (
       data-motion-mode={reducedMotion ? 'reduced' : 'too-smooth'}
       className="space-y-4"
     >
-      {/* Encabezado limpio con tokens del tema y controles del carrusel */}
-      <header
-        data-testid="training-explorer-header"
-        className="flex flex-wrap items-end justify-between gap-3"
-      >
-        <div className="space-y-1 min-w-0">
-          <h1
-            className={`font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight ${ALBA_CLASSES.textPrimary}`}
-          >
-            Entrenamiento
-          </h1>
-          <p className={`text-xs sm:text-sm leading-snug ${ALBA_CLASSES.textMuted}`}>
-            Desliza las tarjetas y toca cualquiera para abrir tu espacio dedicado.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {summaryText && (
-            <p
-              className={`hidden sm:block text-xs font-mono-num font-semibold ${ALBA_CLASSES.textMuted} mr-1`}
+      {/* Encabezado unificado con tokens del tema y controles del carrusel */}
+      <ScreenHeader
+        testId="training-explorer-header"
+        title="Entrenar"
+        subtitle="Desliza las tarjetas y toca cualquiera para abrir tu espacio dedicado."
+        action={
+          <div className="flex items-center gap-2 shrink-0">
+            {summaryText && (
+              <p
+                className={`hidden sm:block text-xs font-mono-num font-semibold ${ALBA_CLASSES.textMuted} mr-1`}
+              >
+                {summaryText}
+              </p>
+            )}
+            <button
+              type="button"
+              data-testid="explorer-scroll-prev"
+              aria-label="Tarjeta anterior"
+              onClick={() => glideToIndex((centeredIndex - 1 + items.length) % items.length)}
+              className={`min-h-[48px] min-w-[48px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] ${ALBA_CLASSES.textPrimary} hover:border-[#F04E23] hover:text-[#F04E23] flex items-center justify-center transition-colors ${
+                reducedMotion ? '' : 'active:scale-[0.96]'
+              }`}
             >
-              {summaryText}
-            </p>
-          )}
-          <button
-            type="button"
-            data-testid="explorer-scroll-prev"
-            aria-label="Tarjeta anterior"
-            onClick={() => glideToIndex((centeredIndex - 1 + items.length) % items.length)}
-            className={`min-h-[44px] min-w-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] ${ALBA_CLASSES.textPrimary} hover:border-[#F04E23] hover:text-[#F04E23] flex items-center justify-center transition-colors ${
-              reducedMotion ? '' : 'active:scale-[0.96]'
-            }`}
-          >
-            <ChevronLeft className="w-5 h-5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            data-testid="explorer-scroll-next"
-            aria-label="Tarjeta siguiente"
-            onClick={() => glideToIndex((centeredIndex + 1) % items.length)}
-            className={`min-h-[44px] min-w-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] ${ALBA_CLASSES.textPrimary} hover:border-[#F04E23] hover:text-[#F04E23] flex items-center justify-center transition-colors ${
-              reducedMotion ? '' : 'active:scale-[0.96]'
-            }`}
-          >
-            <ChevronRight className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </div>
-      </header>
+              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              data-testid="explorer-scroll-next"
+              aria-label="Tarjeta siguiente"
+              onClick={() => glideToIndex((centeredIndex + 1) % items.length)}
+              className={`min-h-[48px] min-w-[48px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] ${ALBA_CLASSES.textPrimary} hover:border-[#F04E23] hover:text-[#F04E23] flex items-center justify-center transition-colors ${
+                reducedMotion ? '' : 'active:scale-[0.96]'
+              }`}
+            >
+              <ChevronRight className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+        }
+      />
 
       {/* Carrusel horizontal fluido ("Too Smooth") sin contenedor oscuro envolvente */}
       <div className="relative -mx-4 sm:-mx-6 lg:-mx-8">

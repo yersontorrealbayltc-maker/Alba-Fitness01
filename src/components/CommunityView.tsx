@@ -25,7 +25,7 @@ import { CommunitySectionTab } from '../app/lazyViews';
 import { ALBA_CLASSES } from '../design/tokens';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useReducedMotionPreference } from '../hooks/useReducedMotionPreference';
-import { Button, Card, SectionSkeleton } from './ui';
+import { Button, Card, ScreenHeader, SectionSkeleton } from './ui';
 import {
   canAccessCommunity,
   createCommunityPost,
@@ -1051,6 +1051,21 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
           </div>
         )}
       </AnimatePresence>
+      <ScreenHeader
+        testId="community-screen-header"
+        compact
+        title={
+          communitySection === 'videos'
+            ? 'Videos'
+            : communitySection === 'explore'
+            ? 'Explorar'
+            : communitySection === 'studies'
+            ? 'Ciencia'
+            : 'Comunidad'
+        }
+        subtitle="Historias, publicaciones, grupos y retos de atletas."
+      />
+
       {/* 24h Ephemeral Stories Bar — Opens directly below the Alba Fitness / Alba Social switcher */}
       {communitySection === 'wall' && (
         <StoriesBarAndViewer
@@ -1553,7 +1568,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
                     setComposerExpanded(true);
                     requestAnimationFrame(() => composerTextareaRef.current?.focus());
                   }}
-                  className={`flex-1 min-h-[48px] rounded-[var(--alba-radius-md)] bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline-strong)] px-4 text-left text-xs sm:text-sm ${ALBA_CLASSES.textMuted} hover:border-[#F04E23]/45 transition-colors`}
+                  className={`flex-1 min-h-[48px] rounded-full bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline-strong)] px-4 text-left text-xs sm:text-sm ${ALBA_CLASSES.textMuted} hover:border-[#F04E23]/55 hover:text-[var(--alba-ink)] transition-colors`}
                 >
                   {communitySection === 'videos'
                     ? 'Comparte un clip técnico o récord en vídeo...'
@@ -1576,7 +1591,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
                       setComposerExpanded(true);
                       requestAnimationFrame(() => composerTextareaRef.current?.focus());
                     }}
-                    className={`min-h-[48px] px-3.5 rounded-[var(--alba-radius-sm)] text-xs font-semibold ${ALBA_CLASSES.textMuted} bg-[var(--alba-surface-subtle)] hover:text-[#F04E23] transition-colors`}
+                    className={`min-h-[48px] px-4 rounded-full border border-[var(--alba-hairline)] text-xs font-semibold ${ALBA_CLASSES.textMuted} bg-[var(--alba-surface-subtle)] hover:border-[#F04E23]/45 hover:text-[#F04E23] transition-colors`}
                   >
                     {catLabel}
                   </button>
@@ -1883,9 +1898,9 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
             </div>
           )}
 
-          {/* Streamlined Single-Row Community Filter Bar */}
-          <Card as="div" padding="none" className="p-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+          {/* Streamlined Pill Filter Bar (Alba Social Prototype) */}
+          <Card as="div" padding="none" className="p-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
               {(
                 [
                   ['for_you', 'Para ti'],
@@ -1899,16 +1914,16 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
                     setFeedSortMode(sortKey);
                     setVisibleFeedLimit(20);
                   }}
-                  className={`min-h-[48px] px-3.5 rounded-[var(--alba-radius-sm)] text-xs font-semibold whitespace-nowrap transition-colors ${
+                  className={`min-h-[48px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                     feedSortMode === sortKey
-                      ? 'bg-[#0F1115] dark:bg-[#F5F7FA] text-white dark:text-[#0F1115]'
-                      : `${ALBA_CLASSES.textMuted} hover:text-[var(--alba-ink)]`
+                      ? 'bg-[#0F1115] dark:bg-[#F5F7FA] text-white dark:text-[#0F1115] shadow-xs'
+                      : `${ALBA_CLASSES.textMuted} bg-[var(--alba-surface-subtle)] hover:text-[var(--alba-ink)]`
                   }`}
                 >
                   {sortLabel}
                 </button>
               ))}
-              <span className="hidden sm:inline-block mx-1 h-5 w-px bg-[var(--alba-hairline-strong)]" aria-hidden="true" />
+              <span className="hidden sm:inline-block mx-1 h-5 w-px bg-[var(--alba-hairline-strong)] shrink-0" aria-hidden="true" />
               {(
                 [
                   ['all', 'Todo'],
@@ -1924,10 +1939,10 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
                     setFeedScope(scopeKey);
                     setVisibleFeedLimit(20);
                   }}
-                  className={`min-h-[48px] px-3.5 rounded-[var(--alba-radius-sm)] text-xs font-semibold whitespace-nowrap transition-colors inline-flex items-center gap-1 ${
+                  className={`min-h-[48px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all inline-flex items-center gap-1.5 ${
                     feedScope === scopeKey
-                      ? 'bg-[#F04E23] text-white'
-                      : `${ALBA_CLASSES.textMuted} hover:text-[var(--alba-ink)]`
+                      ? 'bg-[#F04E23] bg-gradient-to-r from-[#F04E23] to-[#EA580C] text-white shadow-sm shadow-[#F04E23]/25'
+                      : `${ALBA_CLASSES.textMuted} bg-[var(--alba-surface-subtle)] hover:text-[var(--alba-ink)]`
                   }`}
                 >
                   {scopeKey === 'saved' && <Bookmark className="w-3.5 h-3.5" />}
@@ -1941,7 +1956,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveGroupDiscipline('all')}
-                  className="min-h-[48px] px-3 rounded-[var(--alba-radius-sm)] bg-[#F04E23]/12 text-[#F04E23] text-xs font-semibold inline-flex items-center gap-1"
+                  className="min-h-[48px] px-3.5 rounded-full bg-[#F04E23]/15 text-[#F04E23] text-xs font-semibold inline-flex items-center gap-1"
                 >
                   #{activeGroupDiscipline}
                   <X className="w-3.5 h-3.5" />

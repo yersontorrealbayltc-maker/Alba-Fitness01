@@ -1,9 +1,9 @@
 import React, { Suspense } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { QrCode } from 'lucide-react';
+import { Bot, QrCode } from 'lucide-react';
 import { ALBA_CLASSES } from '../../design/tokens';
 import { useReducedMotionPreference } from '../../hooks/useReducedMotionPreference';
-import { Button } from '../ui';
+import { Button, ScreenHeader } from '../ui';
 import {
   CommunityView,
   HamburgerSettingsView,
@@ -590,22 +590,16 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
           <ErrorBoundary variant="tab" tabId="nutrition" tabName="Nutrición">
           <Suspense fallback={<ViewFallback />}>
             <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-1 min-w-0">
-                  <h1 className={`font-display text-2xl sm:text-3xl font-extrabold tracking-tight ${ALBA_CLASSES.textPrimary}`}>
-                    Nutrición
-                  </h1>
-                  <p className={`text-xs sm:text-sm ${ALBA_CLASSES.textMuted}`}>
-                    Resumen diario, macros, menú sugerido y escáner de comidas.
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  onClick={() => setActiveTab('progress')}
-                >
-                  Ver estadísticas y peso
-                </Button>
-              </div>
+              <ScreenHeader
+                testId="nutrition-screen-header"
+                title="Nutrición"
+                subtitle="Resumen diario, macros, menú sugerido y escáner de comidas."
+                action={
+                  <Button variant="secondary" onClick={() => setActiveTab('progress')}>
+                    Ver progreso
+                  </Button>
+                }
+              />
               <NutritionMacrosCard
                 userEmail={user.email || ''}
                 profile={profile}
@@ -998,6 +992,35 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
           />
         </Suspense>
       )}
+
+      {/* Floating Alba Intelligence Coach Quick Trigger (oculto en Entrenamiento, Mensajes, Ajustes o modales) */}
+      {activeTab !== 'training' &&
+        activeTab !== 'messages' &&
+        activeTab !== 'settings_hub' &&
+        !membershipModalOpen &&
+        !interstitialState.open &&
+        !activeCelebration && (
+          <button
+            type="button"
+            data-testid="floating-ai-coach-btn"
+            aria-label="Abrir Alba Intelligence Coach"
+            title="Alba Intelligence Coach"
+            onClick={() => {
+              setTrainingSection('today');
+              setTrainingExplorerHubOpen(false);
+              setActiveTab('training');
+            }}
+            className="fixed right-4 bottom-24 md:bottom-6 z-30 min-w-[52px] min-h-[52px] w-[52px] h-[52px] rounded-2xl bg-[#F04E23] bg-gradient-to-br from-[#F04E23] to-[#EA580C] text-white shadow-xl shadow-[#F04E23]/35 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F04E23] focus-visible:ring-offset-2"
+          >
+            {!reducedMotion && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-2xl bg-[#F04E23]/40 alba-pulse-ring"
+              />
+            )}
+            <Bot className="relative z-10 w-6 h-6" aria-hidden="true" />
+          </button>
+        )}
 
       {/* Workout Finish & Active Rest Live Pill (reutilizado en modo descanso fuera de Entrenamiento) */}
       <WorkoutStreakLivePill

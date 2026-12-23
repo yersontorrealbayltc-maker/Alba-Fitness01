@@ -14,7 +14,7 @@ const TRANSLATIONS: Record<AppLanguageCode, Record<string, string>> = {
     'mode.fitness': 'Alba Fitness',
     'mode.social': 'Alba Social',
     'nav.home': 'Inicio',
-    'nav.training': 'Entrenamiento',
+    'nav.training': 'Entrenar',
     'nav.nutrition': 'Nutrición',
     'nav.progress': 'Progreso',
     'nav.community': 'Comunidad',

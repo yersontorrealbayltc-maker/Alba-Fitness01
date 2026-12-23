@@ -134,7 +134,8 @@ describe('Fase 4 & 5: Streak Protection, Alba Social Mode, Hydration Sync & Unit
     );
 
     expect(screen.getAllByText('Inicio').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Entrenamiento').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Entrenar').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Comunidad').length).toBeGreaterThan(0);
     expect(
       screen.getByText(/Modo sin conexión — los cambios se sincronizarán al volver/i)
     ).toBeTruthy();

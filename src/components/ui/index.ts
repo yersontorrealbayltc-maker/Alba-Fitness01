@@ -25,4 +25,8 @@ export type { CollapsibleSectionProps } from './CollapsibleSection';
 export { BottomSheet } from './BottomSheet';
 export type { BottomSheetProps } from './BottomSheet';
 
+export { ScreenHeader } from './ScreenHeader';
+export type { ScreenHeaderProps } from './ScreenHeader';
+
+
 

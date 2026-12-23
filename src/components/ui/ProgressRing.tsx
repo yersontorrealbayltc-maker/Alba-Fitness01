@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { ALBA_TOKENS } from '../../design/tokens';
 
 export interface ProgressRingProps {
@@ -14,7 +14,7 @@ export interface ProgressRingProps {
   sublabel?: string;
   /** Accessible description for screen readers */
   ariaLabel?: string;
-  /** Tone: accent uses Alba #F04E23 (turns emerald at 100%), teal uses crisp emerald-teal #14B88A */
+  /** Tone: accent uses Alba #F04E23 gradient (turns emerald at 100%), teal uses crisp emerald-teal #14B88A */
   tone?: 'accent' | 'success' | 'info' | 'teal';
   /** Invert track/text when rendered inside a dark surface */
   onDark?: boolean;
@@ -32,10 +32,13 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   onDark = false,
   className = '',
 }) => {
+  const gradientId = useId();
   const clamped = Math.max(0, Math.min(100, Math.round(Number.isFinite(value) ? value : 0)));
   const radius = Math.max(8, (size - strokeWidth) / 2);
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (clamped / 100) * circumference;
+
+  const useAccentGradient = tone === 'accent' && clamped < 100;
 
   const strokeColor =
     tone === 'teal'
@@ -44,7 +47,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
       ? ALBA_TOKENS.colors.semantic.info
       : tone === 'success' || clamped >= 100
       ? ALBA_TOKENS.colors.semantic.success
-      : ALBA_TOKENS.colors.brand.accent;
+      : `url(#${gradientId})`;
 
   const isLarge = size >= 112;
 
@@ -64,6 +67,15 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
         className="-rotate-90 block"
         aria-hidden="true"
       >
+        {useAccentGradient && (
+          <defs>
+            <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#F97316" />
+              <stop offset="55%" stopColor="#F04E23" />
+              <stop offset="100%" stopColor="#EA580C" />
+            </linearGradient>
+          </defs>
+        )}
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -82,7 +94,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className="transition-all duration-300"
+          className="alba-ring-transition"
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">

@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from
 import { Activity, Award, Download } from 'lucide-react';
 import { ALBA_CLASSES } from '../design/tokens';
 import { useReducedMotionPreference } from '../hooks/useReducedMotionPreference';
-import { BottomSheet, Button, Card, SectionSkeleton, StatCard } from './ui';
+import { BottomSheet, Button, Card, ScreenHeader, SectionSkeleton, StatCard } from './ui';
 import {
   AttendanceLog,
   BiologicalSex,
@@ -821,6 +821,12 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
   return (
     <div className="space-y-4">
+      <ScreenHeader
+        testId="progress-screen-header"
+        title="Progreso"
+        subtitle="Tu constancia, fuerza, cuerpo y hábitos en un solo lugar."
+      />
+
       {/* Sticky Top Bar: 5 Horizontally Scrollable Tabs + Global Period Selector */}
       <div
         data-testid="progress-sticky-bar"

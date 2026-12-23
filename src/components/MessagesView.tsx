@@ -956,11 +956,20 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                   onClick={() => onOpenUserProfile(activePartnerProfile.uid)}
                   className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden text-left group min-h-[48px]"
                 >
-                  <SocialAvatar
-                    src={activePartnerProfile.photoUrl}
-                    name={activePartnerProfile.displayName}
-                    sizeClass="w-10 h-10 shrink-0"
-                  />
+                  <span className="relative shrink-0">
+                    <SocialAvatar
+                      src={activePartnerProfile.photoUrl}
+                      name={activePartnerProfile.displayName}
+                      sizeClass="w-10 h-10 shrink-0"
+                    />
+                    {isOnline && !userAppPrefs?.hideActivityStatus && (
+                      <span
+                        data-testid="chat-online-dot"
+                        aria-hidden="true"
+                        className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-[var(--alba-surface)]"
+                      />
+                    )}
+                  </span>
                   <div className="min-w-0 flex-1">
                     <p className={`text-sm font-bold flex items-center gap-1 min-w-0 group-hover:underline ${ALBA_CLASSES.textPrimary}`}>
                       <span className="truncate">{activePartnerProfile.displayName}</span>
@@ -971,7 +980,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                         />
                       </span>
                     </p>
-                    <p className={`text-xs truncate ${partnerTyping.isTyping ? 'text-[#F04E23] font-semibold' : ALBA_CLASSES.textMuted}`}>
+                    <p className={`text-xs truncate ${partnerTyping.isTyping ? 'text-[#F04E23] font-semibold' : isOnline && !userAppPrefs?.hideActivityStatus ? 'text-emerald-600 dark:text-emerald-400 font-medium' : ALBA_CLASSES.textMuted}`}>
                       @{activePartnerProfile.username || 'atleta'} ·{' '}
                       {partnerTyping.isTyping
                         ? partnerTyping.replying
@@ -998,6 +1007,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                   onClick={() => startCall('audio')}
                   aria-label={`Llamada de voz con ${activePartnerProfile.displayName}`}
                   title="Llamada de voz"
+                  className="hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-400"
                 >
                   <Phone className="w-4 h-4" />
                 </Button>
@@ -1008,6 +1018,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                   onClick={() => startCall('video')}
                   aria-label={`Videollamada con ${activePartnerProfile.displayName}`}
                   title="Videollamada"
+                  className="hover:border-[#F04E23]/55 hover:text-[#F04E23]"
                 >
                   <Video className="w-4 h-4" />
                 </Button>
@@ -1130,10 +1141,10 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                       </span>
 
                       <div
-                        className={`max-w-[84%] sm:max-w-[72%] rounded-2xl px-4 py-3 space-y-2 shadow-xs ${
+                        className={`max-w-[84%] sm:max-w-[72%] rounded-2xl px-4 py-3 space-y-2 ${
                           isMine
-                            ? 'bg-[#F04E23] text-white rounded-br-sm'
-                            : 'bg-[var(--alba-surface)] dark:bg-[#1A1F27] border border-[var(--alba-hairline)] text-[var(--alba-ink)] rounded-bl-sm'
+                            ? 'bg-gradient-to-br from-[#F04E23] to-[#EA580C] text-white rounded-br-sm shadow-sm shadow-[#F04E23]/20'
+                            : 'bg-[var(--alba-surface)] dark:bg-[#1A1F27] border border-[var(--alba-hairline)] text-[var(--alba-ink)] rounded-bl-sm shadow-xs'
                         }`}
                       >
                         {m.replyToText && (

@@ -257,51 +257,114 @@ export const CreatorMonetizationCard: React.FC<CreatorMonetizationCardProps> = (
     }));
   }, [dashboard?.payouts, payoutRequests]);
 
+  const payoutProgressPct = Math.min(
+    100,
+    Math.max(0, Math.round((confirmedAvailableUsd / Math.max(1, minPayoutUsd)) * 100))
+  );
+
   return (
     <div className="space-y-6">
-      <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-5 sm:p-7 space-y-5">
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-[#F04E23] inline-flex items-center gap-1.5">
-              {effectiveTier === 'elite' ? (
-                <Crown className="w-3.5 h-3.5" />
-              ) : (
-                <Sparkles className="w-3.5 h-3.5" />
-              )}
-              Programa de Creadores Pro / Elite · Anuncios 80/20
-            </p>
-            <h2 className="font-display text-xl font-bold text-[var(--alba-ink)]">
-              {!eligibility.programEnabled
-                ? 'Programa pausado temporalmente'
-                : eligibility.eligible
-                ? 'Creador elegible · Monetización sobre anuncios en tus videos'
-                : `Progreso de elegibilidad (${eligibility.metCount}/${eligibility.totalCount} requisitos)`}
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-2xl leading-relaxed">
-              Los ingresos provienen exclusivamente de <strong>anuncios válidos mostrados en tus propios videos</strong> (<strong className="font-mono-num text-[var(--alba-ink)]">80% creador</strong> / <strong className="font-mono-num text-[var(--alba-ink)]">20% Alba Fitness</strong>). Las vistas orgánicas sin anuncio generan <strong>$0.00</strong> y los anuncios generales de la app son 100% de la plataforma.
-            </p>
-          </div>
+      <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-4 sm:p-7 space-y-5">
+        {/* Prototype Dark Orange-Glow Creator Balance & 80/20 Split Showcase */}
+        <div
+          data-testid="creator-monetization-hero"
+          className="alba-intelligence-hero rounded-2xl p-5 sm:p-6 text-white space-y-5"
+        >
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+            <div className="space-y-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/25 text-xs font-bold text-emerald-300">
+                  {effectiveTier === 'elite' ? (
+                    <Crown className="w-3.5 h-3.5" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5" />
+                  )}
+                  Programa de Creadores Pro / Elite · Modelo 80/20
+                </span>
+              </div>
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+                {!eligibility.programEnabled
+                  ? 'Programa pausado temporalmente'
+                  : eligibility.eligible
+                  ? 'Creador elegible · Monetización sobre anuncios en tus videos'
+                  : `Progreso de elegibilidad (${eligibility.metCount}/${eligibility.totalCount} requisitos)`}
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl leading-relaxed">
+                Los ingresos provienen exclusivamente de <strong className="text-white">anuncios válidos mostrados en tus propios videos</strong> (<strong className="font-mono-num text-[#FB923C]">80% creador</strong> / <strong className="font-mono-num text-zinc-200">20% Alba Fitness</strong>). Las vistas orgánicas sin anuncio generan <strong className="text-white">$0.00</strong> y los anuncios generales de la app son 100% de la plataforma.
+              </p>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              disabled={loadingDash || !isOnline}
-              onClick={() => void loadDashboard()}
-              className="min-h-[40px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingDash ? 'animate-spin' : ''}`} />
-              Actualizar
-            </button>
-            {effectiveTier === 'promedio' && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => onOpenMembership('pro')}
-                className="min-h-[40px] px-4 rounded-xl bg-[#F04E23] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#D94017]"
+                disabled={loadingDash || !isOnline}
+                onClick={() => void loadDashboard()}
+                className="min-h-[44px] px-3.5 rounded-xl border border-white/20 bg-white/10 text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-white/20 transition-colors disabled:opacity-50"
               >
-                <Sparkles className="w-4 h-4" />
-                Activar Pro (${proPrice}/mes)
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingDash ? 'animate-spin' : ''}`} />
+                Actualizar
               </button>
-            )}
+              {effectiveTier === 'promedio' && (
+                <button
+                  type="button"
+                  onClick={() => onOpenMembership('pro')}
+                  className="min-h-[44px] px-4 rounded-xl bg-[#F04E23] bg-gradient-to-r from-[#F04E23] to-[#EA580C] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:from-[#F97316] hover:to-[#DC4118] shadow-sm shadow-[#F04E23]/30"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  Activar Pro (${proPrice}/mes)
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-white/10">
+            {/* Confirmed Balance + Payout Threshold Progress */}
+            <div className="space-y-2.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs font-medium text-zinc-300">
+                  Saldo confirmado retirable
+                </span>
+                <span className="text-xs font-mono-num font-semibold text-emerald-300">
+                  Mínimo ${minPayoutUsd.toFixed(2)} USD
+                </span>
+              </div>
+              <p className="font-display text-3xl sm:text-4xl font-extrabold font-mono-num text-white tracking-tight">
+                ${confirmedAvailableUsd.toFixed(2)}{' '}
+                <span className="text-sm font-bold text-zinc-300">USD</span>
+              </p>
+              <div className="space-y-1">
+                <div
+                  data-testid="creator-payout-progress"
+                  className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden"
+                >
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-all duration-500"
+                    style={{ width: `${payoutProgressPct}%` }}
+                  />
+                </div>
+                <p className="text-xs font-mono-num text-zinc-300">
+                  {payoutProgressPct}% del mínimo para solicitar cobro
+                </p>
+              </div>
+            </div>
+
+            {/* Visual 80/20 Split Bar */}
+            <div className="rounded-xl bg-white/[0.06] border border-white/10 p-3.5 flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                <span className="text-[#FB923C] font-mono-num">80% Creador</span>
+                <span className="text-zinc-300 font-mono-num">20% Alba Fitness</span>
+              </div>
+              <div
+                data-testid="creator-split-bar"
+                className="h-3 w-full rounded-full overflow-hidden flex bg-white/10"
+              >
+                <div className="w-[80%] h-full bg-gradient-to-r from-[#F04E23] to-[#FB923C]" />
+                <div className="w-[20%] h-full bg-zinc-400/50" />
+              </div>
+              <p className="text-xs text-zinc-300">
+                Reparto transparente sobre anuncios verificados en tus videos.
+              </p>
+            </div>
           </div>
         </div>
 
@@ -312,9 +375,9 @@ export const CreatorMonetizationCard: React.FC<CreatorMonetizationCardProps> = (
               key={opt.key}
               type="button"
               onClick={() => setPeriod(opt.key)}
-              className={`min-h-[34px] px-3 rounded-xl text-xs font-semibold transition-colors ${
+              className={`min-h-[40px] px-3.5 rounded-full text-xs font-semibold transition-colors ${
                 period === opt.key
-                  ? 'bg-[#111315] dark:bg-white text-white dark:text-[#111315]'
+                  ? 'bg-[#0F1115] dark:bg-white text-white dark:text-[#0F1115]'
                   : 'bg-[var(--alba-surface-subtle)] text-zinc-600 dark:text-zinc-400 hover:text-[#111315] dark:hover:text-white'
               }`}
             >

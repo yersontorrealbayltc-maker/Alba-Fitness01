@@ -4180,8 +4180,68 @@ export async function createAlbaApp(options?: {
     if (process.env.NODE_ENV !== 'production') {
       const { createServer } = await import('vite');
       const vite = await createServer({
-        server: { middlewareMode: true, hmr: false },
+        server: { middlewareMode: true, hmr: false, ws: false },
         appType: 'spa',
+      });
+      // HMR/WebSocket is disabled in AI Studio preview; serve a WebSocket-free /@vite/client shim
+      // preserving Vite's CSS injection (updateStyle/removeStyle) and no-op HMR API exports.
+      const NO_WS_VITE_CLIENT_SHIM = `
+const sheetsMap = new Map();
+let lastInsertedStyle;
+export function updateStyle(id, content) {
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement('style');
+    style.setAttribute('type', 'text/css');
+    style.setAttribute('data-vite-dev-id', id);
+    style.textContent = content;
+    if (!lastInsertedStyle) {
+      document.head.appendChild(style);
+      setTimeout(() => { lastInsertedStyle = undefined; }, 0);
+    } else {
+      lastInsertedStyle.insertAdjacentElement('afterend', style);
+    }
+    lastInsertedStyle = style;
+  } else if (style.textContent !== content) {
+    style.textContent = content;
+  }
+  sheetsMap.set(id, style);
+}
+export function removeStyle(id) {
+  const style = sheetsMap.get(id);
+  if (style) {
+    document.head.removeChild(style);
+    sheetsMap.delete(id);
+  }
+}
+export function injectQuery(url, queryToInject) {
+  if (!url || !queryToInject) return url;
+  const [pathname, search = ''] = url.split('?');
+  const [cleanSearch, hash = ''] = search.split('#');
+  const nextSearch = cleanSearch ? cleanSearch + '&' + queryToInject : queryToInject;
+  return pathname + '?' + nextSearch + (hash ? '#' + hash : '');
+}
+export function createHotContext() {
+  const noop = () => {};
+  return {
+    data: {},
+    accept: noop,
+    acceptExports: noop,
+    dispose: noop,
+    prune: noop,
+    decline: noop,
+    invalidate: noop,
+    on: noop,
+    off: noop,
+    send: noop,
+  };
+}
+export class ErrorOverlay extends HTMLElement {}
+`;
+      app.get('/@vite/client', (_req: Request, res: Response) => {
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.status(200).send(NO_WS_VITE_CLIENT_SHIM);
       });
       app.use(vite.middlewares);
     } else {

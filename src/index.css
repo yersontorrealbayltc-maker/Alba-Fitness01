@@ -10,23 +10,23 @@
 
     --alba-accent: #F04E23;
     --alba-accent-hover: #DC4118;
-    --alba-accent-soft: rgba(240, 78, 35, 0.10);
-    --alba-canvas: #F5F5F3;
+    --alba-accent-soft: rgba(240, 78, 35, 0.12);
+    --alba-canvas: #F7F7F8;
     --alba-surface: #FFFFFF;
-    --alba-surface-subtle: #F0F0EC;
-    --alba-ink: #0F1115;
-    --alba-ink-secondary: #3E4450;
-    --alba-ink-muted: #5A606B;
-    --alba-hairline: rgba(15, 17, 21, 0.08);
-    --alba-hairline-strong: rgba(15, 17, 21, 0.15);
-    --alba-ring-track: rgba(15, 17, 21, 0.09);
-    --alba-shadow-card: 0 1px 2px rgba(15, 17, 21, 0.03), 0 10px 28px -20px rgba(15, 17, 21, 0.14);
+    --alba-surface-subtle: #F4F4F5;
+    --alba-ink: #09090B;
+    --alba-ink-secondary: #3F3F46;
+    --alba-ink-muted: #52525B;
+    --alba-hairline: rgba(24, 24, 27, 0.09);
+    --alba-hairline-strong: rgba(24, 24, 27, 0.16);
+    --alba-ring-track: rgba(24, 24, 27, 0.09);
+    --alba-shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04), 0 12px 30px -22px rgba(9, 9, 11, 0.16);
     --alba-status-ok: #15803D;
-    --alba-status-ok-bg: rgba(22, 163, 74, 0.09);
+    --alba-status-ok-bg: rgba(22, 163, 74, 0.1);
     --alba-status-warn: #B45309;
     --alba-status-warn-bg: rgba(217, 119, 6, 0.1);
     --alba-status-danger: #B91C1C;
-    --alba-status-danger-bg: rgba(220, 38, 38, 0.09);
+    --alba-status-danger-bg: rgba(220, 38, 38, 0.1);
     --alba-space-xs: 4px;
     --alba-space-sm: 8px;
     --alba-space-md: 16px;
@@ -34,24 +34,24 @@
     --alba-space-xl: 32px;
     --alba-radius-sm: 12px;
     --alba-radius-md: 16px;
-    --alba-radius-lg: 24px;
+    --alba-radius-lg: 22px;
     --alba-radius-xl: 28px;
     --alba-text-min: 12px;
     --alba-touch-min: 48px;
   }
 
   .dark {
-    --alba-accent-soft: rgba(240, 78, 35, 0.16);
-    --alba-canvas: #090B0E;
-    --alba-surface: #12151B;
-    --alba-surface-subtle: #181C24;
-    --alba-ink: #F5F7FA;
-    --alba-ink-secondary: #D1D6DF;
-    --alba-ink-muted: #98A0AC;
+    --alba-accent-soft: rgba(240, 78, 35, 0.18);
+    --alba-canvas: #09090B;
+    --alba-surface: #121215;
+    --alba-surface-subtle: #18181B;
+    --alba-ink: #FAFAFA;
+    --alba-ink-secondary: #D4D4D8;
+    --alba-ink-muted: #A1A1AA;
     --alba-hairline: rgba(255, 255, 255, 0.09);
     --alba-hairline-strong: rgba(255, 255, 255, 0.16);
-    --alba-ring-track: rgba(255, 255, 255, 0.12);
-    --alba-shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 36px -24px rgba(0, 0, 0, 0.78);
+    --alba-ring-track: rgba(255, 255, 255, 0.11);
+    --alba-shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 18px 40px -24px rgba(0, 0, 0, 0.82);
     --alba-status-ok: #4ADE80;
     --alba-status-ok-bg: rgba(34, 197, 94, 0.14);
     --alba-status-warn: #FBBF24;
@@ -192,9 +192,59 @@
 
 /* Dark athletic spotlight surface (stays architectural in both themes) */
 .alba-hero-surface {
-  background: linear-gradient(135deg, #0D1016 0%, #141922 55%, #1A1311 100%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 22px 48px -24px rgba(8, 10, 13, 0.55);
+  background: linear-gradient(135deg, #111115 0%, #151519 56%, #26140D 100%);
+  border: 1px solid rgba(240, 78, 35, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 22px 48px -24px rgba(9, 9, 11, 0.62);
+}
+
+/* Featured Alba Intelligence Hub card surface */
+.alba-intelligence-hero {
+  background: linear-gradient(135deg, #141418 0%, #18181C 58%, rgba(124, 45, 18, 0.58) 100%);
+  border: 1px solid rgba(240, 78, 35, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 42px -22px rgba(240, 78, 35, 0.28);
+}
+
+.alba-ring-transition {
+  transition: stroke-dashoffset 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes albaSoftPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.14);
+    opacity: 0.12;
+  }
+}
+
+.alba-pulse-ring {
+  animation: albaSoftPulse 2.4s ease-in-out infinite;
+}
+
+/* Alba Social animated story ring & orange community accent banner */
+@keyframes albaStoryRingShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.alba-story-ring {
+  background: linear-gradient(135deg, #F04E23, #FB923C, #FACC15, #EA580C);
+  background-size: 200% 200%;
+  animation: albaStoryRingShift 4s ease infinite;
+}
+
+.alba-social-accent-banner {
+  background: linear-gradient(135deg, #F04E23 0%, #EA580C 52%, #C2410C 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 18px 40px -22px rgba(240, 78, 35, 0.45);
 }
 
 /* Subtle tactile hover lift for interactive tiles */
@@ -624,6 +674,12 @@ html.dark.alba-light-mode [class*="shadow-"] {
 html.alba-light-mode .alba-confetti-particle,
 html.alba-light-mode .alba-fire-ember-left,
 html.alba-light-mode .alba-fire-ember-center,
-html.alba-light-mode .alba-fire-ember-right {
+html.alba-light-mode .alba-fire-ember-right,
+html.alba-light-mode .alba-pulse-ring {
   display: none !important;
+}
+
+html.alba-light-mode .alba-story-ring {
+  animation: none !important;
+  background-size: 100% 100% !important;
 }
