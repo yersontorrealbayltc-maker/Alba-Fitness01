@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { detectMobileInstallEnvironment } from '../../src/hooks/usePWAInstall';
+import { buildDynamicAndroidAssetLinks } from '../../server/androidMobileConfig';
 
 const ROOT = process.cwd();
 
@@ -148,9 +149,12 @@ describe('Android & iPhone PWA + Native Packaging Structure', () => {
     expect(cap.server.iosScheme).toBe('https');
 
     const androidManifest = readText('mobile/android/AndroidManifest.xml');
-    expect(androidManifest).toContain('package="com.albafitness.app"');
+    // AGP 8+ forbids deprecated package= attribute in AndroidManifest.xml (namespace/applicationId live in build.gradle)
+    expect(androidManifest).not.toMatch(/<manifest[^>]*\bpackage=/);
     expect(androidManifest).toContain('android.permission.CAMERA');
+    expect(androidManifest).toContain('android.permission.RECORD_AUDIO');
     expect(androidManifest).toContain('android.permission.INTERNET');
+    expect(androidManifest).toContain('android:usesCleartextTraffic="false"');
     expect(androidManifest).toContain('android:autoVerify="true"');
 
     const twa = JSON.parse(readText('mobile/android/twa-manifest.json'));
@@ -166,13 +170,21 @@ describe('Android & iPhone PWA + Native Packaging Structure', () => {
     expect(iosPlist).toContain('ITSAppUsesNonExemptEncryption');
   });
 
-  it('provides valid JSON for Android Digital Asset Links and Apple App Site Association', () => {
+  it('provides valid JSON for Android Digital Asset Links (without placeholders) and Apple App Site Association', () => {
     const assetLinks = JSON.parse(readText('public/.well-known/assetlinks.json'));
     expect(Array.isArray(assetLinks)).toBe(true);
-    expect(assetLinks[0].target.package_name).toBe('com.albafitness.app');
+    expect(JSON.stringify(assetLinks)).not.toContain('REPLACE_WITH');
+
+    const sampleSha =
+      'AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99';
+    const dynamicAssetLinks = buildDynamicAndroidAssetLinks(sampleSha, 'com.albafitness.app', {
+      nodeEnv: 'production',
+    });
+    expect(dynamicAssetLinks?.[0].target.package_name).toBe('com.albafitness.app');
 
     const aasa = JSON.parse(readText('public/.well-known/apple-app-site-association'));
     expect(aasa.applinks.details[0].appIDs[0]).toContain('com.albafitness.app');
     expect(aasa.webcredentials.apps[0]).toContain('com.albafitness.app');
   });
 });
+

@@ -173,5 +173,87 @@ describe('Android APK / Google Play AAB packaging bridge & server config', () =>
       'ai-studio-26611a43-0069-4d7c-9220-ef6e7f278f61'
     );
   });
+
+  it('patches Capacitor android/app/build.gradle unambiguously, placing signingConfig strictly inside buildTypes.release (never signingConfigs.release) and staying idempotent', async () => {
+    const {
+      findGradleBlock,
+      patchAndroidBuildGradle,
+      verifyPatchedBuildGradle,
+    } = await import('../../scripts/prepare-android-release.mjs');
+
+    const sampleCapacitorGradle = `apply plugin: 'com.android.application'
+
+android {
+    namespace "com.albafitness.app"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.albafitness.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+`;
+
+    const patchedOnce = patchAndroidBuildGradle(sampleCapacitorGradle, {
+      expectedAppId: 'com.albafitness.app',
+      versionCode: 7,
+      versionName: '1.2.0',
+    });
+
+    const signingConfigs = findGradleBlock(patchedOnce, 'signingConfigs');
+    expect(signingConfigs).not.toBeNull();
+    const signingRelease = findGradleBlock(
+      patchedOnce,
+      'release',
+      signingConfigs!.openBraceIndex + 1,
+      signingConfigs!.closeBraceIndex
+    );
+    expect(signingRelease).not.toBeNull();
+    expect(signingRelease!.body).toContain('storeFile file(ksPath)');
+    expect(signingRelease!.body).toContain('keyAlias kAlias');
+    expect(signingRelease!.body).not.toContain('signingConfig signingConfigs.release');
+
+    const buildTypes = findGradleBlock(patchedOnce, 'buildTypes');
+    expect(buildTypes).not.toBeNull();
+    const buildTypesRelease = findGradleBlock(
+      patchedOnce,
+      'release',
+      buildTypes!.openBraceIndex + 1,
+      buildTypes!.closeBraceIndex
+    );
+    expect(buildTypesRelease).not.toBeNull();
+    expect(buildTypesRelease!.body).toContain('signingConfig signingConfigs.release');
+    expect(buildTypesRelease!.body).not.toContain('signingConfigs.debug');
+
+    // Idempotent second application produces identical Gradle output
+    const patchedTwice = patchAndroidBuildGradle(patchedOnce, {
+      expectedAppId: 'com.albafitness.app',
+      versionCode: 7,
+      versionName: '1.2.0',
+    });
+    expect(patchedTwice).toBe(patchedOnce);
+
+    // Post-check explicitly rejects mis-injected signingConfig inside signingConfigs.release
+    const brokenGradle = patchedOnce
+      .replace('signingConfig signingConfigs.release', '')
+      .replace('storeFile file(ksPath)', 'storeFile file(ksPath)\n                signingConfig signingConfigs.release');
+    expect(() =>
+      verifyPatchedBuildGradle(brokenGradle, {
+        expectedAppId: 'com.albafitness.app',
+        versionCode: 7,
+        versionName: '1.2.0',
+      })
+    ).toThrow(/signingConfigs\.release/);
+  });
 });
+
 

@@ -14,8 +14,8 @@ coverage/
 .aistudio/
 dist-server/
 dev-dist/
-android/
-assets/
-release-artifacts/
+/android/
+/assets/
+/release-artifacts/
 *.keystore
 *.jks

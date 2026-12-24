@@ -174,7 +174,7 @@ curl -fsSL https://tu-dominio.com/.well-known/assetlinks.json
 4. Completa los campos:
    - `api_base_url`: URL pública HTTPS de tu backend desplegado de Alba Fitness (nunca `http://` ni `localhost`).
    - `build_mode`: `auto` (APK+AAB firmados si los 4 secretos existen, o solo APK debug si no existen), `release_signed_only` (exige los 4 secretos) o `debug_apk_only`.
-   - `app_host`: dominio para App Links (déjalo vacío para usar el mismo host de `api_base_url`).
+   - `app_host`: dominio público de la aplicación para Android App Links, separado del backend `api_base_url` (por defecto `albafitness.app`).
    - `version_name`: versión visible (ej. `1.0.0`).
    - `version_code`: entero estrictamente mayor al de la subida anterior en Play Console (`1`, `2`, `3`...).
 5. Haz clic en **Run workflow** y espera a que finalicen la compilación y validaciones (`aapt2`, `apksigner`, `jarsigner`, manifiesto fusionado e higiene de secretos).

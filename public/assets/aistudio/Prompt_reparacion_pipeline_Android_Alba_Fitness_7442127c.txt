@@ -1,0 +1,129 @@
+PROMPT PARA GOOGLE AI STUDIO — REPARACIÓN SEGURA DEL PIPELINE ANDROID DE ALBA FITNESS
+
+Actúa como ingeniero senior especializado en Capacitor 7, Android Gradle Plugin 8+, GitHub Actions, Gradle, firma Android y pruebas automatizadas.
+
+OBJETIVO
+Reparar el flujo real de compilación Android de Alba Fitness para que GitHub Actions pueda generar y validar el APK y el AAB de distribución, corrigiendo las causas reales de los errores. Trabaja sobre el código existente del repositorio. NO reconstruyas la aplicación ni sustituyas su arquitectura.
+
+CONTEXTO CONFIRMADO
+- Repositorio: yersontorrealbayltc-maker/Alba-Fitness01.
+- Arquitectura prevista: Capacitor, applicationId com.albafitness.app, webDir dist.
+- Workflow: .github/workflows/android-build.yml.
+- Script: scripts/prepare-android-release.mjs.
+- Test que falló: tests/utils/androidPackagingBridge.test.ts.
+- Error observado en CI:
+  ENOENT: no such file or directory, open '.../mobile/android/AndroidManifest.xml'.
+- El script prepare-android-release.mjs exige la plantilla mobile/android/AndroidManifest.xml y valida estos permisos:
+  android.permission.INTERNET
+  android.permission.ACCESS_NETWORK_STATE
+  android.permission.CAMERA
+  android.permission.RECORD_AUDIO
+  android.permission.MODIFY_AUDIO_SETTINGS
+- El manifiesto previamente encontrado tenía package="com.albafitness.app", no tenía RECORD_AUDIO ni MODIFY_AUDIO_SETTINGS y contenía otros permisos/configuraciones que deben revisarse y conservarse cuando sean válidos.
+- Existe public/.well-known/assetlinks.json, pero su huella contiene el marcador REPLACE_WITH_PLAY_APP_SIGNING_SHA256_FINGERPRINT o el archivo podría estar actualmente vacío ([]). No inventes huellas.
+- También se encontró mobile/android/twa-manifest.json con configuración Bubblewrap/TWA y alias antiguo alba-fitness-release. El pipeline actual es Capacitor + Gradle. No mezcles ni migres a Bubblewrap.
+- El backend configurado para la compilación fue https://alba-fitness.ai.studio. El dominio albafitness.app aparece en la configuración de App Links y en URLs de iconos/PWA. Son conceptos distintos: API backend y dominio público de la aplicación.
+- El usuario creó un keystore PKCS12 local con alias alba-upload-key y configuró estos GitHub Actions secrets:
+  ANDROID_KEYSTORE_BASE64
+  ANDROID_KEYSTORE_PASSWORD
+  ANDROID_KEY_ALIAS
+  ANDROID_KEY_PASSWORD
+  No pidas ni imprimas sus valores. No regeneres el keystore ni cambies el alias sin evidencia técnica y autorización explícita.
+- En el workflow se usan api_base_url=https://alba-fitness.ai.studio, build_mode=auto, app_host=alba-fitness.ai.studio, version_name=1.0.0 y version_code=1. Revisa si app_host debe ser el dominio público albafitness.app o el backend; no cambies este valor automáticamente. Determina el dominio correcto a partir de la configuración existente y documenta cualquier ambigüedad antes de modificarlo.
+
+REGLAS INNEGOCIABLES DE SEGURIDAD Y ALCANCE
+1. No reconstruyas ni rediseñes la aplicación.
+2. No borres funcionalidades, archivos ni configuraciones para hacer pasar las pruebas.
+3. No desactives, omitas ni debilites tests, validaciones, verificaciones de firma ni controles de seguridad.
+4. No cambies Firebase, Firestore, su database ID, Firebase Auth, Storage, reglas, MFA/TOTP, secretos de cifrado, Stripe, webhooks, QR Elite, permisos administrativos ni endpoints de negocio.
+5. No cambies applicationId: debe seguir siendo com.albafitness.app.
+6. No habilites tráfico HTTP inseguro ni usesCleartextTraffic=true.
+7. No inventes SHA-256 de certificados ni sustituyas el marcador de assetlinks por una huella ficticia.
+8. No incluyas secretos, contraseñas, keystore, claves privadas ni valores reales en archivos versionados, logs o reportes.
+9. No generes un keystore nuevo. Conserva el alias alba-upload-key configurado por el usuario.
+10. No hagas commit, push, deploy ni publiques APK/AAB. Realiza cambios locales en el entorno de AI Studio y presenta el diff y los resultados para revisión.
+11. No afirmes que algo está corregido si no ejecutaste la prueba o comprobación correspondiente.
+12. No cambies versiones mayores de dependencias ni la arquitectura salvo que una incompatibilidad demostrada lo exija; si lo exige, explica primero el motivo y el impacto.
+
+FASE A — AUDITORÍA DEL ESTADO REAL
+Antes de editar:
+- Inspecciona package.json y lockfile, capacitor.config.json, .github/workflows/android-build.yml, scripts/prepare-android-release.mjs, tests/utils/androidPackagingBridge.test.ts y todos los archivos Android existentes.
+- Comprueba si existe mobile/android/AndroidManifest.xml en el checkout actual y en el historial disponible. No confundas una vista de diff de GitHub con el contenido actual del archivo.
+- Comprueba si existen android/app/build.gradle, android/app/src/main/AndroidManifest.xml, gradle wrapper, recursos y archivos requeridos.
+- Inspecciona todas las referencias a ANDROID_APP_HOST, VITE_API_BASE_URL, api_base_url, app_host, assetlinks.json y applicationId.
+- Identifica qué archivos están realmente versionados, eliminados, ignorados o generados.
+- Revisa el test para conocer exactamente qué archivos, rutas y condiciones espera. No cambies el test para ocultar archivos ausentes.
+- Presenta un diagnóstico breve con causa raíz, archivos afectados y plan mínimo. Después continúa con las correcciones seguras que no dependan de una decisión del usuario. Si una decisión de dominio o certificado es imprescindible, deja esa parte explícitamente pendiente sin inventar datos.
+
+FASE B — MANIFIESTO ANDROID
+- Recupera el manifiesto desde el historial Git o la fuente original del proyecto si está disponible. No inventes una plantilla nueva si existe una versión original recuperable.
+- Debe quedar versionado exactamente en mobile/android/AndroidManifest.xml si esa es la ruta que el script y el test exigen.
+- Conserva las funciones y permisos legítimos existentes, incluyendo cámara, biometría, notificaciones, vibración, FileProvider, launcher y App Links, siempre que sean compatibles con el proyecto.
+- Elimina el atributo package del elemento manifest si la validación AGP 8+ lo exige; applicationId permanece en Gradle/Capacitor.
+- Asegura que estén los cinco permisos requeridos por el script: INTERNET, ACCESS_NETWORK_STATE, CAMERA, RECORD_AUDIO y MODIFY_AUDIO_SETTINGS. Evita duplicados.
+- Mantén los usos de hardware opcionales con android:required="false".
+- No habilites cleartext traffic.
+- Verifica que las referencias a @mipmap/ic_launcher, @mipmap/ic_launcher_round, @style/AppTheme, @style/AppTheme.NoActionBarLaunch y @xml/file_paths existan o sean generadas por el proceso correcto.
+- Asegura que el App Link use el host público correcto, no asumas que el host de la API backend es el host de la aplicación.
+- No alteres permisos no relacionados ni agregues permisos amplios innecesarios.
+
+FASE C — SCRIPT prepare-android-release.mjs
+Audita y corrige scripts/prepare-android-release.mjs con cambios mínimos:
+- Mantén la idempotencia.
+- Mantén las validaciones HTTPS, host privado/local, appId, webDir, recursos y permisos.
+- Comprueba que ANDROID_KEYSTORE_BASE64 del workflow se decodifica a un archivo temporal seguro y que el workflow exporta ANDROID_KEYSTORE_PATH para el script. El script actualmente exige ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS y ANDROID_KEY_PASSWORD; alinea el workflow y el script sin exponer secretos.
+- Revisa especialmente la inserción del bloque Gradle de firma. Actualmente se inserta signingConfigs { release { ... } } y después se hace un replace global /release\s*\{/. Esto puede modificar el primer bloque release recién insertado en lugar de buildTypes { release { ... } }. Corrige esto usando una transformación robusta, inequívoca e idempotente. La configuración signingConfig signingConfigs.release debe quedar dentro de buildTypes.release, nunca dentro de signingConfigs.release.
+- No uses reemplazos regex ambiguos que puedan modificar el bloque equivocado.
+- Verifica el resultado Gradle después de modificarlo y falla claramente si no se pudo aplicar la configuración esperada.
+- Nunca permitas fallback silencioso a firma debug cuando se solicita distribución/release.
+- Asegura que los valores versionCode/versionName se actualicen de forma idempotente y validada.
+- Revisa que no se modifiquen archivos protegidos del backend.
+
+FASE D — ASSET LINKS Y DOMINIOS
+- Comprueba qué archivo exacto valida el test: public/.well-known/assetlinks.json u otra ruta. Mantén coherencia con el test y con el servidor estático.
+- Verifica que public/.well-known/assetlinks.json sea JSON válido y tenga el formato Digital Asset Links esperado.
+- Nunca dejes que un marcador como REPLACE_WITH_PLAY_APP_SIGNING_SHA256_FINGERPRINT se trate como una huella real ni inventes una huella.
+- Si el proyecto dispone de un mecanismo seguro para generar assetlinks desde configuración de entorno, úsalo sin imprimir ni versionar secretos. Si no dispone de la huella real de Play App Signing, deja un estado explícito de configuración pendiente y documenta exactamente dónde obtenerla en Play Console.
+- No reemplaces el archivo por [] para hacer pasar un test.
+- Verifica que la ruta pública se sirva como https://albafitness.app/.well-known/assetlinks.json si albafitness.app es el dominio canónico configurado. Si el dominio canónico real es otro, no lo cambies sin evidencia; informa la discrepancia.
+- Mantén separadas la URL de backend (VITE_API_BASE_URL) y el host público para App Links (ANDROID_APP_HOST).
+- Revisa la configuración del workflow: app_host debe ser el host público de la aplicación y api_base_url debe ser el backend. No los intercambies.
+- Si hace falta una huella Play App Signing que el usuario todavía no tiene, completa las otras reparaciones y deja esta verificación pendiente, explicando que requiere el certificado real.
+
+FASE E — GITHUB ACTIONS Y FIRMA
+- Revisa .github/workflows/android-build.yml de principio a fin.
+- Comprueba que build_mode=auto use los cuatro secrets existentes y que, cuando están presentes, se genere release firmado APK+AAB.
+- Verifica el paso de Base64 a keystore temporal, permisos del archivo y limpieza al terminar el job.
+- Verifica que ANDROID_KEY_ALIAS se use sin sobrescribirlo.
+- Verifica que ANDROID_KEYSTORE_PATH apunte al archivo temporal real.
+- Verifica que los secretos no se impriman ni se pasen como argumentos visibles en logs.
+- Mantén la validación de keystore y la comprobación final de firmas.
+- Comprueba la compatibilidad de setup-android y SDK packages con el runner actual. No cambies una acción que ya funciona sin una razón demostrable.
+- Mantén la subida de artefactos y asegúrate de que el workflow falle si el APK/AAB no existe, está vacío o no está firmado cuando se exige firma release.
+
+FASE F — TESTS Y VALIDACIÓN
+Después de los cambios:
+1. Ejecuta el test específico:
+   npx vitest run tests/utils/androidPackagingBridge.test.ts
+2. Ejecuta el conjunto de tests pertinente del proyecto.
+3. Ejecuta npm run build.
+4. Ejecuta npm run android:prepare -- --distribution si el entorno dispone de las dependencias y variables necesarias. Si faltan secretos o el keystore no está disponible en AI Studio, no inventes valores: ejecuta las validaciones que sí sean posibles y explica qué queda para GitHub Actions.
+5. Si Android SDK/Gradle están disponibles, ejecuta la compilación correspondiente. No afirmes que generaste APK/AAB si no se generaron realmente.
+6. Comprueba con git diff --check y revisa el diff completo.
+7. Verifica que los cambios no afectaron Firebase, Auth, Firestore, Storage, reglas, MFA, Stripe, webhooks ni QR Elite.
+8. No reduzcas ni elimines expectativas de tests. Si un test tiene una expectativa obsoleta, demuestra por qué y actualízala solo si el comportamiento correcto está documentado y protegido por otra prueba.
+
+RESULTADO QUE DEBES ENTREGAR
+Al terminar, presenta:
+- Causa raíz de cada fallo encontrado.
+- Lista exacta de archivos modificados, creados o recuperados.
+- Explicación de cada cambio.
+- Diff o resumen verificable de los cambios.
+- Comandos ejecutados y resultado real de cada uno.
+- Tests aprobados/fallidos, con cifras.
+- Estado de compilación: no ejecutada, APK generado, AAB generado o ambos; nunca supongas.
+- Configuraciones externas pendientes, especialmente huella real de Play App Signing y cualquier decisión de dominio.
+- Confirmación explícita de que no modificaste las áreas protegidas.
+
+IMPORTANTE
+Primero inspecciona el repositorio real. No inventes archivos, resultados, certificados, dominios ni pruebas. Prioriza recuperar archivos originales del historial y realizar cambios mínimos, reversibles y verificables. No hagas deploy ni push.

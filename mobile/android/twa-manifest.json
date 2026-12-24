@@ -1,0 +1,67 @@
+{
+  "packageId": "com.albafitness.app",
+  "host": "albafitness.app",
+  "name": "Alba Fitness",
+  "launcherName": "Alba Fitness",
+  "display": "standalone",
+  "themeColor": "#0A0C0F",
+  "themeColorDark": "#080A0D",
+  "navigationColor": "#0A0C0F",
+  "navigationColorDark": "#080A0D",
+  "navigationDividerColor": "#141820",
+  "navigationDividerColorDark": "#141820",
+  "backgroundColor": "#080A0D",
+  "enableNotifications": true,
+  "startUrl": "/?source=twa",
+  "iconUrl": "https://albafitness.app/pwa-512x512.png",
+  "maskableIconUrl": "https://albafitness.app/pwa-maskable-512x512.png",
+  "monochromeIconUrl": "https://albafitness.app/pwa-192x192.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./alba-upload-key.jks",
+    "alias": "alba-upload-key"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Entrenar Hoy",
+      "shortName": "Entrenar",
+      "url": "/?tab=routines",
+      "chosenIconUrl": "https://albafitness.app/pwa-192x192.png"
+    },
+    {
+      "name": "Alba Intelligence",
+      "shortName": "Coach IA",
+      "url": "/?tab=intelligence",
+      "chosenIconUrl": "https://albafitness.app/pwa-192x192.png"
+    },
+    {
+      "name": "Calendario",
+      "shortName": "Calendario",
+      "url": "/?tab=calendar",
+      "chosenIconUrl": "https://albafitness.app/pwa-192x192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://albafitness.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": false
+    },
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://albafitness.app/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": []
+}

@@ -17,9 +17,9 @@ on:
           - release_signed_only
           - debug_apk_only
       app_host:
-        description: 'Dominio para Android App Links (opcional; por defecto el host de api_base_url)'
+        description: 'Dominio público de la aplicación para Android App Links (separado del backend api_base_url; por defecto albafitness.app)'
         required: false
-        default: ''
+        default: 'albafitness.app'
         type: string
       version_name:
         description: 'Nombre de versión visible (ej. 1.0.0)'
@@ -81,8 +81,8 @@ jobs:
               process.exit(1);
             }
             const cleanUrl = (parsed.origin + parsed.pathname).replace(/\/+$/, "");
-            const rawAppHost = (process.env.INPUT_APP_HOST || "").trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "") || parsed.hostname;
-            if (!/^[a-zA-Z0-9.-]+$/.test(rawAppHost) || blocked.includes(rawAppHost.toLowerCase())) {
+            const rawAppHost = (process.env.INPUT_APP_HOST || "").trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "") || "albafitness.app";
+            if (!/^[a-zA-Z0-9.-]+$/.test(rawAppHost) || blocked.includes(rawAppHost.toLowerCase()) || rawAppHost.toLowerCase().endsWith(".local") || rawAppHost.toLowerCase().endsWith(".localhost")) {
               console.error("ERROR: app_host inválido para App Links: " + rawAppHost);
               process.exit(1);
             }
@@ -155,11 +155,11 @@ jobs:
       - name: Verify TypeScript and tests before Android packaging
         run: |
           npm run lint
-          npx vitest run tests/utils/androidPackagingBridge.test.ts
+          npx vitest run tests/utils/androidPackagingBridge.test.ts tests/mobile/mobileInstallArchitecture.test.ts
 
       - name: Install Capacitor Android build toolchain (build-time only)
         run: |
-          npm install --no-save @capacitor/core@^7.0.0 @capacitor/cli@^7.0.0 @capacitor/android@^7.0.0 @capacitor/assets@^3.0.5
+          npm install --no-save --no-package-lock @capacitor/core@^7.0.0 @capacitor/cli@^7.0.0 @capacitor/android@^7.0.0 @capacitor/assets@^3.0.5
 
       - name: Decode and validate release keystore (only when all 4 secrets exist)
         id: keystore
@@ -173,15 +173,16 @@ jobs:
           KS_FILE="$RUNNER_TEMP/alba-release.keystore"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KS_FILE"
           chmod 600 "$KS_FILE"
-          # Verify keystore readability and alias existence without leaking secrets
-          keytool -list -keystore "$KS_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          test -s "$KS_FILE" || { echo "ERROR: El keystore decodificado está vacío."; exit 1; }
+          # Verify keystore readability and alias existence reading password from env (never argv)
+          keytool -list -keystore "$KS_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null
           echo "path=$KS_FILE" >> "$GITHUB_OUTPUT"
           echo "Keystore validado correctamente para alias configurado."
 
       - name: Run npm run android:prepare (build production frontend + sync Capacitor Android)
         env:
           VITE_API_BASE_URL: ${{ steps.preflight.outputs.api_base_url }}
-          VITE_APP_URL: ${{ steps.preflight.outputs.api_base_url }}
+          VITE_APP_URL: https://${{ steps.preflight.outputs.app_host }}
           ANDROID_APP_HOST: ${{ steps.preflight.outputs.app_host }}
           ANDROID_VERSION_NAME: ${{ steps.preflight.outputs.version_name }}
           ANDROID_VERSION_CODE: ${{ steps.preflight.outputs.version_code }}
@@ -230,8 +231,8 @@ jobs:
           if [ "$SIGNED_RELEASE" = "true" ]; then
             APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
             AAB_SRC="android/app/build/outputs/bundle/release/app-release.aab"
-            test -f "$APK_SRC" || { echo "ERROR: Falta APK release firmado en $APK_SRC"; exit 1; }
-            test -f "$AAB_SRC" || { echo "ERROR: Falta AAB release firmado en $AAB_SRC"; exit 1; }
+            test -s "$APK_SRC" || { echo "ERROR: Falta o está vacío el APK release firmado en $APK_SRC"; exit 1; }
+            test -s "$AAB_SRC" || { echo "ERROR: Falta o está vacío el AAB release firmado en $AAB_SRC"; exit 1; }
 
             # 1. Verify applicationId === com.albafitness.app
             BADGING="$("$AAPT2" dump badging "$APK_SRC")"
@@ -257,7 +258,7 @@ jobs:
             cp "$AAB_SRC" "release-artifacts/aab/alba-fitness-v${VERSION_NAME}-c${VERSION_CODE}-playstore-signed.aab"
           else
             APK_SRC="android/app/build/outputs/apk/debug/app-debug.apk"
-            test -f "$APK_SRC" || { echo "ERROR: Falta APK debug en $APK_SRC"; exit 1; }
+            test -s "$APK_SRC" || { echo "ERROR: Falta o está vacío el APK debug en $APK_SRC"; exit 1; }
 
             BADGING="$("$AAPT2" dump badging "$APK_SRC")"
             echo "$BADGING" | grep -q "package: name='com.albafitness.app'" || {
