@@ -2893,37 +2893,18 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             </Suspense>
           )}
 
-          {todayRoutines.length > 0 && (
-            <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1 min-w-0">
-                <p className="text-xs font-semibold text-[#F04E23]">
-                  Programada para hoy · {DAY_LABELS[todayDayCode]}
-                </p>
-                <h2 className="font-display text-xl font-bold text-[var(--alba-ink)] truncate">
-                  {todayRoutines[0].title}
-                </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono-num">
-                  {todayRoutines[0].exercises.length} ejercicios · ~{todayRoutines[0].estimatedMinutes} min
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => startWorkout(todayRoutines[0])}
-                className="min-h-[44px] px-5 rounded-xl bg-[#F04E23] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#DC4118] transition-colors shrink-0"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                Iniciar ahora
-              </button>
-            </section>
-          )}
           <AutonomousTrainingCommandPanel
             profile={profile}
+            trainingPrograms={trainingPrograms}
             routines={uniquePrimaryRoutines}
             logs={logs}
             liftLogs={liftLogs}
             weights={weights}
+            restDayCodes={userAppPrefs?.restDayCodes}
+            coachMemory={coachMemory}
             onStartRoutine={(r) => startWorkout(r)}
             onAskAlba={() => setActiveDrawer('hub')}
+            onOpenPrograms={() => setTrainingSection('programs')}
           />
         </div>
       )}
@@ -2948,16 +2929,34 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
 
       {/* SECCIÓN 2: MIS RUTINAS */}
       {trainingSection === 'routines' && (
-        <div className="space-y-5">
-          <AutonomousTrainingCommandPanel
-            profile={profile}
-            routines={uniquePrimaryRoutines}
-            logs={logs}
-            liftLogs={liftLogs}
-            weights={weights}
-            onStartRoutine={(r) => startWorkout(r)}
-            onAskAlba={() => setActiveDrawer('hub')}
-          />
+        <div className="space-y-4">
+          <div
+            data-testid="routines-template-role-banner"
+            className="rounded-2xl border border-[var(--alba-hairline)] bg-[var(--alba-surface)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+          >
+            <p className="text-[var(--alba-ink-secondary)]">
+              <strong className="text-[var(--alba-ink)]">Biblioteca de plantillas de rutina:</strong>{' '}
+              reutiliza o edita sesiones sueltas. La planificación semanal y replanificación viven en{' '}
+              <strong className="text-[var(--alba-ink)]">Hoy</strong> y{' '}
+              <strong className="text-[var(--alba-ink)]">Mis programas</strong>.
+            </p>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setTrainingSection('today')}
+                className="min-h-[40px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] font-semibold text-[var(--alba-ink)] hover:border-[#F04E23]"
+              >
+                Ir a Hoy
+              </button>
+              <button
+                type="button"
+                onClick={() => setTrainingSection('programs')}
+                className="min-h-[40px] px-3 rounded-xl bg-[#F04E23] text-white font-semibold hover:bg-[#D94017]"
+              >
+                Ver programas ({activeProgramsCount})
+              </button>
+            </div>
+          </div>
           <MyRoutinesSection
           profile={profile}
           routines={routines}

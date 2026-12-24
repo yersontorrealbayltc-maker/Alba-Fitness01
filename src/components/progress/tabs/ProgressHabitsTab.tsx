@@ -136,8 +136,13 @@ export const ProgressHabitsTab: React.FC<ProgressHabitsTabProps> = React.memo(
       return flags;
     }, [validLogs, todayKey]);
 
-    // 4. Weekly Attendance vs Target
-    const weeklyTarget = Math.max(1, profile.weeklyTargetDays || 4);
+    // 4. Weekly Attendance vs Target (never invent a default weekly target)
+    const weeklyTarget =
+      typeof profile.weeklyTargetDays === 'number' &&
+      Number.isFinite(profile.weeklyTargetDays) &&
+      profile.weeklyTargetDays >= 1
+        ? Math.min(7, Math.round(profile.weeklyTargetDays))
+        : null;
     const weekDates = useMemo(() => getCurrentWeekDates(), []);
     const weekBars = useMemo(() => {
       const dateSet = new Set(validLogs.map((l) => l.dateKey));
@@ -242,9 +247,15 @@ export const ProgressHabitsTab: React.FC<ProgressHabitsTabProps> = React.memo(
           kicker="Meta semanal"
           icon={<Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
           title="Asistencia semanal vs. meta"
-          value={`${thisWeekCount} / ${weeklyTarget} días`}
+          value={
+            weeklyTarget !== null
+              ? `${thisWeekCount} / ${weeklyTarget} días`
+              : `${thisWeekCount} ${thisWeekCount === 1 ? 'día' : 'días'}`
+          }
           helper={
-            thisWeekCount >= weeklyTarget
+            weeklyTarget === null
+              ? 'Sin meta semanal configurada en tu perfil'
+              : thisWeekCount >= weeklyTarget
               ? 'Meta semanal cumplida'
               : `Faltan ${weeklyTarget - thisWeekCount} sesiones esta semana`
           }

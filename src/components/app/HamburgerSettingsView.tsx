@@ -247,7 +247,13 @@ export const HamburgerSettingsView: React.FC<HamburgerSettingsViewProps> = ({
   const [coverUrlInput, setCoverUrlInput] = useState(profile.coverUrl || '');
   const [goal, setGoal] = useState<FitnessGoal>(profile.goal);
   const [level, setLevel] = useState<FitnessLevel>(profile.level);
-  const [weeklyTargetDays, setWeeklyTargetDays] = useState<number>(profile.weeklyTargetDays || 4);
+  const normalizeSettingsWeeklyTarget = (raw: unknown): number | null =>
+    typeof raw === 'number' && Number.isFinite(raw) && raw >= 1
+      ? Math.min(7, Math.round(raw))
+      : null;
+  const [weeklyTargetDays, setWeeklyTargetDays] = useState<number | null>(() =>
+    normalizeSettingsWeeklyTarget(profile.weeklyTargetDays)
+  );
   const [heightCm, setHeightCm] = useState<string>(
     profile.heightCm ? String(profile.heightCm) : ''
   );
@@ -363,7 +369,7 @@ export const HamburgerSettingsView: React.FC<HamburgerSettingsViewProps> = ({
     setCoverUrlInput(profile.coverUrl || '');
     setGoal(profile.goal);
     setLevel(profile.level);
-    setWeeklyTargetDays(profile.weeklyTargetDays || 4);
+    setWeeklyTargetDays(normalizeSettingsWeeklyTarget(profile.weeklyTargetDays));
     setHeightCm(profile.heightCm ? String(profile.heightCm) : '');
     setAgeInput(profile.age ? String(profile.age) : '');
     setNotificationsEnabled(profile.notificationsEnabled ?? true);
@@ -460,6 +466,14 @@ export const HamburgerSettingsView: React.FC<HamburgerSettingsViewProps> = ({
       return;
     }
 
+    if (weeklyTargetDays === null || weeklyTargetDays < 1 || weeklyTargetDays > 7) {
+      setProfileFeedback({
+        type: 'error',
+        text: 'Selecciona tu meta semanal de días (entre 1 y 7) antes de guardar.',
+      });
+      return;
+    }
+
     setSavingProfile(true);
     try {
       const cleanName = displayName.trim() || profile.displayName;
@@ -473,7 +487,7 @@ export const HamburgerSettingsView: React.FC<HamburgerSettingsViewProps> = ({
         coverUrl: coverUrlInput,
         goal,
         level,
-        weeklyTargetDays: Math.min(7, Math.max(1, Math.round(weeklyTargetDays || 4))),
+        weeklyTargetDays: Math.min(7, Math.max(1, Math.round(weeklyTargetDays))),
         inactivityThresholdDays: Math.min(
           SCHEMA_BOUNDS.MAX_INACTIVITY_DAYS,
           Math.max(SCHEMA_BOUNDS.MIN_INACTIVITY_DAYS, Math.round(inactivityDays || 3))
@@ -993,6 +1007,7 @@ export const HamburgerSettingsView: React.FC<HamburgerSettingsViewProps> = ({
             <div>
               <span className="block text-xs font-semibold text-[var(--alba-muted)] mb-2">
                 Meta semanal (días entrenando)
+                {weeklyTargetDays === null ? ' · Sin configurar' : ''}
               </span>
               <div className="grid grid-cols-7 gap-1.5">
                 {[1, 2, 3, 4, 5, 6, 7].map((d) => (

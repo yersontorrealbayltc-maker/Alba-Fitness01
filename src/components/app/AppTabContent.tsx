@@ -667,6 +667,7 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
               liftLogs={liftLogs}
               nutritionLogs={nutritionLogs}
               routines={routines}
+              trainingPrograms={trainingPrograms}
               monetizationSettings={monetizationSettings}
               onSaveAttendance={async (dateKey, payload) => {
                 await saveAttendanceLog(user.uid, dateKey, payload, logs);

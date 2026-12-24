@@ -257,9 +257,15 @@ export const MonthlyReportCard: React.FC<MonthlyReportCardProps> = ({
               <p className={`text-xs ${ALBA_CLASSES.textMuted}`}>Sesiones del mes</p>
               <p className={`mt-1 font-display text-lg font-bold font-mono-num ${ALBA_CLASSES.textPrimary}`}>
                 {summary.sessionsCount}
-                <span className={`text-xs font-normal ${ALBA_CLASSES.textMuted}`}>
-                  {' '}/ {summary.monthlyTargetSessions}
-                </span>
+                {summary.monthlyTargetSessions !== null ? (
+                  <span className={`text-xs font-normal ${ALBA_CLASSES.textMuted}`}>
+                    {' '}/ {summary.monthlyTargetSessions}
+                  </span>
+                ) : (
+                  <span className={`text-xs font-normal ${ALBA_CLASSES.textMuted}`}>
+                    {' '}sin meta
+                  </span>
+                )}
               </p>
             </div>
             <div className="rounded-2xl bg-[var(--alba-surface-subtle)] p-3.5">

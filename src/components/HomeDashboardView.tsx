@@ -266,6 +266,12 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
     });
   }, [loggedDateSet, logs, todayKey]);
 
+  const normalizedWeeklyTarget = useMemo<number | null>(() => {
+    const raw = profile.weeklyTargetDays;
+    if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 1) return null;
+    return Math.min(7, Math.round(raw));
+  }, [profile.weeklyTargetDays]);
+
   const weekSummary = useMemo(() => {
     const weekDateObjs = getCurrentWeekDates();
     const weekDates = new Set(weekDateObjs.map((d) => toDateKey(d)));
@@ -273,9 +279,10 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
     const doneThisWeek = weekLogs.length;
     const weekMinutes = weekLogs.reduce((acc, l) => acc + Math.max(0, l.durationMinutes || 0), 0);
     const compliance = computeWeeklyCompliance(routines, logs, weekDateObjs);
-    const target = profile.weeklyTargetDays || 4;
-    const goalPct = Math.min(100, Math.round((doneThisWeek / Math.max(1, target)) * 100));
-    const remaining = Math.max(0, target - doneThisWeek);
+    const target = normalizedWeeklyTarget;
+    const goalPct =
+      target !== null ? Math.min(100, Math.round((doneThisWeek / target) * 100)) : 0;
+    const remaining = target !== null ? Math.max(0, target - doneThisWeek) : null;
     return {
       doneThisWeek,
       weekMinutes,
@@ -284,7 +291,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
       compliancePct: compliance.compliancePct,
       goalPct,
     };
-  }, [logs, routines, profile.weeklyTargetDays]);
+  }, [logs, routines, normalizedWeeklyTarget]);
 
   const attendanceMetrics = useMemo(() => {
     const sortedUnique = Array.from(loggedDateSet).sort();
@@ -314,7 +321,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   const recentWeeks = useMemo(() => {
     const currentWeekDates = getCurrentWeekDates();
     const currentMonday = currentWeekDates[0];
-    const target = Math.max(1, profile.weeklyTargetDays || 4);
+    const target = normalizedWeeklyTarget;
 
     return [0, 1, 2, 3].map((weeksAgo) => {
       const start = new Date(currentMonday);
@@ -330,7 +337,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
       }
 
       const completedDays = Array.from(dateKeys).filter((key) => loggedDateSet.has(key)).length;
-      const pct = Math.min(100, Math.round((completedDays / target) * 100));
+      const pct = target !== null ? Math.min(100, Math.round((completedDays / target) * 100)) : null;
       const label =
         weeksAgo === 0
           ? 'Esta semana'
@@ -346,14 +353,14 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         completedDays,
         target,
         pct,
-        goalMet: completedDays >= target,
+        goalMet: target !== null ? completedDays >= target : false,
         isCurrent: weeksAgo === 0,
       };
     });
-  }, [loggedDateSet, profile.weeklyTargetDays]);
+  }, [loggedDateSet, normalizedWeeklyTarget]);
 
   const recentWeeksChrono = useMemo(() => [...recentWeeks].reverse(), [recentWeeks]);
-  const chartMaxDays = Math.max(7, weekSummary.target + 1);
+  const chartMaxDays = Math.max(7, (weekSummary.target ?? 0) + 1);
 
   const todayWeekday = useMemo(() => {
     const dayIndex = new Date().getDay();
@@ -594,13 +601,23 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                 size={116}
                 strokeWidth={10}
                 tone="accent"
-                sublabel={`${weekSummary.doneThisWeek} / ${weekSummary.target} días`}
-                ariaLabel={`Meta semanal ${weekSummary.goalPct}%`}
+                sublabel={
+                  weekSummary.target !== null
+                    ? `${weekSummary.doneThisWeek} / ${weekSummary.target} días`
+                    : `${weekSummary.doneThisWeek} ${weekSummary.doneThisWeek === 1 ? 'día' : 'días'}`
+                }
+                ariaLabel={
+                  weekSummary.target !== null
+                    ? `Meta semanal ${weekSummary.goalPct}%`
+                    : 'Sin meta semanal configurada'
+                }
               />
 
               <div className="min-w-0 flex-1 space-y-2.5">
                 <p className={`text-sm font-semibold ${ALBA_CLASSES.textPrimary} leading-snug`}>
-                  {weekSummary.remaining === 0
+                  {weekSummary.remaining === null
+                    ? 'Aún no defines una meta semanal. Configúrala en tu perfil para medir cumplimiento.'
+                    : weekSummary.remaining === 0
                     ? '¡Meta semanal cumplida!'
                     : weekSummary.remaining === 1
                     ? 'Solo 1 sesión más para cumplir tu meta semanal.'
@@ -859,7 +876,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             </div>
             <div className="flex items-center gap-3">
               <span className={`font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}>
-                Meta: {weekSummary.target} d/sem
+                {weekSummary.target !== null ? `Meta: ${weekSummary.target} d/sem` : 'Sin meta semanal'}
               </span>
               <Button
                 variant="ghost"
@@ -876,19 +893,21 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           {/* Orange Bar Chart with Dashed Target Reference Line */}
           <div className="px-5 sm:px-6 pb-5">
             <div className="relative pt-4 pb-2 pl-7">
-              <div
-                aria-hidden="true"
-                className="absolute left-7 right-0 border-t border-dashed border-[var(--alba-ink-muted)]/45 pointer-events-none"
-                style={{
-                  bottom: `${28 + Math.min(100, (weekSummary.target / chartMaxDays) * 100) * 1.04}px`,
-                }}
-              />
+              {weekSummary.target !== null && (
+                <div
+                  aria-hidden="true"
+                  className="absolute left-7 right-0 border-t border-dashed border-[var(--alba-ink-muted)]/45 pointer-events-none"
+                  style={{
+                    bottom: `${28 + Math.min(100, (weekSummary.target / chartMaxDays) * 100) * 1.04}px`,
+                  }}
+                />
+              )}
               <div
                 aria-hidden="true"
                 className={`absolute left-0 top-4 bottom-7 flex flex-col justify-between text-xs font-mono-num ${ALBA_CLASSES.textMuted}`}
               >
                 <span>{chartMaxDays}</span>
-                <span>{weekSummary.target}</span>
+                <span>{weekSummary.target !== null ? weekSummary.target : ''}</span>
                 <span>0</span>
               </div>
 
@@ -920,7 +939,11 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                               : 'bg-[#F04E23]/80'
                           }`}
                           style={{ height: `${heightPct}%` }}
-                          title={`${week.label}: ${week.completedDays}/${week.target} días`}
+                          title={
+                            week.target !== null
+                              ? `${week.label}: ${week.completedDays}/${week.target} días`
+                              : `${week.label}: ${week.completedDays} días (sin meta)`
+                          }
                         />
                       </div>
                     </div>
@@ -965,12 +988,14 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                         : ALBA_CLASSES.textPrimary
                     }`}
                   >
-                    {week.completedDays}/{week.target} días
+                    {week.target !== null
+                      ? `${week.completedDays}/${week.target} días`
+                      : `${week.completedDays} ${week.completedDays === 1 ? 'día' : 'días'}`}
                   </span>
                   <span
                     className={`ml-2 font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}
                   >
-                    {week.pct}%
+                    {week.pct !== null ? `${week.pct}%` : 'Sin meta'}
                   </span>
                 </div>
               </div>

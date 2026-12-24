@@ -1882,22 +1882,20 @@ export const AlbaFoodScanner: React.FC<AlbaFoodScannerProps> = ({
   };
 
   const updateWaterMl = (deltaMl: number) => {
-    setWaterMl((prev) => {
-      const next = Math.max(0, Math.min(12000, prev + deltaMl));
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem(getWaterStorageKey(userId, todayKey), String(next));
-          window.dispatchEvent(
-            new CustomEvent(HYDRATION_SYNC_EVENT, {
-              detail: { userId, dateKey: todayKey, ml: next },
-            })
-          );
-        } catch {
-          // ignore storage quota errors
-        }
+    const next = Math.max(0, Math.min(12000, waterMl + deltaMl));
+    setWaterMl(next);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(getWaterStorageKey(userId, todayKey), String(next));
+        window.dispatchEvent(
+          new CustomEvent(HYDRATION_SYNC_EVENT, {
+            detail: { userId, dateKey: todayKey, ml: next },
+          })
+        );
+      } catch {
+        // ignore storage quota errors
       }
-      return next;
-    });
+    }
   };
 
   const handleSaveAsMealTemplate = () => {
@@ -1929,17 +1927,18 @@ export const AlbaFoodScanner: React.FC<AlbaFoodScannerProps> = ({
       totalFatG: stagedTotals.fatG,
       createdAtIso: new Date().toISOString(),
     };
-    setSavedMeals((prev) => {
-      const next = [nextTemplate, ...prev.filter((m) => m.title.toLowerCase() !== nextTemplate.title.toLowerCase())].slice(0, 25);
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem(getSavedMealsStorageKey(userId), JSON.stringify(next));
-        } catch {
-          // ignore storage quota errors
-        }
+    const nextSavedMeals = [
+      nextTemplate,
+      ...savedMeals.filter((m) => m.title.toLowerCase() !== nextTemplate.title.toLowerCase()),
+    ].slice(0, 25);
+    setSavedMeals(nextSavedMeals);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(getSavedMealsStorageKey(userId), JSON.stringify(nextSavedMeals));
+      } catch {
+        // ignore storage quota errors
       }
-      return next;
-    });
+    }
     setSuccessMsg(`Plantilla "${nextTemplate.title}" guardada en "Mis comidas" para reutilizarla con un toque.`);
   };
 
@@ -2235,17 +2234,15 @@ export const AlbaFoodScanner: React.FC<AlbaFoodScannerProps> = ({
   };
 
   const handleDeleteSavedMeal = (templateId: string) => {
-    setSavedMeals((prev) => {
-      const next = prev.filter((m) => m.id !== templateId);
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem(getSavedMealsStorageKey(userId), JSON.stringify(next));
-        } catch {
-          // ignore
-        }
+    const next = savedMeals.filter((m) => m.id !== templateId);
+    setSavedMeals(next);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(getSavedMealsStorageKey(userId), JSON.stringify(next));
+      } catch {
+        // ignore
       }
-      return next;
-    });
+    }
   };
 
   const updateStagedNutrient = (

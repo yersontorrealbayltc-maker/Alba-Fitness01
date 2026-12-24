@@ -67,6 +67,12 @@ import {
   type HybridCoachAdaptInput,
 } from './server/geminiService.js';
 import { analyzeNutritionLabelWithGemini } from './server/gemini/nutritionLabelService.js';
+import { normalizeIncomingWeeklyTargetDays } from './server/gemini/typesAndConfig.js';
+import {
+  consumeCoachTtsQuota,
+  synthesizeCoachSpeechWithGemini,
+  withCoachTtsConcurrencyGuard,
+} from './server/gemini/ttsService.js';
 import { getUnlimitedFoodScannerUsage } from './server/foodScanner/foodScannerCore.js';
 import { sanitizeVisualCalibration } from './shared/portionEstimationEngine.js';
 import {
@@ -2766,7 +2772,7 @@ export async function createAlbaApp(options?: {
       recentSessionDates: Array.isArray(rawCtx.recentSessionDates)
         ? rawCtx.recentSessionDates.filter((d): d is string => typeof d === 'string').slice(0, 14)
         : [],
-      weeklyTargetDays: Math.max(1, Math.min(7, Number(rawCtx.weeklyTargetDays) || 4)),
+      weeklyTargetDays: normalizeIncomingWeeklyTargetDays(rawCtx.weeklyTargetDays),
       liftLogsCount: Math.max(0, Number(rawCtx.liftLogsCount) || 0),
       topLifts: Array.isArray(rawCtx.topLifts)
         ? rawCtx.topLifts
@@ -3038,7 +3044,7 @@ export async function createAlbaApp(options?: {
           recentSessionDates: Array.isArray(rawCtx.recentSessionDates)
             ? rawCtx.recentSessionDates.filter((d): d is string => typeof d === 'string').slice(0, 14)
             : [],
-          weeklyTargetDays: Math.max(1, Math.min(7, Number(rawCtx.weeklyTargetDays) || 4)),
+          weeklyTargetDays: normalizeIncomingWeeklyTargetDays(rawCtx.weeklyTargetDays),
           liftLogsCount: Math.max(0, Number(rawCtx.liftLogsCount) || 0),
           topLifts: Array.isArray(rawCtx.topLifts)
             ? rawCtx.topLifts.slice(0, 8).map((l) => {
@@ -3109,6 +3115,71 @@ export async function createAlbaApp(options?: {
       }
       if (safeMsg.startsWith('INVALID_QUESTION:')) {
         res.status(400).json({ ok: false, error: safeMsg.replace(/^INVALID_QUESTION:\s*/, '') });
+        return;
+      }
+      res.status(502).json({ ok: false, error: safeMsg });
+    }
+  });
+
+  app.post('/api/ai/coach-tts', async (req: Request, res: Response) => {
+    const verified = await verifyBearerFn(req, res);
+    if (!verified) return;
+
+    if (!isGeminiConfigured()) {
+      res.status(503).json({
+        ok: false,
+        configured: false,
+        reason: 'gemini_not_configured',
+        error: 'Síntesis de voz en servidor no configurada.',
+      });
+      return;
+    }
+
+    const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (!rawText || rawText.length > 2500) {
+      res.status(400).json({
+        ok: false,
+        error: 'Texto inválido para síntesis de voz (requiere entre 1 y 2500 caracteres).',
+      });
+      return;
+    }
+
+    try {
+      await withCoachTtsConcurrencyGuard(verified.uid, async () => {
+        const ttsQuota = await consumeCoachTtsQuota(verified.uid, rawText.length);
+        if (!ttsQuota.allowed) {
+          if (ttsQuota.retryAfterSeconds) {
+            res.setHeader('Retry-After', String(ttsQuota.retryAfterSeconds));
+          }
+          res.status(429).json({
+            ok: false,
+            reason: 'tts_quota_exceeded',
+            blockedBy: ttsQuota.blockedBy,
+            retryAfterSeconds: ttsQuota.retryAfterSeconds,
+            resetsAtIso: ttsQuota.resetsAtIso,
+            remainingRequestsToday: ttsQuota.remainingRequestsToday,
+            error: ttsQuota.message || 'Límite de síntesis de voz alcanzado.',
+          });
+          return;
+        }
+
+        const result = await synthesizeCoachSpeechWithGemini(rawText);
+        res.status(200).json({
+          ok: true,
+          mimeType: result.mimeType,
+          audioBase64: result.audioBase64,
+          modelUsed: result.modelUsed,
+          remainingRequestsToday: ttsQuota.remainingRequestsToday,
+        });
+      });
+    } catch (err) {
+      const safeMsg = sanitizeSecretFreeError(err);
+      if (safeMsg.startsWith('IN_FLIGHT_DUPLICATE:')) {
+        res.status(429).json({
+          ok: false,
+          reason: 'tts_concurrent_request',
+          error: 'Ya hay una síntesis de voz en curso para tu cuenta. Espera unos segundos.',
+        });
         return;
       }
       res.status(502).json({ ok: false, error: safeMsg });
@@ -3406,7 +3477,7 @@ export async function createAlbaApp(options?: {
             goalLabel: typeof rawCtx.goalLabel === 'string' ? rawCtx.goalLabel.slice(0, 60) : 'Salud y rendimiento integral',
             attendanceCount: Math.max(0, Number(rawCtx.attendanceCount) || 0),
             recentSessionDates: [],
-            weeklyTargetDays: Math.max(1, Math.min(7, Number(rawCtx.weeklyTargetDays) || 4)),
+            weeklyTargetDays: normalizeIncomingWeeklyTargetDays(rawCtx.weeklyTargetDays),
             liftLogsCount: Math.max(0, Number(rawCtx.liftLogsCount) || 0),
             topLifts: [],
             routinesCount: Math.max(0, Number(rawCtx.routinesCount) || 0),

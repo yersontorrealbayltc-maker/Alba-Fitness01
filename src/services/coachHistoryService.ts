@@ -464,6 +464,7 @@ export function subscribeCoachLibrary(
     q,
     (snap) => {
       const remote: AlbaLibraryItem[] = snap.docs
+        .filter((d) => d.id !== 'calendar_overrides_state')
         .map((d) => {
           const raw = d.data() as Record<string, unknown>;
           const topicId = safeTopicId(raw.topicId);

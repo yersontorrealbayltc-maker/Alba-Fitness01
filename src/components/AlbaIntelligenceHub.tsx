@@ -78,7 +78,9 @@ import {
   detectBrowserVoiceSupport,
   getCoachSpeechSnapshot,
   pauseCoachSpeech,
+  requestServerCoachTts,
   resumeCoachSpeech,
+  retryCoachAutoplay,
   speakCoachText,
   startCoachVoiceDictation,
   stopCoachSpeech,
@@ -260,12 +262,19 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
 
   const abortRef = useRef<AbortController | null>(null);
   const voiceStopRef = useRef<(() => void) | null>(null);
+  const voiceModeRef = useRef<CoachVoiceMode>(voiceMode);
+
+  useEffect(() => {
+    voiceModeRef.current = voiceMode;
+  }, [voiceMode]);
 
   useEffect(() => {
     const unsubscribe = subscribeCoachSpeechState((snap) => {
       setSpeechState(snap);
-      if (snap.status === 'idle' || snap.status === 'completed') {
+      if (snap.status === 'idle') {
         setActiveAudioMessageId(null);
+      } else if (snap.messageId) {
+        setActiveAudioMessageId(snap.messageId);
       }
     });
     return unsubscribe;
@@ -282,13 +291,26 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
       resumeCoachSpeech();
       return;
     }
+    if (activeAudioMessageId === messageId && speechState.status === 'autoplay_blocked') {
+      retryCoachAutoplay();
+      return;
+    }
     setActiveAudioMessageId(messageId);
-    speakCoachText(trimmed);
+    const started = speakCoachText(trimmed, {
+      messageId,
+      isAutoSpeak: false,
+      allowServerFallback: true,
+      requestServerTts: requestServerCoachTts,
+    });
+    if (!started) {
+      setSpeechState(getCoachSpeechSnapshot());
+    }
   };
 
   const handleToggleVoiceMode = () => {
     const nextMode: CoachVoiceMode =
       voiceMode === 'silencioso' ? 'acompanamiento' : 'silencioso';
+    voiceModeRef.current = nextMode;
     setVoiceMode(nextMode);
     if (nextMode === 'silencioso') {
       stopCoachSpeech();
@@ -519,12 +541,15 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
     if (!overrideText) setInputText('');
 
     try {
+      // Stop any previous message playback before generating the new answer
+      stopCoachSpeech();
       const res = await requestHybridCoachChatStream({
         message: query,
         conversationHistory: nextMessages
           .filter((m) => !(m.role === 'assistant' && m.sourceMode === 'local_deterministic'))
           .map((m) => ({ role: m.role, content: m.content })),
         chatContext: contextBundle.chatContext,
+        canonicalSourceData: contextBundle.canonicalSourceData,
         adaptationsByProgramId: contextBundle.adaptationsByProgramId,
         routines,
         previousTopicId: activeTopicId,
@@ -588,9 +613,21 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
       setActiveTopicId(res.detectedTopicId);
       setPausedTopicIds(nextPaused);
       setPendingTopicShift(res.topicShift);
-      if (voiceMode === 'acompanamiento') {
+      if (
+        voiceModeRef.current === 'acompanamiento' &&
+        !controller.signal.aborted &&
+        res.answer.trim().length > 0
+      ) {
         setActiveAudioMessageId(streamAssistantId);
-        speakCoachText(res.answer);
+        const started = speakCoachText(res.answer, {
+          messageId: streamAssistantId,
+          isAutoSpeak: true,
+          allowServerFallback: true,
+          requestServerTts: requestServerCoachTts,
+        });
+        if (!started) {
+          setSpeechState(getCoachSpeechSnapshot());
+        }
       }
 
       void persistCurrentThread(fullConversation, res.detectedTopicId, nextPaused);
@@ -1239,10 +1276,16 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
                 type="button"
                 onClick={handleToggleVoiceMode}
                 aria-pressed={voiceMode === 'acompanamiento'}
+                data-testid="coach-voice-mode-toggle"
+                aria-label={
+                  voiceMode === 'acompanamiento'
+                    ? 'Leer mis respuestas en voz alta: activado'
+                    : 'Leer mis respuestas en voz alta: desactivado'
+                }
                 title={
                   voiceMode === 'acompanamiento'
-                    ? 'Modo Acompañamiento activo (lectura en voz alta)'
-                    : 'Modo Silencioso activo'
+                    ? 'Leer mis respuestas en voz alta (activado)'
+                    : 'Leer mis respuestas en voz alta (desactivado)'
                 }
                 className={`min-h-[46px] px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
                   voiceMode === 'acompanamiento'
@@ -1253,7 +1296,7 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
                 {voiceMode === 'acompanamiento' ? (
                   <>
                     <Volume2 className="w-3.5 h-3.5" />
-                    <span className="hidden md:inline">Voz</span>
+                    <span className="hidden md:inline">Voz activa</span>
                   </>
                 ) : (
                   <>
@@ -1306,25 +1349,53 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
             </p>
           )}
 
-          {(speechState.status === 'playing' ||
-            speechState.status === 'paused' ||
-            speechState.status === 'error') && (
+          {speechState.status !== 'idle' && (
             <div
               role="region"
               aria-label="Controles de lectura de voz de Alba"
-              className="rounded-2xl border border-[#F04E23]/35 bg-[#F04E23]/[0.06] px-3.5 py-2.5 space-y-2"
+              data-testid="coach-audio-control-bar"
+              data-speech-status={speechState.status}
+              className={`rounded-2xl border px-3.5 py-2.5 space-y-2 ${
+                speechState.status === 'error' ||
+                speechState.status === 'unsupported' ||
+                speechState.status === 'interrupted'
+                  ? 'border-amber-500/40 bg-amber-500/10'
+                  : 'border-[#F04E23]/35 bg-[#F04E23]/[0.06]'
+              }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Volume2 className="w-4 h-4 text-[#F04E23] shrink-0" />
+                  {speechState.status === 'preparing' || speechState.status === 'resuming' ? (
+                    <Loader2 className="w-4 h-4 text-[#F04E23] animate-spin shrink-0" />
+                  ) : speechState.status === 'completed' ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  ) : speechState.status === 'error' ||
+                    speechState.status === 'unsupported' ||
+                    speechState.status === 'interrupted' ? (
+                    <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  ) : (
+                    <Volume2 className="w-4 h-4 text-[#F04E23] shrink-0" />
+                  )}
                   <span className="text-xs font-semibold text-[var(--alba-ink)] truncate">
-                    {speechState.status === 'playing'
-                      ? 'Reproduciendo respuesta completa'
-                      : speechState.status === 'paused'
-                        ? 'Lectura en pausa'
-                        : 'Lectura interrumpida por el navegador'}
+                    {speechState.status === 'preparing'
+                      ? 'Preparando audio...'
+                      : speechState.status === 'playing'
+                        ? 'Reproduciendo respuesta completa'
+                        : speechState.status === 'paused'
+                          ? 'Lectura en pausa'
+                          : speechState.status === 'resuming'
+                            ? 'Reanudando lectura...'
+                            : speechState.status === 'completed'
+                              ? 'Lectura completada'
+                              : speechState.status === 'autoplay_blocked'
+                                ? 'Reproducción automática bloqueada'
+                                : speechState.status === 'interrupted'
+                                  ? 'Lectura interrumpida'
+                                  : speechState.status === 'unsupported'
+                                    ? 'Voz no compatible en este navegador'
+                                    : 'Error de reproducción de audio'}
                   </span>
-                  {speechState.totalSegments > 0 && (
+                  {speechState.totalSegments > 0 && speechState.audioSource === 'speech_synthesis' && (
                     <span className="text-xs font-mono-num tabular-nums text-[var(--alba-ink-muted)]">
                       Fragmento {Math.min(speechState.currentSegmentIndex + 1, speechState.totalSegments)}/
                       {speechState.totalSegments}
@@ -1332,22 +1403,36 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {speechState.status === 'playing' ? (
+                  {speechState.status === 'autoplay_blocked' && (
+                    <button
+                      type="button"
+                      data-testid="coach-audio-autoplay-cta"
+                      onClick={() => retryCoachAutoplay()}
+                      className="min-h-[40px] px-3.5 rounded-xl bg-[#F04E23] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#D94017]"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      Tocar para reproducir
+                    </button>
+                  )}
+                  {speechState.status === 'playing' && (
                     <button
                       type="button"
                       onClick={() => pauseCoachSpeech()}
                       aria-label="Pausar lectura"
-                      className="min-h-[38px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[var(--alba-ink)] inline-flex items-center gap-1.5 hover:border-[#F04E23]"
+                      className="min-h-[40px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[var(--alba-ink)] inline-flex items-center gap-1.5 hover:border-[#F04E23]"
                     >
                       <Pause className="w-3.5 h-3.5" />
                       Pausar
                     </button>
-                  ) : (
+                  )}
+                  {(speechState.status === 'paused' ||
+                    speechState.status === 'interrupted' ||
+                    speechState.status === 'error') && (
                     <button
                       type="button"
                       onClick={() => resumeCoachSpeech()}
                       aria-label="Reanudar lectura"
-                      className="min-h-[38px] px-3 rounded-xl bg-[#F04E23] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#D94017]"
+                      className="min-h-[40px] px-3 rounded-xl bg-[#F04E23] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#D94017]"
                     >
                       <Play className="w-3.5 h-3.5" />
                       Reanudar
@@ -1359,20 +1444,28 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
                       stopCoachSpeech();
                       setActiveAudioMessageId(null);
                     }}
-                    aria-label="Detener lectura"
-                    className="min-h-[38px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[var(--alba-ink-secondary)] inline-flex items-center gap-1.5 hover:text-red-500"
+                    aria-label={
+                      speechState.status === 'unsupported' || speechState.status === 'completed'
+                        ? 'Cerrar aviso de audio'
+                        : 'Detener lectura'
+                    }
+                    className="min-h-[40px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[var(--alba-ink-secondary)] inline-flex items-center gap-1.5 hover:text-red-500"
                   >
                     <Square className="w-3 h-3" />
-                    Detener
+                    {speechState.status === 'unsupported' || speechState.status === 'completed'
+                      ? 'Cerrar'
+                      : 'Detener'}
                   </button>
                 </div>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-[var(--alba-hairline)] overflow-hidden">
-                <div
-                  className="h-full bg-[#F04E23] transition-all duration-300"
-                  style={{ width: `${Math.max(4, Math.min(100, speechState.progressPct))}%` }}
-                />
-              </div>
+              {speechState.status !== 'unsupported' && (
+                <div className="h-1.5 w-full rounded-full bg-[var(--alba-hairline)] overflow-hidden">
+                  <div
+                    className="h-full bg-[#F04E23] transition-all duration-300"
+                    style={{ width: `${Math.max(4, Math.min(100, speechState.progressPct))}%` }}
+                  />
+                </div>
+              )}
               {(speechState.errorMessage || speechState.platformNotice) && (
                 <p className="text-xs text-[var(--alba-ink-muted)]">
                   {speechState.errorMessage || speechState.platformNotice}

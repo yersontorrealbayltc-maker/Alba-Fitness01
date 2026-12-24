@@ -75,8 +75,10 @@ export interface ExerciseLongitudinalSnapshot {
 
 export interface Window8WeeksSummary {
   sessionsCount: number;
-  expectedSessions: number;
-  adherencePct: number;
+  weeklyTargetDays: number | null;
+  weeklyTargetConfigured: boolean;
+  expectedSessions: number | null;
+  adherencePct: number | null;
   tonnageKg: number;
   estimatedEffectiveSetsTotal: number;
   weeklyFrequencyAvg: number;
@@ -324,10 +326,11 @@ export function analyzeAthleteLongitudinalProgress(input: {
   referenceDateKey?: string;
 }): AthleteLongitudinalAnalysis {
   const { logs, liftLogs, weightLogs = [] } = input;
-  const targetWeeklyDays = Math.max(
-    1,
-    Math.min(7, input.weeklyTargetDays ?? input.profile?.weeklyTargetDays ?? 4)
-  );
+  const rawWeeklyTarget = input.weeklyTargetDays ?? input.profile?.weeklyTargetDays;
+  const targetWeeklyDays: number | null =
+    typeof rawWeeklyTarget === 'number' && Number.isFinite(rawWeeklyTarget) && rawWeeklyTarget > 0
+      ? Math.max(1, Math.min(7, Math.round(rawWeeklyTarget)))
+      : null;
 
   const refMs = getReferenceDateMs(logs, liftLogs, input.referenceDateKey);
   const referenceDateKey = formatMsToDateKey(refMs);
@@ -461,8 +464,11 @@ export function analyzeAthleteLongitudinalProgress(input: {
   const uniqueDays8w = new Set<string>([...logs8w.map((l) => l.dateKey), ...lifts8w.map((l) => l.dateKey)]);
   const uniqueDays7d = new Set<string>([...logs7d.map((l) => l.dateKey), ...lifts7d.map((l) => l.dateKey)]);
   const sessionsCount8w = uniqueDays8w.size;
-  const expectedSessions8w = targetWeeklyDays * 8;
-  const adherencePct = roundTo(Math.min(100, (sessionsCount8w / Math.max(1, expectedSessions8w)) * 100), 1);
+  const expectedSessions8w: number | null = targetWeeklyDays !== null ? targetWeeklyDays * 8 : null;
+  const adherencePct: number | null =
+    expectedSessions8w !== null
+      ? roundTo(Math.min(100, (sessionsCount8w / Math.max(1, expectedSessions8w)) * 100), 1)
+      : null;
 
   const activeWeeksSpan = (() => {
     const allMs = Array.from(uniqueDays8w).map(parseDateKeyToMs).filter((m) => m > 0);
@@ -498,6 +504,11 @@ export function analyzeAthleteLongitudinalProgress(input: {
   }
   if (lifts8w.length === 0) {
     missingDataNotices.push('No hay registros de cargas/series (LiftLogs) en las últimas 8 semanas.');
+  }
+  if (targetWeeklyDays === null) {
+    missingDataNotices.push(
+      'Frecuencia semanal objetivo no configurada en tu perfil; no se asume un objetivo predeterminado.'
+    );
   }
   if (sortedWeights.length === 0) {
     missingDataNotices.push('Sin registros de peso corporal reciente.');
@@ -535,7 +546,12 @@ export function analyzeAthleteLongitudinalProgress(input: {
   } else if (decliningCount >= 2 || (decliningCount >= 1 && progressingCount === 0)) {
     overallState = 'sustained_decline';
     confidence = exercises.length >= 2 ? 'media' : 'baja';
-  } else if (sessionsCount8w >= 2 && activeWeeksSpan >= 2 && adherencePct < 45) {
+  } else if (
+    sessionsCount8w >= 2 &&
+    activeWeeksSpan >= 2 &&
+    adherencePct !== null &&
+    adherencePct < 45
+  ) {
     overallState = 'low_adherence';
     confidence = 'media';
   } else if (progressingCount > 0 && progressingCount >= plateauCount) {
@@ -552,10 +568,12 @@ export function analyzeAthleteLongitudinalProgress(input: {
     confidence = sessionsCount8w >= 6 ? 'media' : 'baja';
   }
 
+  const adherenceText =
+    adherencePct !== null ? `adherencia ${adherencePct}%` : 'sin meta semanal definida';
   const observedSummary =
     overallState === 'insufficient_data'
       ? `Datos observados insuficientes (${sessionsCount8w} sesiones en las últimas 8 semanas). Registra 2–3 entrenamientos con peso, repeticiones y sensaciones para activar inferencias con confianza.`
-      : `Observado (últimas 8 semanas): ${sessionsCount8w} sesiones (${roundTo(sessionsCount8w / activeWeeksSpan, 1)}/sem, adherencia ${adherencePct}%), ${roundTo(totalTonnage8w, 0)} kg de tonelaje, ${effectiveSetsRes.value.estimatedEffectiveSets} series efectivas estimadas y ${fatiguedSessionsCount} sesiones fatigadas (${fatigueRatioPct}%). Estado global: ${ADAPTATION_STATE_LABELS[overallState]}.`;
+      : `Observado (últimas 8 semanas): ${sessionsCount8w} sesiones (${roundTo(sessionsCount8w / activeWeeksSpan, 1)}/sem, ${adherenceText}), ${roundTo(totalTonnage8w, 0)} kg de tonelaje, ${effectiveSetsRes.value.estimatedEffectiveSets} series efectivas estimadas y ${fatiguedSessionsCount} sesiones fatigadas (${fatigueRatioPct}%). Estado global: ${ADAPTATION_STATE_LABELS[overallState]}.`;
 
   const topProjected = exercises.find((e) => e.projected4Session1RM !== null);
   const projectedTrendNote = topProjected
@@ -569,6 +587,8 @@ export function analyzeAthleteLongitudinalProgress(input: {
     confidence,
     window8Weeks: {
       sessionsCount: sessionsCount8w,
+      weeklyTargetDays: targetWeeklyDays,
+      weeklyTargetConfigured: targetWeeklyDays !== null,
       expectedSessions: expectedSessions8w,
       adherencePct,
       tonnageKg: roundTo(totalTonnage8w, 1),

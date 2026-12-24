@@ -8,9 +8,11 @@ import type {
   DailyCheckInLog,
   HydrationLog,
   LiftLog,
+  TrainingProgramRecord,
   UserAppPreferences,
   UserProfile,
   WeightLog,
+  WorkoutRoutine,
 } from '../../../types';
 import type { SaveDailyCheckInInput } from '../../../services/progressTelemetryService';
 import {
@@ -32,13 +34,20 @@ import {
   type ProgressSheetRequest,
   type ProgressTabId,
 } from '../progressTypes';
-import { analyzeAthleteLongitudinalProgress } from '../../../progressEngine';
+import {
+  generateAutonomousTrainingBrief,
+  loadCalendarOverrides,
+  type CalendarInstanceOverride,
+} from '../../../coachDecisionEngine';
+import { subscribeCalendarOverridesSynced } from '../../../services/calendarOverrideSyncService';
 
 export interface ProgressSummaryTabProps {
   profile: UserProfile;
   logs: AttendanceLog[];
   weights: WeightLog[];
   liftLogs: LiftLog[];
+  routines?: WorkoutRoutine[];
+  trainingPrograms?: TrainingProgramRecord[];
   dailyCheckIns: DailyCheckInLog[];
   hydrationLogs: HydrationLog[];
   userAppPrefs?: UserAppPreferences;
@@ -70,6 +79,8 @@ export const ProgressSummaryTab: React.FC<ProgressSummaryTabProps> = React.memo(
     logs,
     weights,
     liftLogs,
+    routines = [],
+    trainingPrograms = [],
     dailyCheckIns,
     hydrationLogs,
     userAppPrefs,
@@ -163,17 +174,41 @@ export const ProgressSummaryTab: React.FC<ProgressSummaryTabProps> = React.memo(
       [dailyCheckIns, logs, liftLogs, globalPeriod]
     );
 
-    const longitudinal = useMemo(
+    const [syncedOverrides, setSyncedOverrides] = useState<CalendarInstanceOverride[]>(() =>
+      loadCalendarOverrides(profile.uid)
+    );
+
+    useEffect(() => {
+      return subscribeCalendarOverridesSynced(profile.uid, setSyncedOverrides);
+    }, [profile.uid]);
+
+    const autonomousBrief = useMemo(
       () =>
-        analyzeAthleteLongitudinalProgress({
+        generateAutonomousTrainingBrief({
+          uid: profile.uid,
           profile,
+          trainingPrograms,
+          routines,
           logs,
           liftLogs,
           weightLogs: weights,
-          weeklyTargetDays: profile.weeklyTargetDays || 4,
+          weeklyTargetDays: profile.weeklyTargetDays || undefined,
+          calendarOverrides: syncedOverrides,
+          restDayCodes: userAppPrefs?.restDayCodes,
         }),
-      [profile, logs, liftLogs, weights]
+      [
+        profile,
+        trainingPrograms,
+        routines,
+        logs,
+        liftLogs,
+        weights,
+        syncedOverrides,
+        userAppPrefs?.restDayCodes,
+      ]
     );
+
+    const longitudinal = autonomousBrief.longitudinal;
 
     const todayHydration = useMemo(
       () => hydrationLogs.find((h) => h.dateKey === todayKey) || null,
@@ -379,19 +414,19 @@ export const ProgressSummaryTab: React.FC<ProgressSummaryTabProps> = React.memo(
           </button>
         </section>
 
-        {/* 2b. Alba 2.0 Longitudinal Adaptation Intelligence (Observed vs Projected) */}
+        {/* 2b. Alba Unified Longitudinal Adaptation, Shared Calendar & Decision Audit */}
         <Card
           padding="sm"
-          className="space-y-2.5"
+          className="space-y-3"
           data-testid="progress-longitudinal-intelligence"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-[#F04E23]">
-                Motor de Progreso Longitudinal (8 semanas)
+                Motor Unificado de Progreso y Decisión (8 semanas)
               </p>
               <h3 className="font-display text-base font-extrabold text-[var(--alba-ink)]">
-                {longitudinal.overallStateLabel}
+                {longitudinal.overallStateLabel} · {autonomousBrief.periodization.phaseLabel}
               </h3>
             </div>
             <span className="text-xs font-mono-num tabular-nums text-[var(--alba-ink-muted)]">
@@ -399,12 +434,61 @@ export const ProgressSummaryTab: React.FC<ProgressSummaryTabProps> = React.memo(
               {longitudinal.acwr.ratio !== null ? ` · ACWR ${longitudinal.acwr.ratio}` : ''}
             </span>
           </div>
+
           <p className="text-xs text-[var(--alba-ink-secondary)] leading-relaxed">
+            <strong className="text-[var(--alba-ink)]">Observado:</strong>{' '}
             {longitudinal.observedSummary}
           </p>
-          <p className="text-xs text-[var(--alba-ink-muted)] leading-relaxed border-t border-[var(--alba-hairline)] pt-2">
-            {longitudinal.projectedTrendNote}
-          </p>
+
+          {autonomousBrief.calendar.instances.length > 0 && (
+            <div className="grid grid-cols-3 gap-2 rounded-xl bg-[var(--alba-surface-subtle)]/70 border border-[var(--alba-hairline)] p-2.5 text-xs">
+              <div>
+                <p className="text-[var(--alba-ink-muted)]">Planificado</p>
+                <p className="font-mono-num tabular-nums font-bold text-[var(--alba-ink)]">
+                  {autonomousBrief.calendar.instances.length} ses.
+                </p>
+              </div>
+              <div>
+                <p className="text-[var(--alba-ink-muted)]">Completado</p>
+                <p className="font-mono-num tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                  {autonomousBrief.calendar.completedCount} ses.
+                </p>
+              </div>
+              <div>
+                <p className="text-[var(--alba-ink-muted)]">Omit. / Reprog.</p>
+                <p className="font-mono-num tabular-nums font-bold text-amber-600 dark:text-amber-400">
+                  {autonomousBrief.calendar.missedCount} / {autonomousBrief.calendar.rescheduledCount}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {autonomousBrief.canonicalTruth.muscleVolumeModel.last7Days.length > 0 && (
+            <div className="space-y-1 text-xs">
+              <p className="font-semibold text-[var(--alba-ink)]">
+                Volumen ponderado 7d (estimación configurable 1.0/0.5/0.25):
+              </p>
+              <p className="text-[var(--alba-ink-secondary)] font-mono-num tabular-nums">
+                {autonomousBrief.canonicalTruth.muscleVolumeModel.last7Days
+                  .slice(0, 4)
+                  .map((m) => `${m.muscleOrGroup}: ${m.totalWeightedSets} (${m.directSets} dir.)`)
+                  .join(' · ')}
+              </p>
+            </div>
+          )}
+
+          <div className="border-t border-[var(--alba-hairline)] pt-2 space-y-1 text-xs">
+            <p className="text-[var(--alba-ink)] font-semibold">
+              Decisión vigente ({autonomousBrief.primaryRecommendation.actionLabel}):{' '}
+              <span className="font-normal text-[var(--alba-ink-secondary)]">
+                {autonomousBrief.primaryRecommendation.proposedChange}
+              </span>
+            </p>
+            <p className="text-[var(--alba-ink-muted)] leading-relaxed">
+              <strong className="text-[var(--alba-ink-secondary)]">Proyección:</strong>{' '}
+              {longitudinal.projectedTrendNote}
+            </p>
+          </div>
         </Card>
 
         {/* 3. Compact Today Daily Check-In */}

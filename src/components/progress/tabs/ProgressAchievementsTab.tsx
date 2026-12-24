@@ -56,9 +56,17 @@ export const ProgressAchievementsTab: React.FC<ProgressAchievementsTabProps> = R
       [validLogs, currentMonthPrefix]
     );
 
-    const weeklyTarget = Math.max(1, profile.weeklyTargetDays || 4);
-    const monthlyTargetEstimate = weeklyTarget * 4;
-    const monthPct = Math.min(100, Math.round((monthSessionsCount / monthlyTargetEstimate) * 100));
+    const weeklyTarget =
+      typeof profile.weeklyTargetDays === 'number' &&
+      Number.isFinite(profile.weeklyTargetDays) &&
+      profile.weeklyTargetDays >= 1
+        ? Math.min(7, Math.round(profile.weeklyTargetDays))
+        : null;
+    const monthlyTargetEstimate = weeklyTarget !== null ? weeklyTarget * 4 : null;
+    const monthPct =
+      monthlyTargetEstimate !== null
+        ? Math.min(100, Math.round((monthSessionsCount / monthlyTargetEstimate) * 100))
+        : 0;
 
     const totalRecords =
       logs.length + weights.length + liftLogs.length + nutritionLogs.length + routines.length;

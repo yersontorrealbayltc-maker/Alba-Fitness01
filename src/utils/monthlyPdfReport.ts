@@ -39,8 +39,8 @@ export interface MonthlyReportSummary {
   monthLogs: AttendanceLog[];
   monthWeights: WeightLog[];
   sessionsCount: number;
-  monthlyTargetSessions: number;
-  adherencePct: number;
+  monthlyTargetSessions: number | null;
+  adherencePct: number | null;
   totalMinutes: number;
   avgMinutes: number;
   currentStreak: number;
@@ -129,10 +129,14 @@ export function computeMonthlyReportSummary(
   const daysInMonth =
     yearNum && monthNum ? new Date(yearNum, monthNum, 0).getDate() : 30;
   const weeksRatio = daysInMonth / 7;
-  const monthlyTargetSessions = Math.max(
-    1,
-    Math.round((profile.weeklyTargetDays || 4) * weeksRatio)
-  );
+  const validWeeklyTarget =
+    typeof profile.weeklyTargetDays === 'number' &&
+    Number.isFinite(profile.weeklyTargetDays) &&
+    profile.weeklyTargetDays >= 1
+      ? Math.min(7, Math.round(profile.weeklyTargetDays))
+      : null;
+  const monthlyTargetSessions =
+    validWeeklyTarget !== null ? Math.max(1, Math.round(validWeeklyTarget * weeksRatio)) : null;
 
   const monthLogs = logs
     .filter((l) => l.dateKey.startsWith(monthKey))
@@ -147,10 +151,10 @@ export function computeMonthlyReportSummary(
   );
 
   const sessionsCount = monthLogs.length;
-  const adherencePct = Math.min(
-    100,
-    Math.round((sessionsCount / monthlyTargetSessions) * 100)
-  );
+  const adherencePct =
+    monthlyTargetSessions !== null
+      ? Math.min(100, Math.round((sessionsCount / monthlyTargetSessions) * 100))
+      : null;
   const totalMinutes = monthLogs.reduce(
     (acc, item) => acc + (Number(item.durationMinutes) || 0),
     0
@@ -383,7 +387,13 @@ export async function generateMonthlyProgressPdf(
   );
   doc.text(
     cleanPdfText(
-      `Meta semanal: ${input.profile.weeklyTargetDays} días · Estatura: ${
+      `Meta semanal: ${
+        typeof input.profile.weeklyTargetDays === 'number' &&
+        Number.isFinite(input.profile.weeklyTargetDays) &&
+        input.profile.weeklyTargetDays >= 1
+          ? `${Math.min(7, Math.round(input.profile.weeklyTargetDays))} días`
+          : 'Sin definir'
+      } · Estatura: ${
         input.profile.heightCm ? `${input.profile.heightCm} cm` : 'No registrada'
       }`
     ),
@@ -398,8 +408,14 @@ export async function generateMonthlyProgressPdf(
   const kpiCards = [
     {
       label: 'SESIONES DEL MES',
-      value: `${summary.sessionsCount} / ${summary.monthlyTargetSessions}`,
-      sub: `${summary.adherencePct}% cumplimiento`,
+      value:
+        summary.monthlyTargetSessions !== null
+          ? `${summary.sessionsCount} / ${summary.monthlyTargetSessions}`
+          : `${summary.sessionsCount}`,
+      sub:
+        summary.adherencePct !== null
+          ? `${summary.adherencePct}% cumplimiento`
+          : 'Sin meta semanal',
     },
     {
       label: 'TIEMPO ENTRENADO',

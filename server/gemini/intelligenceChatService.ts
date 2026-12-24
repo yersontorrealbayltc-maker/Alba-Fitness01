@@ -63,11 +63,16 @@ export function buildSkillExecutionContextFromCoachInput(
     (d) => typeof d === 'string' && d >= sevenDaysAgoIso
   ).length;
 
+  const resolvedWeeklyTarget =
+    typeof ctx.weeklyTargetDays === 'number' && ctx.weeklyTargetDays > 0
+      ? ctx.weeklyTargetDays
+      : undefined;
+
   return {
     level: activeProgram?.evaluatedLevel || 'intermediate',
     goal: ctx.goalLabel || activeProgram?.objectiveLabel || 'hypertrophy',
     weightKg: ctx.latestBodyWeightKg ?? null,
-    weeklyTargetDays: ctx.weeklyTargetDays || 4,
+    weeklyTargetDays: resolvedWeeklyTarget,
     actualSessionsLast7Days,
     hasAnthropometrics: typeof ctx.latestBodyWeightKg === 'number' && ctx.latestBodyWeightKg > 0,
     injuryOrPainNotes: jointLimitations.length > 0 ? jointLimitations.join(', ') : undefined,
@@ -98,7 +103,7 @@ export function buildSkillExecutionContextFromCoachInput(
           displayName: ctx.displayName,
           goal: ctx.goalLabel,
           level: activeProgram?.evaluatedLevel,
-          weeklyTargetDays: ctx.weeklyTargetDays,
+          weeklyTargetDays: resolvedWeeklyTarget,
         }
       : undefined,
   };

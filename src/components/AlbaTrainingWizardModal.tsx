@@ -115,7 +115,13 @@ export const AlbaTrainingWizardModal: React.FC<AlbaTrainingWizardModalProps> = (
   >({});
   const [methodologyId, setMethodologyId] = useState('upper_lower');
   const [periodizationModel, setPeriodizationModel] = useState<PeriodizationModelId>('undulating');
-  const [daysPerWeek, setDaysPerWeek] = useState<number>(Math.max(2, Math.min(6, profile.weeklyTargetDays || 4)));
+  const initialProfileDaysPerWeek =
+    typeof profile.weeklyTargetDays === 'number' &&
+    Number.isFinite(profile.weeklyTargetDays) &&
+    profile.weeklyTargetDays >= 1
+      ? Math.max(1, Math.min(7, Math.round(profile.weeklyTargetDays)))
+      : null;
+  const [daysPerWeek, setDaysPerWeek] = useState<number | null>(initialProfileDaysPerWeek);
   const [sessionDurationMin, setSessionDurationMin] = useState<number>(60);
   const [sportId, setSportId] = useState<string>('futbol');
   const [sportQuery, setSportQuery] = useState('');
@@ -405,7 +411,7 @@ export const AlbaTrainingWizardModal: React.FC<AlbaTrainingWizardModalProps> = (
         : {}),
       methodologyId,
       periodizationModel,
-      daysPerWeek,
+      daysPerWeek: daysPerWeek ?? 1,
       sessionDurationMin,
       equipment,
       ...(disciplineId === 'gymnastics' ? { apparatusFocus } : {}),
@@ -442,7 +448,7 @@ export const AlbaTrainingWizardModal: React.FC<AlbaTrainingWizardModalProps> = (
   const generatedProgram = aiOptimizedProposal?.program || deterministicProgram;
 
   const handleRequestAiExplanation = async () => {
-    if (explainingAi) return;
+    if (explainingAi || daysPerWeek === null) return;
     setExplainingAi(true);
     try {
       const hybridRes = await requestHybridCoachPlan({
@@ -903,16 +909,29 @@ export const AlbaTrainingWizardModal: React.FC<AlbaTrainingWizardModalProps> = (
 
                 <div>
                   <label className="block text-xs font-semibold text-[var(--alba-ink-secondary)] mb-1.5">
-                    Días por semana ({daysPerWeek})
+                    Días por semana ({daysPerWeek !== null ? `${daysPerWeek}` : 'sin definir'})
                   </label>
-                  <input
-                    type="range"
-                    min={1}
-                    max={7}
-                    value={daysPerWeek}
-                    onChange={(e) => setDaysPerWeek(Number(e.target.value))}
-                    className="w-full accent-[#F04E23]"
-                  />
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setDaysPerWeek(d)}
+                        className={`min-h-[40px] rounded-xl font-mono-num text-xs font-bold border transition-colors ${
+                          daysPerWeek === d
+                            ? 'bg-[#F04E23] text-white border-[#F04E23]'
+                            : 'bg-[var(--alba-surface-subtle)] text-[var(--alba-ink)] border-[var(--alba-hairline)] hover:border-[var(--alba-hairline-strong)]'
+                        }`}
+                      >
+                        {d}
+                      </button>
+                    ))}
+                  </div>
+                  {daysPerWeek === null && (
+                    <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-400">
+                      Selecciona cuántos días entrenarás por semana para continuar.
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -1845,8 +1864,9 @@ export const AlbaTrainingWizardModal: React.FC<AlbaTrainingWizardModalProps> = (
           {step < 5 ? (
             <button
               type="button"
+              disabled={step === 2 && daysPerWeek === null}
               onClick={() => setStep((prev) => Math.min(5, prev + 1) as 1 | 2 | 3 | 4 | 5)}
-              className="min-h-[44px] px-5 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-surface)] text-xs font-semibold inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-5 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-surface)] text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               Siguiente
               <ArrowRight className="w-4 h-4" />
@@ -1854,7 +1874,12 @@ export const AlbaTrainingWizardModal: React.FC<AlbaTrainingWizardModalProps> = (
           ) : (
             <button
               type="button"
-              disabled={saving || generatedProgram.blocked || generatedProgram.sessions.length === 0}
+              disabled={
+                saving ||
+                daysPerWeek === null ||
+                generatedProgram.blocked ||
+                generatedProgram.sessions.length === 0
+              }
               onClick={() => void handleSave()}
               className="min-h-[46px] px-5 rounded-xl bg-[#F04E23] text-white text-xs sm:text-sm font-semibold hover:bg-[#D94017] disabled:opacity-50"
             >

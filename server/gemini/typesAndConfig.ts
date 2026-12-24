@@ -59,7 +59,7 @@ export interface AiCoachUserContext {
   goalLabel?: string;
   attendanceCount: number;
   recentSessionDates: string[];
-  weeklyTargetDays: number;
+  weeklyTargetDays?: number | null;
   liftLogsCount: number;
   topLifts: Array<{ exerciseName: string; weightKg: number; reps: number; dateKey: string }>;
   routinesCount: number;
@@ -68,6 +68,17 @@ export interface AiCoachUserContext {
   latestBodyWeightKg?: number | null;
   nutritionLogsCount: number;
   avgDailyCaloriesKcal?: number | null;
+}
+
+/**
+ * Sanitizes incoming weeklyTargetDays strictly without inventing a default (like 4)
+ * when the profile has not defined a weekly frequency target.
+ */
+export function normalizeIncomingWeeklyTargetDays(raw: unknown): number | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const parsed = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 1) return null;
+  return Math.min(7, Math.round(parsed));
 }
 
 export interface AiCoachResponse {

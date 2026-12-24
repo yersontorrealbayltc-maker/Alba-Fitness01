@@ -222,31 +222,29 @@ export const HydrationGuideCard: React.FC<HydrationGuideCardProps> = React.memo(
   }, [activeBodyWeight, activeDuration, intensity, climate]);
 
   const updateLoggedWater = (deltaMl: number) => {
-    setLoggedWaterMl((prev) => {
-      const next = Math.max(0, Math.min(12000, prev + deltaMl));
-      if (userId) {
-        saveHydrationLog(userId, {
-          dateKey: todayKey,
-          waterMl: next,
-          targetMl: hydration.dailyMaxMl,
-          climate,
-        }).catch(() => {
-          // Local cache is already written optimistically inside saveHydrationLog
-        });
-      } else if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem(getWaterStorageKey(userId, todayKey), String(next));
-          window.dispatchEvent(
-            new CustomEvent(HYDRATION_SYNC_EVENT, {
-              detail: { userId, dateKey: todayKey, ml: next },
-            })
-          );
-        } catch {
-          // ignore
-        }
+    const next = Math.max(0, Math.min(12000, loggedWaterMl + deltaMl));
+    setLoggedWaterMl(next);
+    if (userId) {
+      saveHydrationLog(userId, {
+        dateKey: todayKey,
+        waterMl: next,
+        targetMl: hydration.dailyMaxMl,
+        climate,
+      }).catch(() => {
+        // Local cache is already written optimistically inside saveHydrationLog
+      });
+    } else if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(getWaterStorageKey(userId, todayKey), String(next));
+        window.dispatchEvent(
+          new CustomEvent(HYDRATION_SYNC_EVENT, {
+            detail: { userId, dateKey: todayKey, ml: next },
+          })
+        );
+      } catch {
+        // ignore
       }
-      return next;
-    });
+    }
   };
 
   const dailyWaterProgress = useMemo(

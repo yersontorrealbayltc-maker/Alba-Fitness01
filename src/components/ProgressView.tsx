@@ -15,6 +15,7 @@ import {
   MonetizationSettings,
   NutritionLog,
   PostWorkoutFeeling,
+  TrainingProgramRecord,
   UserAppPreferences,
   UserProfile,
   WeightLog,
@@ -189,6 +190,7 @@ interface ProgressViewProps {
   liftLogs: LiftLog[];
   nutritionLogs: NutritionLog[];
   routines: WorkoutRoutine[];
+  trainingPrograms?: TrainingProgramRecord[];
   monetizationSettings: MonetizationSettings;
   userAppPrefs?: UserAppPreferences;
   requestedTab?: { tab: ProgressTabId; token: number } | null;
@@ -248,6 +250,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   liftLogs,
   nutritionLogs,
   routines,
+  trainingPrograms = [],
   monetizationSettings,
   userAppPrefs,
   requestedTab = null,
@@ -921,6 +924,8 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
               logs={logs}
               weights={weights}
               liftLogs={liftLogs}
+              routines={routines}
+              trainingPrograms={trainingPrograms}
               dailyCheckIns={dailyCheckIns}
               hydrationLogs={hydrationLogs}
               userAppPrefs={userAppPrefs}

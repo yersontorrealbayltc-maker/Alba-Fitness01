@@ -52,7 +52,10 @@ import {
   buildCompactEngineContextForPrompt,
   orchestrateAlbaIntelligenceQuery,
 } from '../coachDecisionEngine/albaIntelligenceOrchestrator';
-import { generateAutonomousTrainingBrief } from '../coachDecisionEngine/index';
+import {
+  generateAutonomousTrainingBrief,
+  loadCalendarOverrides,
+} from '../coachDecisionEngine/index';
 import { buildAnatomyCoachSnippet } from '../anatomyEngine/index';
 import { buildBiomechanicsCoachSnippet } from '../biomechanicsEngine/index';
 import { solveFreeformSportsMathQuery } from '../sportsMath/index';
@@ -208,7 +211,7 @@ export interface AthleteContextBundle {
     displayName: string;
     goalLabel: string;
     level: string;
-    weeklyTargetDays: number;
+    weeklyTargetDays: number | null;
     bodyweightKg: number | null;
     recentLiftsSummary: string[];
     activeProgramsSummary: string[];
@@ -219,12 +222,24 @@ export interface AthleteContextBundle {
     goalLabel: string;
     attendanceCount: number;
     recentSessionDates: string[];
-    weeklyTargetDays: number;
+    weeklyTargetDays: number | null;
     liftLogsCount: number;
     topLifts: Array<{
       exerciseName: string;
       weightKg: number;
       reps: number;
+      dateKey: string;
+    }>;
+    chronologicalRecentLifts?: Array<{
+      exerciseName: string;
+      muscleGroup: string;
+      weightKg: number;
+      addedLoadKg?: number;
+      sets: number;
+      reps: number;
+      durationSeconds?: number;
+      rpe?: number;
+      rir?: number;
       dateKey: string;
     }>;
     routinesCount: number;
@@ -260,6 +275,14 @@ export interface AthleteContextBundle {
     coachMemory: AlbaCoachMemory | null;
     alba2AutonomousBrief?: string;
   };
+  canonicalSourceData: {
+    profile: UserProfile;
+    trainingPrograms: TrainingProgramRecord[];
+    logs: AttendanceLog[];
+    liftLogs: LiftLog[];
+    weights: WeightLog[];
+    coachMemory: AlbaCoachMemory | null;
+  };
   adaptationsByProgramId: Record<string, AdaptationAnalysisResult>;
 }
 
@@ -293,16 +316,30 @@ export function buildAthleteContextPayload(params: {
     .slice(0, 14)
     .map((l) => l.dateKey);
 
-  const topLifts = validLiftLogs
+  const chronologicalRecentLifts = validLiftLogs
     .slice()
-    .sort((a, b) => b.weightKg - a.weightKg)
-    .slice(0, 8)
+    .sort((a, b) => b.dateKey.localeCompare(a.dateKey))
+    .slice(0, 32)
     .map((l) => ({
       exerciseName: l.exerciseName,
+      muscleGroup: l.muscleGroup,
       weightKg: l.weightKg,
+      ...(typeof l.addedLoadKg === 'number' ? { addedLoadKg: l.addedLoadKg } : {}),
+      sets: l.sets,
       reps: l.reps,
+      ...(typeof l.durationSeconds === 'number' ? { durationSeconds: l.durationSeconds } : {}),
+      ...(typeof l.rpe === 'number' ? { rpe: l.rpe } : {}),
+      ...(typeof l.rir === 'number' ? { rir: l.rir } : {}),
       dateKey: l.dateKey,
     }));
+
+  // Keep topLifts strictly backward-compatible while preserving chronologicalRecentLifts as primary timeline
+  const topLifts = chronologicalRecentLifts.slice(0, 8).map((l) => ({
+    exerciseName: l.exerciseName,
+    weightKg: l.weightKg,
+    reps: l.reps,
+    dateKey: l.dateKey,
+  }));
 
   const latestBodyWeightKg =
     weights.length > 0
@@ -368,7 +405,10 @@ export function buildAthleteContextPayload(params: {
       displayName: profile.displayName,
       goalLabel: GOAL_LABELS[profile.goal],
       level: profile.level,
-      weeklyTargetDays: profile.weeklyTargetDays || 4,
+      weeklyTargetDays:
+        typeof profile.weeklyTargetDays === 'number' && profile.weeklyTargetDays > 0
+          ? profile.weeklyTargetDays
+          : null,
       bodyweightKg: latestBodyWeightKg,
       recentLiftsSummary: topLifts.map(
         (l) => `${l.exerciseName}: ${l.weightKg}kg x ${l.reps} (${l.dateKey})`
@@ -383,9 +423,13 @@ export function buildAthleteContextPayload(params: {
       goalLabel: GOAL_LABELS[profile.goal],
       attendanceCount: validAttendanceLogs.length,
       recentSessionDates,
-      weeklyTargetDays: profile.weeklyTargetDays || 4,
+      weeklyTargetDays:
+        typeof profile.weeklyTargetDays === 'number' && profile.weeklyTargetDays > 0
+          ? profile.weeklyTargetDays
+          : null,
       liftLogsCount: validLiftLogs.length,
       topLifts,
+      chronologicalRecentLifts,
       routinesCount: routines.length,
       routineNames: routines.slice(0, 10).map((r) => r.title),
       bodyWeightsCount: weights.length,
@@ -406,14 +450,26 @@ export function buildAthleteContextPayload(params: {
       coachMemory,
       alba2AutonomousBrief: buildCompactEngineContextForPrompt(
         generateAutonomousTrainingBrief({
+          uid: profile.uid,
           profile,
+          trainingPrograms,
           routines,
           logs: validAttendanceLogs,
           liftLogs: validLiftLogs,
           weightLogs: weights,
-          weeklyTargetDays: profile.weeklyTargetDays || 4,
+          coachMemory,
+          weeklyTargetDays: profile.weeklyTargetDays || undefined,
+          calendarOverrides: loadCalendarOverrides(profile.uid),
         })
       ),
+    },
+    canonicalSourceData: {
+      profile,
+      trainingPrograms,
+      logs: validAttendanceLogs,
+      liftLogs: validLiftLogs,
+      weights,
+      coachMemory,
     },
     adaptationsByProgramId,
   };
@@ -629,7 +685,9 @@ function buildDeterministicLocalPlan(params: {
   );
   const daysPerWeek = inferDaysPerWeek(
     combinedText,
-    params.knownContext.coachMemory?.weeklyDaysPreference || params.knownContext.weeklyTargetDays
+    params.knownContext.coachMemory?.weeklyDaysPreference ||
+      params.knownContext.weeklyTargetDays ||
+      3
   );
 
   // Extract baseline pullups/dips if user selected in conversation
@@ -745,6 +803,7 @@ export function buildDeterministicLocalChat(params: {
   message: string;
   conversationHistory?: Array<{ role: 'user' | 'assistant'; content: string }>;
   chatContext: AthleteContextBundle['chatContext'];
+  canonicalSourceData?: AthleteContextBundle['canonicalSourceData'];
   adaptationsByProgramId: Record<string, AdaptationAnalysisResult>;
   routines: WorkoutRoutine[];
   previousTopicId?: AlbaTopicId | null;
@@ -791,9 +850,14 @@ export function buildDeterministicLocalChat(params: {
     }
   }
 
+  const weeklyTargetLabel =
+    typeof chatContext.weeklyTargetDays === 'number' && chatContext.weeklyTargetDays > 0
+      ? `meta ${chatContext.weeklyTargetDays} d/sem`
+      : 'meta semanal no configurada';
+
   const groundedFactsUsed = knowledgeSnapshot.isSportsRelated
     ? [
-        `${chatContext.attendanceCount} sesiones registradas (meta ${chatContext.weeklyTargetDays} d/sem)`,
+        `${chatContext.attendanceCount} sesiones registradas (${weeklyTargetLabel})`,
         `${chatContext.liftLogsCount} marcas/series registradas`,
         `${chatContext.routinesCount} rutinas`,
         `${chatContext.nutritionLogsCount} comidas registradas`,
@@ -833,37 +897,30 @@ export function buildDeterministicLocalChat(params: {
       groundedFactsUsed.push('Motor Anatómico Alba 2.0');
     }
   } else if (
-    /(8 semanas|ultimas semanas|mi 1rm|cual es mi rm|series semanales|cuantas series|en que fase|fase del ciclo|estoy fatigado|necesito descarga|listo para subir|listo para avanzar|progresion)/.test(
+    /(8 semanas|ultimas semanas|mi 1rm|cual es mi rm|series semanales|cuantas series|en que fase|fase del ciclo|estoy fatigado|necesito descarga|listo para subir|listo para avanzar|progresion|falte|no pude entrenar|perdi la sesion|sesion atrasada|reprogramar|replanificar|que me toca hoy)/.test(
       lower
     )
   ) {
-    const syntheticLogs: AttendanceLog[] = (chatContext.recentSessionDates || []).map((dateKey, idx) => ({
-      id: `ctx_log_${idx}`,
-      userId: 'local',
-      dateKey,
-      routineName: chatContext.routineNames?.[0] || 'Sesión registrada',
-      durationMinutes: 50,
-    }));
-    const syntheticLifts: LiftLog[] = (chatContext.topLifts || []).map((l, idx) => ({
-      id: `ctx_lift_${idx}`,
-      userId: 'local',
-      exerciseName: l.exerciseName,
-      muscleGroup: 'Full Body',
-      weightKg: l.weightKg,
-      sets: 3,
-      reps: l.reps,
-      dateKey: l.dateKey,
-    }));
+    // STRICT RULE: Pass ONLY real canonical records and real profile (NEVER fabricate synthetic AttendanceLog/LiftLog!)
+    const source = params.canonicalSourceData;
     const orchestrated = orchestrateAlbaIntelligenceQuery({
       question: cleanMessage,
+      uid: source?.profile?.uid,
+      profile: source?.profile ?? null,
+      trainingPrograms: source?.trainingPrograms ?? [],
       routines,
-      logs: syntheticLogs,
-      liftLogs: syntheticLifts,
-      weeklyTargetDays: chatContext.weeklyTargetDays || 4,
+      logs: source?.logs ?? [],
+      liftLogs: source?.liftLogs ?? [],
+      weightLogs: source?.weights ?? [],
+      coachMemory: source?.coachMemory ?? chatContext.coachMemory,
+      weeklyTargetDays: source?.profile?.weeklyTargetDays ?? (chatContext.weeklyTargetDays || undefined),
     });
     if (orchestrated.deterministicAnswer) {
       answerParts.push(orchestrated.deterministicAnswer);
-      groundedFactsUsed.push(`Motor Autónomo Alba 2.0 (${orchestrated.intent})`);
+      groundedFactsUsed.push(`Motor Autónomo Alba ${orchestrated.brief.engineVersion} (${orchestrated.intent})`);
+      if (orchestrated.brief.missingData.length > 0 && !source) {
+        missingDataNotices.push('Se requiere el historial completo real del perfil para un análisis personalizado profundo.');
+      }
     }
   }
 
@@ -964,7 +1021,7 @@ export function buildDeterministicLocalChat(params: {
 
   if (isStatsTopic) {
     answerParts.push(
-      `Resumen actual verificado: ${chatContext.attendanceCount} sesiones acumuladas (meta ${chatContext.weeklyTargetDays} d/sem), ${chatContext.liftLogsCount} marcas guardadas${
+      `Resumen actual verificado: ${chatContext.attendanceCount} sesiones acumuladas (${weeklyTargetLabel}), ${chatContext.liftLogsCount} marcas guardadas${
         chatContext.latestBodyWeightKg ? ` y último peso corporal de ${chatContext.latestBodyWeightKg} kg` : ''
       }.`
     );
@@ -1229,6 +1286,7 @@ export async function requestHybridCoachChat(params: {
   message: string;
   conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }>;
   chatContext: AthleteContextBundle['chatContext'];
+  canonicalSourceData?: AthleteContextBundle['canonicalSourceData'];
   adaptationsByProgramId: Record<string, AdaptationAnalysisResult>;
   routines: WorkoutRoutine[];
   previousTopicId?: AlbaTopicId | null;
@@ -1454,6 +1512,7 @@ export async function requestHybridCoachChatStream(params: {
   message: string;
   conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }>;
   chatContext: AthleteContextBundle['chatContext'];
+  canonicalSourceData?: AthleteContextBundle['canonicalSourceData'];
   adaptationsByProgramId: Record<string, AdaptationAnalysisResult>;
   routines: WorkoutRoutine[];
   previousTopicId?: AlbaTopicId | null;
