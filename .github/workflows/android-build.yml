@@ -1,0 +1,325 @@
+name: Android APK & Google Play AAB
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'URL pública HTTPS del backend de Alba Fitness (obligatoria, sin localhost)'
+        required: true
+        type: string
+      build_mode:
+        description: 'Modo de compilación (auto: APK+AAB firmados si hay 4 secretos o solo APK debug si no hay secretos)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - release_signed_only
+          - debug_apk_only
+      app_host:
+        description: 'Dominio para Android App Links (opcional; por defecto el host de api_base_url)'
+        required: false
+        default: ''
+        type: string
+      version_name:
+        description: 'Nombre de versión visible (ej. 1.0.0)'
+        required: false
+        default: '1.0.0'
+        type: string
+      version_code:
+        description: 'Número entero incremental para Google Play (ej. 1, 2, 3...)'
+        required: false
+        default: '1'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    name: Build & Verify Android APK / Play Store AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate backend HTTPS URL and signing mode before build
+        id: preflight
+        env:
+          INPUT_API_URL: ${{ inputs.api_base_url }}
+          VAR_API_URL: ${{ vars.ALBA_API_BASE_URL }}
+          INPUT_APP_HOST: ${{ inputs.app_host }}
+          INPUT_BUILD_MODE: ${{ inputs.build_mode }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          HAS_KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          HAS_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+          HAS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' }}
+          HAS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          node -e '
+            const apiRaw = (process.env.INPUT_API_URL || process.env.VAR_API_URL || "").trim();
+            if (!apiRaw) {
+              console.error("ERROR: Debes indicar api_base_url (URL pública HTTPS del backend).");
+              process.exit(1);
+            }
+            let parsed;
+            try { parsed = new URL(apiRaw); } catch {
+              console.error("ERROR: api_base_url no es una URL válida.");
+              process.exit(1);
+            }
+            if (parsed.protocol !== "https:") {
+              console.error("ERROR: api_base_url debe usar HTTPS para compilaciones de distribución.");
+              process.exit(1);
+            }
+            const host = parsed.hostname.toLowerCase();
+            const blocked = ["localhost", "127.0.0.1", "0.0.0.0", "10.0.2.2", "::1", "[::1]"];
+            if (blocked.includes(host) || host.endsWith(".local") || host.endsWith(".localhost") || /^192\.168\./.test(host) || /^10\./.test(host)) {
+              console.error("ERROR: No se permite localhost ni hosts locales/privados para distribución: " + host);
+              process.exit(1);
+            }
+            const cleanUrl = (parsed.origin + parsed.pathname).replace(/\/+$/, "");
+            const rawAppHost = (process.env.INPUT_APP_HOST || "").trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "") || parsed.hostname;
+            if (!/^[a-zA-Z0-9.-]+$/.test(rawAppHost) || blocked.includes(rawAppHost.toLowerCase())) {
+              console.error("ERROR: app_host inválido para App Links: " + rawAppHost);
+              process.exit(1);
+            }
+
+            const flags = {
+              ANDROID_KEYSTORE_BASE64: process.env.HAS_KS_B64 === "true",
+              ANDROID_KEYSTORE_PASSWORD: process.env.HAS_KS_PASS === "true",
+              ANDROID_KEY_ALIAS: process.env.HAS_KEY_ALIAS === "true",
+              ANDROID_KEY_PASSWORD: process.env.HAS_KEY_PASS === "true",
+            };
+            const presentCount = Object.values(flags).filter(Boolean).length;
+            const missing = Object.entries(flags).filter(([, ok]) => !ok).map(([k]) => k);
+            const mode = process.env.INPUT_BUILD_MODE || "auto";
+
+            if (presentCount > 0 && presentCount < 4) {
+              console.error("ERROR: Secretos de firma Android incompletos. Faltan: " + missing.join(", "));
+              process.exit(1);
+            }
+            if (mode === "release_signed_only" && presentCount !== 4) {
+              console.error("ERROR: El modo release_signed_only requiere los 4 secretos de firma: " + missing.join(", "));
+              process.exit(1);
+            }
+
+            const willBuildSignedRelease = mode !== "debug_apk_only" && presentCount === 4;
+            const verName = (process.env.INPUT_VERSION_NAME || "1.0.0").trim();
+            const verCode = Math.max(1, Math.floor(Number(process.env.INPUT_VERSION_CODE || "1") || 1));
+            if (!/^[0-9A-Za-z._-]+$/.test(verName)) {
+              console.error("ERROR: version_name inválido: " + verName);
+              process.exit(1);
+            }
+
+            const fs = require("node:fs");
+            const out = process.env.GITHUB_OUTPUT;
+            fs.appendFileSync(out, `api_base_url=${cleanUrl}\n`);
+            fs.appendFileSync(out, `app_host=${rawAppHost}\n`);
+            fs.appendFileSync(out, `signed_release=${willBuildSignedRelease}\n`);
+            fs.appendFileSync(out, `version_name=${verName}\n`);
+            fs.appendFileSync(out, `version_code=${verCode}\n`);
+            console.log("Preflight OK:", { cleanUrl, rawAppHost, willBuildSignedRelease, verName, verCode });
+          '
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Bun (reproducible lockfile installation)
+        uses: oven-sh/setup-bun@v2
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install project dependencies reproducibly
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          elif [ -f bun.lock ]; then
+            bun install --frozen-lockfile
+          else
+            echo "ERROR: No se encontró lockfile reproducible (bun.lock o package-lock.json)."
+            exit 1
+          fi
+
+      - name: Verify TypeScript and tests before Android packaging
+        run: |
+          npm run lint
+          npx vitest run tests/utils/androidPackagingBridge.test.ts
+
+      - name: Install Capacitor Android build toolchain (build-time only)
+        run: |
+          npm install --no-save @capacitor/core@^7.0.0 @capacitor/cli@^7.0.0 @capacitor/android@^7.0.0 @capacitor/assets@^3.0.5
+
+      - name: Decode and validate release keystore (only when all 4 secrets exist)
+        id: keystore
+        if: steps.preflight.outputs.signed_release == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS_FILE="$RUNNER_TEMP/alba-release.keystore"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KS_FILE"
+          chmod 600 "$KS_FILE"
+          # Verify keystore readability and alias existence without leaking secrets
+          keytool -list -keystore "$KS_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "path=$KS_FILE" >> "$GITHUB_OUTPUT"
+          echo "Keystore validado correctamente para alias configurado."
+
+      - name: Run npm run android:prepare (build production frontend + sync Capacitor Android)
+        env:
+          VITE_API_BASE_URL: ${{ steps.preflight.outputs.api_base_url }}
+          VITE_APP_URL: ${{ steps.preflight.outputs.api_base_url }}
+          ANDROID_APP_HOST: ${{ steps.preflight.outputs.app_host }}
+          ANDROID_VERSION_NAME: ${{ steps.preflight.outputs.version_name }}
+          ANDROID_VERSION_CODE: ${{ steps.preflight.outputs.version_code }}
+          ANDROID_DISTRIBUTION_BUILD: 'true'
+          ANDROID_REQUIRE_RELEASE_SIGNING: ${{ steps.preflight.outputs.signed_release }}
+          ANDROID_KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          npm run android:prepare -- --distribution
+
+      - name: Compile signed Release APK and Google Play AAB (when all 4 signing secrets are valid)
+        if: steps.preflight.outputs.signed_release == 'true'
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon
+
+      - name: Compile Debug-only APK (only when signing secrets are absent or debug_apk_only selected)
+        if: steps.preflight.outputs.signed_release != 'true'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Validate binaries, applicationId, signatures, merged manifest, and secret hygiene
+        env:
+          SIGNED_RELEASE: ${{ steps.preflight.outputs.signed_release }}
+          VERSION_NAME: ${{ steps.preflight.outputs.version_name }}
+          VERSION_CODE: ${{ steps.preflight.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS_DIR="$(ls -d "${ANDROID_SDK_ROOT:-$ANDROID_HOME}"/build-tools/* | sort -V | tail -n 1)"
+          AAPT2="$BUILD_TOOLS_DIR/aapt2"
+          APKSIGNER="$BUILD_TOOLS_DIR/apksigner"
+
+          rm -rf release-artifacts
+          mkdir -p release-artifacts/apk release-artifacts/aab
+
+          if [ "$SIGNED_RELEASE" = "true" ]; then
+            APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
+            AAB_SRC="android/app/build/outputs/bundle/release/app-release.aab"
+            test -f "$APK_SRC" || { echo "ERROR: Falta APK release firmado en $APK_SRC"; exit 1; }
+            test -f "$AAB_SRC" || { echo "ERROR: Falta AAB release firmado en $AAB_SRC"; exit 1; }
+
+            # 1. Verify applicationId === com.albafitness.app
+            BADGING="$("$AAPT2" dump badging "$APK_SRC")"
+            echo "$BADGING" | grep -q "package: name='com.albafitness.app'" || {
+              echo "ERROR: applicationId inesperado en APK"; exit 1;
+            }
+
+            # 2. Verify release cryptographic signatures (APK + AAB)
+            "$APKSIGNER" verify --print-certs "$APK_SRC"
+            jarsigner -verify -strict "$AAB_SRC"
+
+            # 3. Verify merged AndroidManifest permissions & security flags
+            MERGED_MANIFEST="$(find android/app/build/intermediates/merged_manifests/release -name AndroidManifest.xml | head -n 1)"
+            test -f "$MERGED_MANIFEST" || { echo "ERROR: No se encontró AndroidManifest.xml fusionado"; exit 1; }
+            grep -q 'android.permission.CAMERA' "$MERGED_MANIFEST"
+            grep -q 'android.permission.RECORD_AUDIO' "$MERGED_MANIFEST"
+            grep -q 'android:usesCleartextTraffic="false"' "$MERGED_MANIFEST"
+            if grep -q 'android:required="true"' "$MERGED_MANIFEST"; then
+              echo "ERROR: Se detectó hardware obligatorio (android:required=\"true\") en el manifiesto fusionado."; exit 1;
+            fi
+
+            cp "$APK_SRC" "release-artifacts/apk/alba-fitness-v${VERSION_NAME}-c${VERSION_CODE}-release-signed.apk"
+            cp "$AAB_SRC" "release-artifacts/aab/alba-fitness-v${VERSION_NAME}-c${VERSION_CODE}-playstore-signed.aab"
+          else
+            APK_SRC="android/app/build/outputs/apk/debug/app-debug.apk"
+            test -f "$APK_SRC" || { echo "ERROR: Falta APK debug en $APK_SRC"; exit 1; }
+
+            BADGING="$("$AAPT2" dump badging "$APK_SRC")"
+            echo "$BADGING" | grep -q "package: name='com.albafitness.app'" || {
+              echo "ERROR: applicationId inesperado en APK debug"; exit 1;
+            }
+
+            MERGED_MANIFEST="$(find android/app/build/intermediates/merged_manifests/debug -name AndroidManifest.xml | head -n 1)"
+            test -f "$MERGED_MANIFEST" || { echo "ERROR: No se encontró AndroidManifest.xml fusionado"; exit 1; }
+            grep -q 'android.permission.CAMERA' "$MERGED_MANIFEST"
+            grep -q 'android.permission.RECORD_AUDIO' "$MERGED_MANIFEST"
+
+            cp "$APK_SRC" "release-artifacts/apk/alba-fitness-v${VERSION_NAME}-c${VERSION_CODE}-DEBUG-ONLY.apk"
+          fi
+
+          # 4. Guarantee no keystore/certificate/secret files ever enter release-artifacts/
+          if find release-artifacts -type f \( -name "*.keystore" -o -name "*.jks" -o -name "*.pem" -o -name "*.key" -o -name ".env*" \) | grep -q .; then
+            echo "ERROR: Se detectaron archivos sensibles dentro de release-artifacts/"; exit 1;
+          fi
+
+          ls -lh release-artifacts/apk release-artifacts/aab
+
+      - name: Upload artifact — alba-fitness-android-apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: alba-fitness-android-apk
+          path: release-artifacts/apk/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload artifact — alba-fitness-playstore-aab (signed release only)
+        if: steps.preflight.outputs.signed_release == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: alba-fitness-playstore-aab
+          path: release-artifacts/aab/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish clear build summary
+        if: always()
+        env:
+          SIGNED_RELEASE: ${{ steps.preflight.outputs.signed_release }}
+          VERSION_NAME: ${{ steps.preflight.outputs.version_name }}
+          VERSION_CODE: ${{ steps.preflight.outputs.version_code }}
+          APP_HOST: ${{ steps.preflight.outputs.app_host }}
+        run: |
+          {
+            echo "## Alba Fitness — Resultado de compilación Android"
+            echo "- **applicationId:** \`com.albafitness.app\`"
+            echo "- **Versión:** \`${VERSION_NAME}\` (\`versionCode ${VERSION_CODE}\`)"
+            echo "- **App Links host:** \`${APP_HOST}\`"
+            if [ "$SIGNED_RELEASE" = "true" ]; then
+              echo "- **Firma:** Release firmada con secretos de GitHub"
+              echo "- **Artefactos generados:** \`alba-fitness-android-apk\` (APK release firmado) y \`alba-fitness-playstore-aab\` (AAB firmado listo para Google Play Console)"
+            else
+              echo "- **Firma:** **Solo APK Debug** (no apto para Google Play)"
+              echo "- **Artefacto generado:** \`alba-fitness-android-apk\` (\`*-DEBUG-ONLY.apk\`)"
+              echo "- **AAB de Google Play omitido:** configura los 4 secretos (\`ANDROID_KEYSTORE_BASE64\`, \`ANDROID_KEYSTORE_PASSWORD\`, \`ANDROID_KEY_ALIAS\`, \`ANDROID_KEY_PASSWORD\`) para generar \`alba-fitness-playstore-aab\` firmado."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Securely delete temporary keystore and build secrets
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/alba-release.keystore"

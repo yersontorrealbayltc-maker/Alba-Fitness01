@@ -73,6 +73,10 @@ import {
   synthesizeCoachSpeechWithGemini,
   withCoachTtsConcurrencyGuard,
 } from './server/gemini/ttsService.js';
+import {
+  buildDynamicAndroidAssetLinks,
+  resolveAllowedNativeCorsOrigin,
+} from './server/androidMobileConfig.js';
 import { getUnlimitedFoodScannerUsage } from './server/foodScanner/foodScannerCore.js';
 import { sanitizeVisualCalibration } from './shared/portionEstimationEngine.js';
 import {
@@ -1169,8 +1173,25 @@ export async function createAlbaApp(options?: {
     next();
   });
 
-  app.use('/api', (_req, res, next) => {
+  app.use('/api', (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
+    const allowedOrigin = resolveAllowedNativeCorsOrigin(
+      typeof req.headers.origin === 'string' ? req.headers.origin : undefined
+    );
+    if (allowedOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Authorization, Content-Type, X-Alba-Mfa-Session, X-Alba-Client'
+      );
+      res.setHeader('Access-Control-Max-Age', '86400');
+      if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+    }
     next();
   });
 
@@ -4241,7 +4262,12 @@ export async function createAlbaApp(options?: {
     }
     return res.status(404).json({ ok: false, error: 'Mobile verification manifest not found.' });
   };
-  app.get('/.well-known/assetlinks.json', serveWellKnownJson('assetlinks.json'));
+  app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
+    const dynamicAssetLinks = buildDynamicAndroidAssetLinks();
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.status(200).json(dynamicAssetLinks ?? []);
+  });
   app.get(
     '/.well-known/apple-app-site-association',
     serveWellKnownJson('apple-app-site-association')

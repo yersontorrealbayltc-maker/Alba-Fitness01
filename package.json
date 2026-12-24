@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "eval:gemini": "tsx scripts/eval-gemini-coach.ts",
-    "test:rules": "firebase emulators:exec --project fifth-ability-d7cdj --only firestore,storage \"npx vitest run firestore.rules.test.ts storage.rules.test.ts\""
+    "test:rules": "firebase emulators:exec --project fifth-ability-d7cdj --only firestore,storage \"npx vitest run firestore.rules.test.ts storage.rules.test.ts\"",
+    "android:prepare": "node scripts/prepare-android-release.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

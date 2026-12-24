@@ -6,14 +6,20 @@ import './index.css';
 import { markAppBootStart } from './utils/perf';
 import { applyLightModeDocumentClass } from './utils/lightModePreference';
 import { installGlobalClientErrorHandlers } from './utils/clientErrorReporter';
+import { installNativeApiBridge, isNativeCapacitorPlatform } from './utils/nativeApiBridge';
 
 markAppBootStart();
 applyLightModeDocumentClass();
+installNativeApiBridge();
 installGlobalClientErrorHandlers();
 
 let cleanupOnlineListener: (() => void) | null = null;
 
-if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+if (
+  typeof navigator !== 'undefined' &&
+  'serviceWorker' in navigator &&
+  !isNativeCapacitorPlatform()
+) {
   registerSW({
     immediate: true,
     onRegisteredSW(_swUrl, registration) {
