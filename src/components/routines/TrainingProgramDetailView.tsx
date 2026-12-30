@@ -12,11 +12,13 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { TrainingProgramRecord, WorkoutRoutine } from '../../types';
+import { isOwnerPilotGymActive } from '../../trainingEngine/unifiedEngine';
 import { DAY_CODES, DAY_LABELS, LEVEL_LABELS } from '../../utils/fitnessUtils';
 
 export interface TrainingProgramDetailViewProps {
   program: TrainingProgramRecord;
   linkedRoutines: WorkoutRoutine[];
+  isOwner?: boolean;
   onBack: () => void;
   onStartSession: (routine: WorkoutRoutine) => void;
   onEditSession: (routine: WorkoutRoutine) => void;
@@ -86,6 +88,7 @@ function getEarliestDayOrder(days: string[] | undefined): number {
 export const TrainingProgramDetailView: React.FC<TrainingProgramDetailViewProps> = ({
   program,
   linkedRoutines,
+  isOwner = false,
   onBack,
   onStartSession,
   onEditSession,
@@ -96,6 +99,7 @@ export const TrainingProgramDetailView: React.FC<TrainingProgramDetailViewProps>
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [busyAction, setBusyAction] = useState<'duplicate' | 'archive' | 'restore' | null>(null);
   const [feedbackError, setFeedbackError] = useState('');
+  const [selectedPilotWeek, setSelectedPilotWeek] = useState<number>(1);
 
   const periodization = useMemo(
     () => safeParsePeriodization(program.periodizationJson),
@@ -119,6 +123,25 @@ export const TrainingProgramDetailView: React.FC<TrainingProgramDetailViewProps>
       return getEarliestDayOrder(a.scheduledDays) - getEarliestDayOrder(b.scheduledDays);
     });
   }, [linkedRoutines, program.sessionsSummaryJson]);
+
+  const pilotWeekNumbers = useMemo<number[]>(() => {
+    if (program.methodologyId !== 'pilot_gym_general' || !isOwnerPilotGymActive(isOwner)) {
+      return [];
+    }
+    const found = new Set<number>();
+    for (const r of orderedRoutines) {
+      const match = (r.sessionRole || '').match(/^pilot_w([1-4])_/);
+      if (match) found.add(Number(match[1]));
+    }
+    return Array.from(found).sort((a, b) => a - b);
+  }, [orderedRoutines, program.methodologyId, isOwner]);
+
+  const visibleRoutines = useMemo(() => {
+    if (pilotWeekNumbers.length <= 1) return orderedRoutines;
+    const prefix = `pilot_w${selectedPilotWeek}_`;
+    const filtered = orderedRoutines.filter((r) => (r.sessionRole || '').startsWith(prefix));
+    return filtered.length > 0 ? filtered : orderedRoutines;
+  }, [orderedRoutines, pilotWeekNumbers, selectedPilotWeek]);
 
   const weeklySchedule = useMemo<ParsedWeeklyBlock[]>(() => {
     if (Array.isArray(periodization.weeklySchedule) && periodization.weeklySchedule.length > 0) {
@@ -257,14 +280,14 @@ export const TrainingProgramDetailView: React.FC<TrainingProgramDetailViewProps>
               type="button"
               disabled={busyAction === 'archive'}
               onClick={() => void runArchive()}
-              className="min-h-[40px] px-4 rounded-xl bg-[#111315] dark:bg-white text-white dark:text-[#111315] font-semibold"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] font-semibold"
             >
               {busyAction === 'archive' ? 'Archivando...' : 'Confirmar archivo'}
             </button>
             <button
               type="button"
               onClick={() => setConfirmArchive(false)}
-              className="min-h-[40px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] font-semibold text-zinc-700 dark:text-zinc-200"
+              className="min-h-[44px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] font-semibold text-zinc-700 dark:text-zinc-200"
             >
               Cancelar
             </button>
@@ -276,7 +299,7 @@ export const TrainingProgramDetailView: React.FC<TrainingProgramDetailViewProps>
       <div className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-md)] p-5 sm:p-6 space-y-4">
         <div className="space-y-1.5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <span className="font-semibold text-[#F04E23]">
+            <span className="font-semibold text-[var(--alba-accent)]">
               {isArchived ? 'Programa archivado' : 'Programa activo'}
             </span>
             <span aria-hidden="true">·</span>
@@ -346,7 +369,7 @@ export const TrainingProgramDetailView: React.FC<TrainingProgramDetailViewProps>
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-lg font-bold text-[var(--alba-ink)] inline-flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#F04E23]" />
+            <Calendar className="w-4 h-4 text-[var(--alba-accent)]" />
             <span>Estructura por semanas ({weeklySchedule.length})</span>
           </h2>
         </div>
@@ -358,7 +381,7 @@ export const TrainingProgramDetailView: React.FC<TrainingProgramDetailViewProps>
               className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-md)] p-4 space-y-1.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono-num text-xs font-bold text-[#F04E23]">
+                <span className="font-mono-num text-xs font-bold text-[var(--alba-accent)]">
                   Semana {week.weekNumber}
                 </span>
                 <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
@@ -380,14 +403,46 @@ export const TrainingProgramDetailView: React.FC<TrainingProgramDetailViewProps>
 
       {/* Linked Sessions & Exercises */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-lg font-bold text-[var(--alba-ink)] inline-flex items-center gap-2">
-            <Layers className="w-4 h-4 text-[#F04E23]" />
-            <span>Sesiones y ejercicios del programa ({orderedRoutines.length})</span>
+            <Layers className="w-4 h-4 text-[var(--alba-accent)]" />
+            <span>
+              Sesiones y ejercicios del programa ({visibleRoutines.length}
+              {pilotWeekNumbers.length > 1 ? ` · Semana ${selectedPilotWeek}` : ''})
+            </span>
           </h2>
         </div>
 
-        {orderedRoutines.length === 0 ? (
+        {pilotWeekNumbers.length > 1 && (
+          <div
+            role="tablist"
+            aria-label="Semanas del programa Piloto"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+          >
+            {pilotWeekNumbers.map((wk) => {
+              const active = selectedPilotWeek === wk;
+              return (
+                <button
+                  key={wk}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSelectedPilotWeek(wk)}
+                  className={`min-h-[44px] px-3 rounded-[var(--alba-radius-md)] text-xs font-bold border transition-colors duration-200 ${
+                    active
+                      ? 'bg-[var(--alba-ink)] text-[var(--alba-canvas)] border-[var(--alba-ink)]'
+                      : 'bg-[var(--alba-surface)] text-[var(--alba-ink)] border-[var(--alba-hairline)]'
+                  }`}
+                >
+                  Semana {wk}
+                  {wk === 4 ? ' · Descarga' : ''}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {visibleRoutines.length === 0 ? (
           <div className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-md)] p-6 text-center space-y-2">
             <p className="text-sm font-bold text-[var(--alba-ink)]">
               No encontramos sesiones vinculadas activas para este programa
@@ -398,7 +453,7 @@ export const TrainingProgramDetailView: React.FC<TrainingProgramDetailViewProps>
           </div>
         ) : (
           <div className="space-y-4">
-            {orderedRoutines.map((routine, idx) => {
+            {visibleRoutines.map((routine, idx) => {
               const dayLabels =
                 routine.scheduledDays && routine.scheduledDays.length > 0
                   ? routine.scheduledDays
@@ -414,7 +469,7 @@ export const TrainingProgramDetailView: React.FC<TrainingProgramDetailViewProps>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--alba-hairline)]">
                     <div className="space-y-1 min-w-0">
                       <p className="text-xs text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-x-1.5">
-                        <span className="font-mono-num font-bold text-[#F04E23]">
+                        <span className="font-mono-num font-bold text-[var(--alba-accent)]">
                           Sesión {idx + 1}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -444,7 +499,7 @@ export const TrainingProgramDetailView: React.FC<TrainingProgramDetailViewProps>
                       <button
                         type="button"
                         onClick={() => onStartSession(routine)}
-                        className="min-h-[44px] px-4 rounded-xl bg-[#F04E23] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-[#D94017] whitespace-nowrap"
+                        className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-accent)] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--alba-accent-hover)] whitespace-nowrap"
                       >
                         <Play className="w-4 h-4 fill-current" />
                         <span>Iniciar sesión</span>

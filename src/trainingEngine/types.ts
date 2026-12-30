@@ -246,6 +246,12 @@ export interface SkillProgressionStep {
   technicalCues: string[];
   advancementCriteria?: string[];
   equipmentSurfaces: EquipmentCategoryId[];
+  prerequisites?: string[];
+  regression?: string;
+  commonMistakes?: string[];
+  jointPainWarning?: string;
+  alternativeBranchGroup?: 'intermediate_lever';
+  alternativeStageIds?: string[];
 }
 
 export interface SkillDefinition {
@@ -283,6 +289,7 @@ export interface SkillDefinition {
   variantDocumentation?: string;
   evidenceLevel: EvidenceConfidenceLevel;
   progressionSteps: SkillProgressionStep[];
+  supportWorkIds?: string[];
 }
 
 export type ExerciseQualityTag =

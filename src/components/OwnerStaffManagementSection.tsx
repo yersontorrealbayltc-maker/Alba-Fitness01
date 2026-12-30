@@ -99,7 +99,14 @@ import {
   getTodayKey,
   GOAL_LABELS,
 } from '../utils/fitnessUtils';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import {
+  findPrimaryValidGymPass,
+  renderQrToDataUrl,
+} from '../utils/qrCodeRenderer';
 import { MfaChallengeModal } from './MfaChallengeModal';
+import { OwnerQrGeneratorCard } from './owner/OwnerQrGeneratorCard';
+import { OwnerPilotGymToggleCard } from './owner/OwnerPilotGymToggleCard';
 
 interface OwnerStaffManagementSectionProps {
   userEmail: string;
@@ -107,6 +114,7 @@ interface OwnerStaffManagementSectionProps {
   userRole?: AppRole;
   monetizationSettings: MonetizationSettings;
   mfaConfig?: UserSecurityMfa;
+  onOpenSecurity?: () => void;
 }
 
 export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionProps> = ({
@@ -115,7 +123,9 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
   userRole = 'user',
   monetizationSettings,
   mfaConfig,
+  onOpenSecurity,
 }) => {
+  const isOnline = useOnlineStatus();
   const isAdmin = userEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase();
   const isQrOwner = isQrGeneratorOwnerEmail(userEmail);
   const isCoach = !isAdmin && userRole === 'coach';
@@ -137,6 +147,8 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
         (mfaConfig.recoveryCodesRemaining ?? 0) > 0)
   );
   const [pendingMfaAction, setPendingMfaAction] = useState<(() => Promise<void>) | null>(null);
+  const [qrMfaActionMode, setQrMfaActionMode] = useState<'none' | 'enroll' | 'verify'>('none');
+  const [qrMfaRetryAction, setQrMfaRetryAction] = useState<(() => Promise<void>) | null>(null);
 
   const [members, setMembers] = useState<UserProfile[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
@@ -374,12 +386,25 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
     err: unknown,
     setErr: (msg: string) => void,
     fallback: string,
-    retryAction?: () => Promise<void>
+    retryAction?: () => Promise<void>,
+    options?: { isQrAction?: boolean }
   ) => {
     if (isMfaRequiredError(err)) {
       if (hasEnrolledMfa && retryAction) {
         setPendingMfaAction(() => retryAction);
+        if (options?.isQrAction) {
+          setQrMfaActionMode('verify');
+          setQrMfaRetryAction(() => retryAction);
+        }
         setErr('Confirma tu verificación en dos pasos (2FA) para completar esta acción.');
+        return;
+      }
+      if (options?.isQrAction) {
+        setQrMfaActionMode('enroll');
+        setQrMfaRetryAction(null);
+        setErr(
+          'Por seguridad, tu cuenta propietaria debe activar la verificación en dos pasos (2FA) en Seguridad antes de consultar o generar códigos QR Elite.'
+        );
         return;
       }
       setErr(
@@ -388,6 +413,10 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
           : 'Activa o valida 2FA en Seguridad para ejecutar acciones administrativas.'
       );
       return;
+    }
+    if (options?.isQrAction) {
+      setQrMfaActionMode('none');
+      setQrMfaRetryAction(null);
     }
     setErr(err instanceof Error && err.message ? err.message : fallback);
   };
@@ -416,39 +445,51 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
     setLoadingMembers(true);
     setCoachErrorStatus('');
     setQrPassError('');
+    setQrMfaActionMode('none');
     try {
-      const [memberList, passList, payoutList] = await Promise.all([
+      const [memberRes, passRes, payoutRes] = await Promise.allSettled([
         canUseUserControl ? fetchAllMembersForCoach() : Promise.resolve([] as UserProfile[]),
         canGenerateQr ? fetchAdminGymPasses() : Promise.resolve([] as GymPass[]),
         isAdmin
           ? adminListAllPayoutRequests().catch(() => [] as CreatorPayoutRequest[])
           : Promise.resolve([] as CreatorPayoutRequest[]),
       ]);
+
       if (canUseUserControl) {
-        setMembers(memberList);
+        if (memberRes.status === 'fulfilled') {
+          setMembers(memberRes.value);
+        } else {
+          handleAdminActionError(
+            memberRes.reason,
+            setCoachErrorStatus,
+            'No pudimos cargar la lista de usuarios.',
+            () => reloadAdminData()
+          );
+        }
       }
+
       if (canGenerateQr) {
-        setGymPasses(passList);
+        if (passRes.status === 'fulfilled') {
+          setGymPasses(passRes.value);
+          setQrMfaActionMode('none');
+          setQrMfaRetryAction(null);
+        } else {
+          handleAdminActionError(
+            passRes.reason,
+            setQrPassError,
+            'No pudimos cargar los pases QR Elite. Verifica tu conexión o sesión.',
+            () => reloadAdminData(),
+            { isQrAction: true }
+          );
+        }
       }
+
       if (isAdmin) {
-        setPayoutRequests(payoutList);
+        if (payoutRes.status === 'fulfilled') {
+          setPayoutRequests(payoutRes.value);
+        }
         void loadMonetizationOverview();
       }
-    } catch (err) {
-      const setBothErrors = (msg: string) => {
-        if (canUseUserControl) setCoachErrorStatus(msg);
-        if (canGenerateQr) setQrPassError(msg);
-      };
-      handleAdminActionError(
-        err,
-        setBothErrors,
-        canGenerateQr && canUseUserControl
-          ? 'No pudimos cargar la lista de usuarios ni los pases QR Elite. Verifica tu conexión o sesión.'
-          : canGenerateQr
-          ? 'No pudimos cargar los pases QR Elite. Verifica tu conexión o sesión.'
-          : 'No pudimos cargar la lista de usuarios.',
-        () => reloadAdminData()
-      );
     } finally {
       setLoadingMembers(false);
     }
@@ -467,7 +508,7 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
   }, [canUseUserControl, canGenerateQr, isAdmin]);
 
   const primaryActivePass = useMemo(
-    () => gymPasses.find((p) => p.active) || null,
+    () => findPrimaryValidGymPass(gymPasses),
     [gymPasses]
   );
 
@@ -479,17 +520,14 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
     }
     let cancelled = false;
     setQrRenderError('');
-    import('qrcode')
-      .then((QRCode) =>
-        QRCode.default.toDataURL(primaryActivePass.code, {
-          width: 240,
-          margin: 2,
-          color: {
-            dark: '#111827',
-            light: '#FFFFFF',
-          },
-        })
-      )
+    renderQrToDataUrl(primaryActivePass.code, {
+      width: 240,
+      margin: 2,
+      color: {
+        dark: '#111827',
+        light: '#FFFFFF',
+      },
+    })
       .then((url) => {
         if (!cancelled) {
           setActiveQrDataUrl(url);
@@ -925,6 +963,12 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
 
   const submitCreatePass = async () => {
     if (!canGenerateQr) return;
+    if (!isOnline) {
+      const offlineMsg = 'Estás sin conexión. Conéctate a internet para generar un código QR Elite.';
+      setCoachErrorStatus(offlineMsg);
+      setQrPassError(offlineMsg);
+      return;
+    }
     setCoachErrorStatus('');
     setQrPassError('');
     setQrPassNotice('');
@@ -936,6 +980,8 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
         expiryHours: Number(passExpiryHours) || 72,
       });
       setGymPasses((prev) => [created, ...prev]);
+      setQrMfaActionMode('none');
+      setQrMfaRetryAction(null);
       const okText = `Nuevo código QR Elite creado: ${created.code}`;
       setCoachActionStatus(okText);
       setQrPassNotice(okText);
@@ -947,7 +993,8 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
           setQrPassError(msg);
         },
         'No se pudo generar el nuevo código QR Elite. Verifica tu conexión, permisos o verificación 2FA e intenta de nuevo.',
-        () => submitCreatePass()
+        () => submitCreatePass(),
+        { isQrAction: true }
       );
     } finally {
       setCreatingPass(false);
@@ -961,6 +1008,12 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
 
   const handleTogglePass = async (pass: GymPass) => {
     if (!canGenerateQr || pass.status === 'utilizado' || togglingPassCode === pass.code) return;
+    if (!isOnline) {
+      const offlineMsg = 'Estás sin conexión. Conéctate a internet para actualizar el estado del pase QR.';
+      setCoachErrorStatus(offlineMsg);
+      setQrPassError(offlineMsg);
+      return;
+    }
     setCoachErrorStatus('');
     setQrPassError('');
     setQrPassNotice('');
@@ -968,6 +1021,8 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
     try {
       const nextActive = !pass.active;
       await toggleAdminGymPass(pass.code, nextActive);
+      setQrMfaActionMode('none');
+      setQrMfaRetryAction(null);
       setGymPasses((prev) =>
         prev.map((p) =>
           p.code === pass.code
@@ -988,7 +1043,8 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
           setQrPassError(msg);
         },
         `No se pudo actualizar el estado del pase ${pass.code}. Intenta nuevamente.`,
-        () => handleTogglePass(pass)
+        () => handleTogglePass(pass),
+        { isQrAction: true }
       );
     } finally {
       setTogglingPassCode((cur) => (cur === pass.code ? null : cur));
@@ -1557,233 +1613,41 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
   };
 
   const qrGeneratorCard = canGenerateQr ? (
-    <section
-      data-testid="qr-generator-section"
-      className={`${isAdmin ? 'lg:col-span-5' : 'max-w-2xl'} ${ALBA_CLASSES.surfaceCard} p-5 sm:p-7 space-y-4`}
-    >
-      <div className="flex items-start gap-2.5">
-        <QrCode className="w-5 h-5 text-[#F04E23] shrink-0 mt-0.5" />
-        <div>
-          <h3 className="font-display text-lg font-bold text-[var(--alba-ink)]">
-            Tu QR Exclusivo Elite
-          </h3>
-          <p className="text-xs text-[var(--alba-ink-muted)]">
-            Solo las cuentas propietarias y el personal autorizado pueden generar o revocar este QR para validar a miembros reales del gimnasio.
-          </p>
-          {!isAdmin && (
-            <p className="mt-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              {isQrOwner
-                ? 'Cuenta propietaria autorizada para generar QR'
-                : 'Personal autorizado para generar QR Elite'}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {primaryActivePass ? (
-        <div className="py-4 border-y border-[var(--alba-hairline)] text-center space-y-3">
-          {activeQrDataUrl ? (
-            <img
-              src={activeQrDataUrl}
-              alt="Código QR exclusivo Alba Fitness Elite"
-              loading="lazy"
-              decoding="async"
-              className="w-48 h-48 mx-auto rounded-2xl bg-white p-2.5 border border-black/[0.08]"
-            />
-          ) : qrRenderError ? (
-            <div
-              role="alert"
-              className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-left space-y-2.5"
-            >
-              <p className="text-xs font-semibold text-red-700 dark:text-red-300">
-                {qrRenderError}
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-                onClick={() => setQrRetryNonce((n) => n + 1)}
-              >
-                Reintentar imagen QR
-              </Button>
-            </div>
-          ) : (
-            <div className="w-48 h-48 mx-auto rounded-2xl alba-skeleton" aria-hidden="true" />
-          )}
-          <div>
-            <p className="text-xs font-semibold text-[var(--alba-ink-secondary)]">
-              {primaryActivePass.label}
-            </p>
-            <p className="mt-0.5 font-mono-num text-xs font-bold text-[#F04E23] select-all">
-              {primaryActivePass.code}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => void handleCopyCode(primaryActivePass.code)}
-              className="min-h-[44px] px-4 py-1.5 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04]"
-            >
-              {copiedCode ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-500" />
-                  Copiado
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  Copiar código
-                </>
-              )}
-            </button>
-            {activeQrDataUrl && (
-              <a
-                href={activeQrDataUrl}
-                download={`alba-elite-qr-${primaryActivePass.code.toLowerCase()}.png`}
-                className="min-h-[44px] px-4 py-1.5 rounded-xl bg-[#111315] dark:bg-white text-white dark:text-[#111315] text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Descargar QR
-              </a>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="py-3 text-xs text-amber-600 dark:text-amber-400">
-          Aún no tienes un QR activo. Genera uno abajo para mostrarlo en recepción a tus miembros del gym.
-        </div>
-      )}
-
-      {qrPassError && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-red-500/30 bg-red-500/10 p-3 text-xs font-semibold text-red-700 dark:text-red-300 flex items-start gap-2"
-        >
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{qrPassError}</span>
-        </div>
-      )}
-
-      {qrPassNotice && !qrPassError && (
-        <p
-          role="status"
-          className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
-        >
-          {qrPassNotice}
-        </p>
-      )}
-
-      <form onSubmit={handleCreatePass} className="space-y-2.5">
-        <input
-          type="text"
-          maxLength={SCHEMA_BOUNDS.MAX_PASS_LABEL}
-          value={newPassLabel}
-          onChange={(e) => setNewPassLabel(e.target.value)}
-          placeholder="Etiqueta (ej. Recepción Alumno Nuevo)"
-          className="w-full min-h-[48px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-3 text-xs"
-        />
-        <div className="grid grid-cols-2 gap-2">
-          <select
-            value={passGymId}
-            onChange={(e) => setPassGymId(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-2.5 text-xs"
-          >
-            {gyms.length > 0 ? (
-              gyms.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))
-            ) : (
-              <option value={DEFAULT_GYM_ID}>Sede Principal ({DEFAULT_GYM_ID})</option>
-            )}
-          </select>
-          <input
-            type="number"
-            min={1}
-            max={720}
-            value={passExpiryHours}
-            onChange={(e) => setPassExpiryHours(e.target.value)}
-            placeholder="Horas validez"
-            title="Vigencia en horas"
-            className="min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-2.5 text-xs font-mono-num"
-          />
-        </div>
-        <label className="flex items-center gap-2 text-xs text-[var(--alba-ink-secondary)] cursor-pointer">
-          <input
-            type="checkbox"
-            checked={passSingleUse}
-            onChange={(e) => setPassSingleUse(e.target.checked)}
-            className="w-4 h-4 accent-[#F04E23]"
-          />
-          QR criptográfico de un solo uso (recomendado)
-        </label>
-        <Button
-          type="submit"
-          variant="primary"
-          fullWidth
-          disabled={creatingPass}
-          leftIcon={<Plus className="w-4 h-4" />}
-        >
-          {creatingPass ? 'Generando...' : 'Generar código QR Elite'}
-        </Button>
-      </form>
-
-      {gymPasses.length > 0 && (
-        <div className="pt-3 border-t border-[var(--alba-hairline)] space-y-2">
-          <p className="text-xs font-semibold text-zinc-500">
-            Pases generados ({gymPasses.length})
-          </p>
-          <div className="divide-y divide-black/[0.06] dark:divide-white/[0.06] max-h-44 overflow-y-auto">
-            {gymPasses.map((pass) => {
-              const passState = pass.status || (pass.active ? 'disponible' : 'revocado');
-              return (
-                <div
-                  key={pass.code}
-                  className="flex items-center justify-between gap-2 text-xs py-2"
-                >
-                  <div className="min-w-0">
-                    <p className="font-mono-num font-semibold truncate text-[#111315] dark:text-zinc-200">
-                      {pass.code}
-                    </p>
-                    <p className="text-xs text-zinc-500 truncate">
-                      {pass.label} · {pass.gymId || DEFAULT_GYM_ID} ·{' '}
-                      <span
-                        className={
-                          passState === 'disponible'
-                            ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
-                            : passState === 'utilizado'
-                            ? 'text-sky-600 dark:text-sky-400 font-semibold'
-                            : 'text-amber-600 dark:text-amber-400 font-semibold'
-                        }
-                      >
-                        {passState}
-                      </span>
-                      {pass.usedBy ? ` (${pass.usedBy.slice(0, 6)}...)` : ''}
-                    </p>
-                  </div>
-                  {passState !== 'utilizado' && (
-                    <button
-                      type="button"
-                      disabled={togglingPassCode === pass.code}
-                      onClick={() => void handleTogglePass(pass)}
-                      className="min-h-[36px] px-3 rounded-lg border border-[var(--alba-hairline-strong)] text-xs font-semibold shrink-0 disabled:opacity-50"
-                    >
-                      {togglingPassCode === pass.code
-                        ? 'Actualizando...'
-                        : pass.active
-                        ? 'Revocar'
-                        : 'Reactivar'}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </section>
+    <OwnerQrGeneratorCard
+      isAdmin={isAdmin}
+      isQrOwner={isQrOwner}
+      isOnline={isOnline}
+      loadingPasses={loadingMembers}
+      primaryActivePass={primaryActivePass}
+      activeQrDataUrl={activeQrDataUrl}
+      qrRenderError={qrRenderError}
+      qrPassError={qrPassError}
+      qrPassNotice={qrPassNotice}
+      qrMfaActionMode={qrMfaActionMode}
+      copiedCode={copiedCode}
+      newPassLabel={newPassLabel}
+      passGymId={passGymId}
+      passExpiryHours={passExpiryHours}
+      passSingleUse={passSingleUse}
+      creatingPass={creatingPass}
+      togglingPassCode={togglingPassCode}
+      gyms={gyms}
+      gymPasses={gymPasses}
+      onRetryQrImage={() => setQrRetryNonce((n) => n + 1)}
+      onCopyCode={(code) => void handleCopyCode(code)}
+      onChangeLabel={setNewPassLabel}
+      onChangeGymId={setPassGymId}
+      onChangeExpiryHours={setPassExpiryHours}
+      onChangeSingleUse={setPassSingleUse}
+      onCreatePass={handleCreatePass}
+      onTogglePass={(pass) => void handleTogglePass(pass)}
+      onOpenSecurity={onOpenSecurity}
+      onTriggerMfaVerify={() => {
+        if (qrMfaRetryAction) {
+          setPendingMfaAction(() => qrMfaRetryAction);
+        }
+      }}
+    />
   ) : null;
 
   return (
@@ -1792,6 +1656,7 @@ export const OwnerStaffManagementSection: React.FC<OwnerStaffManagementSectionPr
 
       {isAdmin && (
         <>
+          <OwnerPilotGymToggleCard isOwner={isAdmin} />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Exclusive Owner QR Code Section */}
             {qrGeneratorCard}

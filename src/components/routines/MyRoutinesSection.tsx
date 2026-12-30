@@ -411,7 +411,7 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
             title="Nueva carpeta"
             className="sm:w-auto sm:px-3.5"
           >
-            <FolderPlus className="w-4 h-4 text-[#F04E23] shrink-0" />
+            <FolderPlus className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
             <span className="hidden sm:inline text-xs font-semibold">Carpeta</span>
           </Button>
 
@@ -423,7 +423,7 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
             title="Nueva rutina"
             className="sm:w-auto sm:px-3.5"
           >
-            <Plus className="w-5 h-5 text-[#F04E23] shrink-0" />
+            <Plus className="w-5 h-5 text-[var(--alba-accent)] shrink-0" />
             <span className="hidden sm:inline text-xs font-semibold">Nueva</span>
           </Button>
         </div>
@@ -437,7 +437,7 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
             title="Biblioteca"
             className="md:w-auto md:px-3.5"
           >
-            <BookOpen className="w-4 h-4 text-[#F04E23] shrink-0" />
+            <BookOpen className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
             <span className="hidden md:inline text-xs font-semibold">Biblioteca</span>
           </Button>
 
@@ -450,7 +450,7 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
               title="Progreso y Rangos"
               className="md:w-auto md:px-3.5"
             >
-              <Trophy className="w-4 h-4 text-[#F04E23] shrink-0" />
+              <Trophy className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
               <span className="hidden md:inline text-xs font-semibold">Progreso</span>
             </Button>
           )}
@@ -471,7 +471,7 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
       <button
         type="button"
         onClick={onOpenAiWizard}
-        className="w-full min-h-[56px] rounded-[var(--alba-radius-md)] bg-[#F04E23] hover:bg-[#DC4118] active:scale-[0.995] text-white px-4 py-3 shadow-[var(--alba-shadow-card)] flex items-center justify-between gap-3 transition-all group text-left"
+        className="w-full min-h-[56px] rounded-[var(--alba-radius-md)] bg-[var(--alba-accent)] hover:bg-[var(--alba-accent-hover)] active:scale-[0.995] text-white px-4 py-3 shadow-[var(--alba-shadow-card)] flex items-center justify-between gap-3 transition-all group text-left"
       >
         <span className="inline-flex items-center gap-3 min-w-0 flex-1">
           <span className="w-10 h-10 rounded-[var(--alba-radius-sm)] bg-white/15 flex items-center justify-center shrink-0">
@@ -496,7 +496,7 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
         <Card as="div" padding="sm" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-bold text-[#F04E23]">
+              <span className="inline-flex items-center gap-1.5 font-bold text-[var(--alba-accent)]">
                 <Zap className="w-4 h-4" />
                 Entrenar según mi día
               </span>
@@ -514,7 +514,7 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
               variant="secondary"
               size="md"
               onClick={() => onStartRoutine(dailyRecoveryRec.routine!)}
-              className="text-xs text-[#F04E23] border-[#F04E23]/35 hover:bg-[#F04E23] hover:text-white shrink-0"
+              className="text-xs text-[var(--alba-accent)] border-[var(--alba-accent)]/35 hover:bg-[var(--alba-accent)] hover:text-white shrink-0"
             >
               Iniciar recomendada
             </Button>
@@ -527,7 +527,7 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="rounded-[var(--alba-radius-md)] border border-[#F04E23]/35 bg-[#F04E23]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+          className="rounded-[var(--alba-radius-md)] border border-[var(--alba-accent)]/35 bg-[var(--alba-accent)]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
         >
           <span className={`font-semibold ${ALBA_CLASSES.textPrimary}`}>
             {undoToast.message}
@@ -623,7 +623,7 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
                 onClick={() => void onExportPdf(filteredEntries.map((e) => e.primary))}
                 title="Exportar rutinas visibles a PDF"
                 aria-label="Exportar rutinas visibles a PDF"
-                leftIcon={<FileDown className="w-4 h-4 text-[#F04E23]" />}
+                leftIcon={<FileDown className="w-4 h-4 text-[var(--alba-accent)]" />}
                 className="text-xs px-3.5 shrink-0"
               >
                 <span className="hidden md:inline">PDF</span>
@@ -642,7 +642,7 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
             }}
             className={`min-h-[48px] px-3.5 rounded-[var(--alba-radius-sm)] border text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
               !showArchived && selectedFolderId === 'all'
-                ? 'bg-[#F04E23] border-[#F04E23] text-white'
+                ? 'bg-[var(--alba-accent)] border-[var(--alba-accent)] text-white'
                 : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink)]'
             }`}
           >
@@ -669,9 +669,9 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
             }}
             className={`min-h-[48px] px-3.5 rounded-[var(--alba-radius-sm)] border text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
               dragOverFolderId === 'none'
-                ? 'border-[#F04E23] ring-2 ring-[#F04E23]/40'
+                ? 'border-[var(--alba-accent)] ring-2 ring-[var(--alba-accent)]/40'
                 : !showArchived && selectedFolderId === 'none'
-                ? 'bg-[#F04E23] border-[#F04E23] text-white'
+                ? 'bg-[var(--alba-accent)] border-[var(--alba-accent)] text-white'
                 : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink)]'
             }`}
           >
@@ -704,9 +704,9 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
                 }}
                 className={`min-h-[48px] px-3.5 rounded-[var(--alba-radius-sm)] border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                   dragOverFolderId === folder.id
-                    ? 'border-[#F04E23] ring-2 ring-[#F04E23]/40'
+                    ? 'border-[var(--alba-accent)] ring-2 ring-[var(--alba-accent)]/40'
                     : isSelected
-                    ? 'bg-[#F04E23] border-[#F04E23] text-white'
+                    ? 'bg-[var(--alba-accent)] border-[var(--alba-accent)] text-white'
                     : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink)]'
                 }`}
               >
@@ -721,7 +721,7 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
             onClick={() => setShowArchived((prev) => !prev)}
             className={`min-h-[48px] px-3.5 rounded-[var(--alba-radius-sm)] border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ml-auto transition-colors ${
               showArchived
-                ? 'bg-[#0F1115] dark:bg-[#F5F7FA] text-white dark:text-[#0F1115] border-transparent'
+                ? 'bg-[var(--alba-ink)] text-[var(--alba-canvas)] border-transparent'
                 : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink-muted)]'
             }`}
           >
@@ -1030,7 +1030,7 @@ export const MyRoutinesSection: React.FC<MyRoutinesSectionProps> = ({
           <Card as="div" padding="md" className="w-full max-w-lg space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-bold text-[#F04E23]">
+                <p className="text-xs font-bold text-[var(--alba-accent)]">
                   Vista de solo lectura · {resolveLevelLabel(sharedPreview.level)}
                 </p>
                 <h3 className={`font-display text-xl font-extrabold uppercase ${ALBA_CLASSES.textPrimary}`}>

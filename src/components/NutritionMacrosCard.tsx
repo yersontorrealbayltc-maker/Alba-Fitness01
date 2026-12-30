@@ -13,7 +13,8 @@ import {
   Utensils,
 } from 'lucide-react';
 import { ALBA_CLASSES } from '../design/tokens';
-import { Button, Card, ListItem, SectionSkeleton } from './ui';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { Button, Card, ListItem, OfflineBanner, SectionSkeleton } from './ui';
 import { canAccessCommunity } from '../services/gymService';
 import {
   AttendanceLog,
@@ -139,6 +140,7 @@ export const NutritionMacrosCard: React.FC<NutritionMacrosCardProps> = ({
   onOpenNutritionSettings,
   onSaveNutritionParams,
 }) => {
+  const isOnline = useOnlineStatus();
   const hasAccess = canAccessCommunity(profile, userEmail);
   const priceLabel = (
     monetizationSettings.proPriceUsd || SCHEMA_BOUNDS.DEFAULT_PRO_PRICE_USD
@@ -466,6 +468,11 @@ export const NutritionMacrosCard: React.FC<NutritionMacrosCardProps> = ({
 
   return (
     <div className="space-y-5" data-testid="nutrition-workspace">
+      <OfflineBanner
+        isOnline={isOnline}
+        testId="nutrition-offline-banner"
+        message="Estás sin conexión. Puedes ver tu plan y registros guardados; escanear o sincronizar nuevas comidas requiere internet."
+      />
       {/* 1. RESUMEN DEL DÍA — Siempre en primer lugar (estilo Cal AI + identidad Alba Fitness) */}
       <Card
         padding="lg"

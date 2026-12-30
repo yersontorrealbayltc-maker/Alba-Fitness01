@@ -6,6 +6,7 @@ import type {
   Visual2DStatus,
 } from '../trainingEngine/types';
 import { normalizeExerciseKey } from './fitnessUtils';
+import { ALL_STATIC_SKILL_STAGES } from '../trainingEngine/staticSkillProgressions';
 
 export interface PatternVisualSpec {
   modality: Visual2DModality;
@@ -503,9 +504,19 @@ export const CANONICAL_VISUAL_2D_BY_ID: Readonly<Record<string, ExerciseVisual2D
   'ex-weighted-dip': prov('dip_bars', { variantLabel: 'Fondos en paralelas lastrados' }),
   'ex-explosive-high-pullup': prov('pullup_bar', { variantLabel: 'Dominada explosiva al pecho (High Pull)' }),
   'ex-weighted-muscleup': prov('muscle_up', { variantLabel: 'Muscle Up estricto / lastrado ligero' }),
-  'ex-planche-lean': prov('planche_lean'),
-  'ex-tuck-planche': prov('tuck_planche', { variantLabel: 'Tuck / Advanced Tuck Planche' }),
-  'ex-straddle-planche-band': prov('planche', { variantLabel: 'Straddle / Full Planche' }),
+  ...Object.fromEntries(
+    ALL_STATIC_SKILL_STAGES.flatMap((stage) => {
+      const meta = stage.dedicatedVisual2DPattern
+        ? prov(stage.dedicatedVisual2DPattern, { variantLabel: stage.name })
+        : makeUnavailableVisual2D(
+            `Dibujo 2D específico pendiente para ${stage.name} (no se reutiliza el dibujo de otra etapa).`
+          );
+      return [
+        [stage.exerciseId, meta],
+        [stage.catalogId, meta],
+      ];
+    })
+  ),
   'ex-planche-negatives': prov('planche', { variantLabel: 'Negativas controladas de Planche' }),
   'ex-pseudo-planche-pushup': prov('planche_lean', {
     variantLabel: 'Pseudo Planche Push-Ups (hombros adelantados)',
@@ -515,7 +526,6 @@ export const CANONICAL_VISUAL_2D_BY_ID: Readonly<Record<string, ExerciseVisual2D
   'ex-planche-zanetti-press': makeUnavailableVisual2D(
     'Demostración 2D específica pendiente para Elevaciones Zanetti en banco (brazos rectos supinos).'
   ),
-  'ex-tuck-front-lever': prov('tuck_front_lever', { variantLabel: 'Front Lever Progression (Tuck / Adv Tuck)' }),
   'ex-front-lever-negatives': prov('front_lever', { variantLabel: 'Negativas lentas de Front Lever' }),
   'ex-front-lever-raises': prov('front_lever', { variantLabel: 'Front Lever Raises (brazos rectos)' }),
   'ex-front-lever-rows': prov('tuck_front_lever', { variantLabel: 'Tuck / Adv Tuck Front Lever Rows' }),
@@ -892,12 +902,31 @@ const EXACT_VARIANT_VISUAL_2D: Readonly<Record<string, ExerciseVisual2DMetadata>
   'dragon flag negativos': prov('dragon_flag'),
   'negativas de dragon flag': prov('dragon_flag'),
 
-  // Planche variants
+  // Planche variants (never reuse another stage's drawing when a stage drawing is missing)
   'planche lean': prov('planche_lean'),
   'tuck planche': prov('tuck_planche'),
   'tuck planche hold': prov('tuck_planche'),
-  'advanced tuck planche': prov('tuck_planche', { variantLabel: 'Advanced Tuck Planche' }),
-  'straddle planche': prov('planche', { variantLabel: 'Straddle Planche' }),
+  'advanced tuck planche': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para Advanced Tuck Planche (no se reutiliza el dibujo de otra etapa).'
+  ),
+  'adv tuck planche': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para Advanced Tuck Planche (no se reutiliza el dibujo de otra etapa).'
+  ),
+  'one-leg planche': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para One-Leg Planche (no se reutiliza el dibujo de otra etapa).'
+  ),
+  'one leg planche': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para One-Leg Planche (no se reutiliza el dibujo de otra etapa).'
+  ),
+  'straddle planche': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para Straddle Planche (no se reutiliza el dibujo de otra etapa).'
+  ),
+  'half-lay planche': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para Half-Lay Planche (no se reutiliza el dibujo de otra etapa).'
+  ),
+  'half lay planche': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para Half-Lay Planche (no se reutiliza el dibujo de otra etapa).'
+  ),
   'full planche': prov('planche', { variantLabel: 'Full Planche' }),
   'planche': prov('planche'),
   'pseudo planche push-ups': prov('planche_lean', { variantLabel: 'Pseudo Planche Push-Ups' }),
@@ -906,10 +935,29 @@ const EXACT_VARIANT_VISUAL_2D: Readonly<Record<string, ExerciseVisual2DMetadata>
   // Lever, Muscle-Up, Ring Support, Pike Push-Up
   'tuck front lever': prov('tuck_front_lever'),
   'tuck front lever hold': prov('tuck_front_lever'),
-  'advanced tuck front lever': prov('tuck_front_lever', { variantLabel: 'Advanced Tuck Front Lever' }),
+  'advanced tuck front lever': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para Advanced Tuck Front Lever (no se reutiliza el dibujo de otra etapa).'
+  ),
+  'adv tuck front lever': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para Advanced Tuck Front Lever (no se reutiliza el dibujo de otra etapa).'
+  ),
+  'one-leg front lever': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para One-Leg Front Lever (no se reutiliza el dibujo de otra etapa).'
+  ),
+  'one leg front lever': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para One-Leg Front Lever (no se reutiliza el dibujo de otra etapa).'
+  ),
+  'half-lay front lever': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para Half-Lay Front Lever (no se reutiliza el dibujo de otra etapa).'
+  ),
+  'half lay front lever': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para Half-Lay Front Lever (no se reutiliza el dibujo de otra etapa).'
+  ),
+  'straddle front lever': makeUnavailableVisual2D(
+    'Dibujo 2D específico pendiente para Straddle Front Lever (no se reutiliza el dibujo de otra etapa).'
+  ),
   'front lever': prov('front_lever'),
   'front lever hold': prov('front_lever'),
-  'straddle front lever': prov('front_lever', { variantLabel: 'Straddle Front Lever' }),
   'full front lever': prov('front_lever', { variantLabel: 'Full Front Lever' }),
   'back lever': prov('back_lever'),
   'back lever en anillas': prov('back_lever'),
@@ -995,6 +1043,11 @@ export function resolveExerciseVisual2D(
     if (/\bplanche\b/.test(norm)) {
       if (/\bzanetti\b/.test(norm)) return CANONICAL_VISUAL_2D_BY_ID['ex-planche-zanetti-press'];
       if (!/\bfull\b/.test(norm)) {
+        if (/\badv(?:anced)?\s*tuck\b|\bone[\s-]?leg\b|\buna pierna\b|\bstraddle\b|\bhalf[\s-]?lay\b/.test(norm)) {
+          return makeUnavailableVisual2D(
+            'Dibujo 2D específico pendiente para esta etapa de Planche (no se reutiliza el dibujo de otra etapa).'
+          );
+        }
         if (/\blean\b|\bpseudo\b/.test(norm)) return prov('planche_lean');
         if (/\btuck\b/.test(norm)) return prov('tuck_planche');
       }
@@ -1002,7 +1055,14 @@ export function resolveExerciseVisual2D(
     }
     if (/\bfront lever\b/.test(norm)) {
       if (/\bpullover\b/.test(norm)) return CANONICAL_VISUAL_2D_BY_ID['ex-straight-arm-lat-pull'];
-      if (!/\bfull\b/.test(norm) && /\btuck\b/.test(norm)) return prov('tuck_front_lever');
+      if (!/\bfull\b/.test(norm)) {
+        if (/\badv(?:anced)?\s*tuck\b|\bone[\s-]?leg\b|\buna pierna\b|\bstraddle\b|\bhalf[\s-]?lay\b/.test(norm)) {
+          return makeUnavailableVisual2D(
+            'Dibujo 2D específico pendiente para esta etapa de Front Lever (no se reutiliza el dibujo de otra etapa).'
+          );
+        }
+        if (/\btuck\b/.test(norm)) return prov('tuck_front_lever');
+      }
       return prov('front_lever');
     }
     if (/\bback lever\b|\bgerman hang\b|\bskin the cat\b/.test(norm)) {

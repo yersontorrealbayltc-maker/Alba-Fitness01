@@ -195,10 +195,10 @@ export const TimedCountdownProgressRing: React.FC<TimedCountdownProgressRingProp
   const strokeOffset = RING_CIRCUMFERENCE * (1 - progressFraction);
   const ringStrokeColor =
     phase === 'prep'
-      ? '#F59E0B'
+      ? '"var(--alba-status-warn)"'
       : phase === 'completed'
-      ? '#10B981'
-      : '#F04E23';
+      ? '"var(--alba-status-ok)"'
+      : '"var(--alba-accent)"';
 
   return (
     <div
@@ -211,7 +211,7 @@ export const TimedCountdownProgressRing: React.FC<TimedCountdownProgressRingProp
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#F04E23]">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--alba-accent)]">
             {phase === 'prep'
               ? 'Cuenta atrás de preparación (5s)'
               : phase === 'active'
@@ -243,12 +243,12 @@ export const TimedCountdownProgressRing: React.FC<TimedCountdownProgressRingProp
               }
             }}
             aria-label={muted ? 'Activar sonido del cronómetro' : 'Silenciar cronómetro'}
-            className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] hover:border-[#F04E23]/50 flex items-center justify-center text-[var(--alba-ink)] transition-colors"
+            className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] hover:border-[var(--alba-accent)]/50 flex items-center justify-center text-[var(--alba-ink)] transition-colors"
           >
             {muted ? (
               <VolumeX className="w-4 h-4 text-[var(--alba-ink-muted)]" />
             ) : (
-              <Volume2 className="w-4 h-4 text-[#F04E23]" />
+              <Volume2 className="w-4 h-4 text-[var(--alba-accent)]" />
             )}
           </button>
           {onClose && (
@@ -256,7 +256,7 @@ export const TimedCountdownProgressRing: React.FC<TimedCountdownProgressRingProp
               type="button"
               onClick={onClose}
               aria-label="Cerrar temporizador"
-              className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] hover:border-[#F04E23]/50 flex items-center justify-center text-[var(--alba-ink-secondary)] transition-colors"
+              className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] hover:border-[var(--alba-accent)]/50 flex items-center justify-center text-[var(--alba-ink-secondary)] transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -293,8 +293,8 @@ export const TimedCountdownProgressRing: React.FC<TimedCountdownProgressRingProp
             animate={{ strokeDashoffset: strokeOffset }}
             transition={
               reducedMotion
-                ? { duration: 0.08 }
-                : { duration: 0.35, ease: 'easeOut' }
+                ? { duration: 0.01 }
+                : { duration: 0.28, ease: 'easeOut' }
             }
           />
         </svg>
@@ -357,7 +357,7 @@ export const TimedCountdownProgressRing: React.FC<TimedCountdownProgressRingProp
               ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
               : phase === 'prep'
               ? 'bg-amber-500/15 border-amber-500/35 text-amber-800 dark:text-amber-200'
-              : 'bg-[#F04E23]/12 border-[#F04E23]/35 text-[#C93B14] dark:text-[#FF8C69]'
+              : 'bg-[var(--alba-accent)]/12 border-[var(--alba-accent)]/35 text-[var(--alba-accent-hover)] dark:text-[var(--alba-accent)]'
           }`}
         >
           {visualCue}
@@ -390,7 +390,7 @@ export const TimedCountdownProgressRing: React.FC<TimedCountdownProgressRingProp
             type="button"
             data-testid="ring-start-btn"
             onClick={() => void handleStartManual()}
-            className="min-h-[46px] px-6 rounded-xl bg-[#F04E23] text-white text-sm font-bold inline-flex items-center gap-2 hover:bg-[#DC4118] transition-colors"
+            className="min-h-[46px] px-6 rounded-xl bg-[var(--alba-accent)] text-white text-sm font-bold inline-flex items-center gap-2 hover:bg-[var(--alba-accent-hover)] transition-colors"
           >
             <Play className="w-4 h-4 fill-current" />
             {phase === 'paused'
@@ -405,7 +405,7 @@ export const TimedCountdownProgressRing: React.FC<TimedCountdownProgressRingProp
           type="button"
           data-testid="ring-reset-btn"
           onClick={handleReset}
-          className="min-h-[46px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-[var(--alba-ink)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#F04E23]/50 transition-colors"
+          className="min-h-[46px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-[var(--alba-ink)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--alba-accent)]/50 transition-colors"
         >
           <RotateCcw className="w-4 h-4" />
           Reiniciar

@@ -102,6 +102,14 @@ export function getAdminApp(): App | null {
 
 export function getAdminFirestore(): Firestore | null {
   if (cachedDb) return cachedDb;
+  if (
+    process.env.VITEST === 'true' &&
+    !process.env.GOOGLE_APPLICATION_CREDENTIALS &&
+    !process.env.FIRESTORE_EMULATOR_HOST &&
+    configOverrideForTests === undefined
+  ) {
+    return null;
+  }
   const config = resolveValidFirebaseConfig();
   const app = getAdminApp();
   if (!app || !config) return null;

@@ -1,8 +1,9 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import { sendEmailVerification, signOut, User } from 'firebase/auth';
-import { MailCheck } from 'lucide-react';
+import { MailCheck, WifiOff } from 'lucide-react';
 import { AuthScreen, MfaChallengeModal, ViewFallback } from '../../app/lazyViews';
 import { auth } from '../../firebase';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { ensureUserProfile } from '../../services/gymService';
 import { UserProfile, UserSecurityMfa } from '../../types';
 import { clearPersistedActiveWorkoutSession } from '../../utils/activeWorkoutSessionStorage';
@@ -47,6 +48,9 @@ export const AuthAndSecurityGates: React.FC<AuthAndSecurityGatesProps> = ({
   mfaUnlocked,
   setMfaUnlocked,
 }) => {
+  const isOnline = useOnlineStatus();
+  const [checkingVerification, setCheckingVerification] = useState(false);
+
   if (!authReady) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F5F5F3] dark:bg-[#080A0D] px-4">
@@ -98,6 +102,18 @@ export const AuthAndSecurityGates: React.FC<AuthAndSecurityGatesProps> = ({
             Enviamos un enlace de confirmación a <strong className={ALBA_CLASSES.textPrimary}>{user.email}</strong>. Abre el enlace en tu bandeja de entrada (o revisa spam) y luego presiona el botón de abajo.
           </p>
 
+          {!isOnline && (
+            <div
+              role="status"
+              aria-live="polite"
+              data-testid="email-verify-offline-banner"
+              className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center justify-center gap-2"
+            >
+              <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Sin conexión a internet. Conéctate para verificar tu correo.</span>
+            </div>
+          )}
+
           {verificationFeedback && (
             <p role="alert" aria-live="polite" className="text-xs font-semibold text-[#F04E23]">
               {verificationFeedback}
@@ -108,7 +124,14 @@ export const AuthAndSecurityGates: React.FC<AuthAndSecurityGatesProps> = ({
             <Button
               variant="primary"
               fullWidth
+              disabled={checkingVerification || !isOnline}
               onClick={async () => {
+                if (checkingVerification) return;
+                if (!isOnline) {
+                  setVerificationFeedback('Estás sin conexión. Conéctate para comprobar tu verificación.');
+                  return;
+                }
+                setCheckingVerification(true);
                 setVerificationFeedback('');
                 try {
                   await user.reload();
@@ -123,16 +146,22 @@ export const AuthAndSecurityGates: React.FC<AuthAndSecurityGatesProps> = ({
                   }
                 } catch {
                   setVerificationFeedback('No pudimos comprobar el estado ahora. Intenta de nuevo.');
+                } finally {
+                  setCheckingVerification(false);
                 }
               }}
             >
-              Ya verifiqué mi correo
+              {checkingVerification ? 'Comprobando...' : 'Ya verifiqué mi correo'}
             </Button>
             <Button
               variant="secondary"
               fullWidth
-              disabled={resendingVerification}
+              disabled={resendingVerification || !isOnline}
               onClick={async () => {
+                if (!isOnline) {
+                  setVerificationFeedback('Estás sin conexión. Conéctate para reenviar el correo.');
+                  return;
+                }
                 setResendingVerification(true);
                 setVerificationFeedback('');
                 try {

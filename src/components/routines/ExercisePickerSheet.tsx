@@ -451,7 +451,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
             <button
               type="button"
               onClick={() => setShowCustomForm((prev) => !prev)}
-              className="min-h-[44px] px-3.5 rounded-xl bg-[#F04E23] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#D94017] whitespace-nowrap"
+              className="min-h-[44px] px-3.5 rounded-xl bg-[var(--alba-accent)] text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[var(--alba-accent-hover)] whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               {showCustomForm ? 'Volver al catálogo' : 'Crear ejercicio personalizado'}
@@ -473,7 +473,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
             <form onSubmit={handleCreateCustomExercise} className="space-y-4">
               <div className="flex items-center justify-between">
                 <h4 className="font-display text-base font-bold text-[var(--alba-ink)] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#F04E23]" />
+                  <Sparkles className="w-4 h-4 text-[var(--alba-accent)]" />
                   Nuevo ejercicio personalizado
                 </h4>
               </div>
@@ -584,9 +584,9 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                         key={m}
                         type="button"
                         onClick={() => toggleSecondaryMuscle(m)}
-                        className={`min-h-[36px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
+                        className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
                           active
-                            ? 'bg-[#F04E23] border-[#F04E23] text-white'
+                            ? 'bg-[var(--alba-accent)] border-[var(--alba-accent)] text-white'
                             : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink-secondary)]'
                         }`}
                       >
@@ -611,7 +611,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                       className="flex-1 min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-3 text-xs"
                     />
                     <label className="min-h-[44px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--alba-surface-subtle)]">
-                      <Upload className="w-3.5 h-3.5 text-[#F04E23]" />
+                      <Upload className="w-3.5 h-3.5 text-[var(--alba-accent)]" />
                       <span>Subir</span>
                       <input
                         type="file"
@@ -639,7 +639,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                       className="flex-1 min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-3 text-xs"
                     />
                     <label className="min-h-[44px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--alba-surface-subtle)]">
-                      <Upload className="w-3.5 h-3.5 text-[#F04E23]" />
+                      <Upload className="w-3.5 h-3.5 text-[var(--alba-accent)]" />
                       <span>Subir</span>
                       <input
                         type="file"
@@ -686,7 +686,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                 <button
                   type="submit"
                   disabled={savingCustom || uploadingMedia}
-                  className="min-h-[44px] px-5 rounded-xl bg-[#F04E23] text-white text-xs font-bold hover:bg-[#D94017] disabled:opacity-60"
+                  className="min-h-[44px] px-5 rounded-xl bg-[var(--alba-accent)] text-white text-xs font-bold hover:bg-[var(--alba-accent-hover)] disabled:opacity-60"
                 >
                   {uploadingMedia
                     ? 'Subiendo archivo...'
@@ -793,10 +793,10 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                         key={id}
                         type="button"
                         onClick={() => setPickerScope(id)}
-                        className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                        className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                           pickerScope === id
-                            ? 'bg-[#F04E23] text-white'
-                            : 'text-[var(--alba-ink-secondary)] hover:text-[#111315] dark:hover:text-white'
+                            ? 'bg-[var(--alba-accent)] text-white'
+                            : 'text-[var(--alba-ink-secondary)] hover:text-[var(--alba-ink)] dark:hover:text-white'
                         }`}
                       >
                         {label}
@@ -812,16 +812,16 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
 
               {/* Side-by-side comparison panel */}
               {comparedExercises.length > 0 && (
-                <div className="rounded-2xl border border-[#F04E23]/30 bg-[#F04E23]/[0.04] p-4 space-y-3">
+                <div className="rounded-2xl border border-[var(--alba-accent)]/30 bg-[var(--alba-accent)]/[0.04] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-bold text-[var(--alba-ink)] inline-flex items-center gap-1.5">
-                      <ArrowLeftRight className="w-4 h-4 text-[#F04E23]" />
+                      <ArrowLeftRight className="w-4 h-4 text-[var(--alba-accent)]" />
                       Comparativa de alternativas ({comparedExercises.length}/2)
                     </p>
                     <button
                       type="button"
                       onClick={() => setCompareIds([])}
-                      className="text-xs font-semibold text-zinc-500 hover:text-[#111315] dark:hover:text-white"
+                      className="text-xs font-semibold text-zinc-500 hover:text-[var(--alba-ink)] dark:hover:text-white"
                     >
                       Limpiar
                     </button>
@@ -845,7 +845,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                         <button
                           type="button"
                           onClick={() => handlePickExercise(c)}
-                          className="min-h-[38px] mt-1 px-3 rounded-lg bg-[#F04E23] text-white font-semibold"
+                          className="min-h-[44px] mt-1 px-3 rounded-lg bg-[var(--alba-accent)] text-white font-semibold"
                         >
                           Elegir esta opción
                         </button>
@@ -876,7 +876,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                       type="button"
                       onClick={() => setInspectedExerciseId(null)}
                       aria-label="Cerrar ficha técnica"
-                      className="min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center text-zinc-500 hover:bg-[var(--alba-surface-subtle)]"
+                      className="min-h-[44px] min-w-[36px] rounded-lg flex items-center justify-center text-zinc-500 hover:bg-[var(--alba-surface-subtle)]"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -918,7 +918,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                     <button
                       type="button"
                       onClick={() => handlePickExercise(inspectedExercise)}
-                      className="min-h-[40px] px-4 rounded-xl bg-[#F04E23] text-white font-semibold"
+                      className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-accent)] text-white font-semibold"
                     >
                       Añadir a la rutina
                     </button>
@@ -956,7 +956,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowCustomForm(true)}
-                      className="min-h-[44px] px-4 rounded-xl bg-[#F04E23] text-white text-xs font-bold"
+                      className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-accent)] text-white text-xs font-bold"
                     >
                       Crear ejercicio
                     </button>
@@ -970,11 +970,11 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                     return (
                       <div
                         key={ex.id}
-                        className="rounded-2xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)]/60 p-3.5 flex items-center justify-between gap-2.5 hover:border-[#F04E23]/45 transition-colors"
+                        className="rounded-2xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)]/60 p-3.5 flex items-center justify-between gap-2.5 hover:border-[var(--alba-accent)]/45 transition-colors"
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--alba-ink-muted)]">
-                            <span className="text-[#F04E23]">{ex.muscleGroup}</span>
+                            <span className="text-[var(--alba-accent)]">{ex.muscleGroup}</span>
                             <span aria-hidden="true">·</span>
                             <span>{LEVEL_LABELS_ES[ex.difficulty]}</span>
                             <span aria-hidden="true">·</span>
@@ -1003,7 +1003,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                             aria-label={isFav ? `Quitar ${ex.name} de favoritos` : `Guardar ${ex.name} en favoritos`}
                             className={`min-h-[44px] min-w-[36px] rounded-xl flex items-center justify-center transition-colors ${
                               isFav
-                                ? 'text-[#F04E23]'
+                                ? 'text-[var(--alba-accent)]'
                                 : 'text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200'
                             }`}
                           >
@@ -1013,7 +1013,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                             type="button"
                             onClick={() => setInspectedExerciseId(ex.id)}
                             aria-label={`Ver ficha técnica de ${ex.name}`}
-                            className="min-h-[44px] min-w-[36px] rounded-xl flex items-center justify-center text-zinc-500 hover:text-[#111315] dark:hover:text-white"
+                            className="min-h-[44px] min-w-[36px] rounded-xl flex items-center justify-center text-zinc-500 hover:text-[var(--alba-ink)] dark:hover:text-white"
                           >
                             <Info className="w-4 h-4" />
                           </button>
@@ -1023,8 +1023,8 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                             aria-label={`Comparar ${ex.name}`}
                             className={`min-h-[44px] min-w-[36px] rounded-xl flex items-center justify-center transition-colors ${
                               isComparing
-                                ? 'text-[#F04E23] bg-[#F04E23]/10'
-                                : 'text-zinc-500 hover:text-[#111315] dark:hover:text-white'
+                                ? 'text-[var(--alba-accent)] bg-[var(--alba-accent)]/10'
+                                : 'text-zinc-500 hover:text-[var(--alba-ink)] dark:hover:text-white'
                             }`}
                           >
                             <ArrowLeftRight className="w-4 h-4" />
@@ -1042,7 +1042,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                           <button
                             type="button"
                             onClick={() => handlePickExercise(ex)}
-                            className="min-h-[44px] px-3 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-surface)] text-xs font-bold inline-flex items-center gap-1 hover:opacity-90 whitespace-nowrap"
+                            className="min-h-[44px] px-3 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] text-xs font-bold inline-flex items-center gap-1 hover:opacity-90 whitespace-nowrap"
                           >
                             <Dumbbell className="w-3.5 h-3.5" />
                             Añadir

@@ -296,7 +296,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
   // Derived display state
   let displayClock = formatClock(elapsedSeconds);
   let phaseLabel = MODE_META[mode].label;
-  let phaseBadgeClass = 'text-[#F04E23]';
+  let phaseBadgeClass = 'text-[var(--alba-accent)]';
   const workProgressFraction =
     totalTargetSeconds > 0 ? Math.min(1, Math.max(0, elapsedSeconds / totalTargetSeconds)) : 0;
 
@@ -331,7 +331,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
       status === 'finished'
         ? `¡Felicidades! Tabata (${tabataRounds} rondas)`
         : `Ronda ${round}/${tabataRounds} · ${isWork ? 'TRABAJO' : 'DESCANSO'}`;
-    phaseBadgeClass = isWork ? 'text-[#F04E23]' : 'text-emerald-600 dark:text-emerald-400';
+    phaseBadgeClass = isWork ? 'text-[var(--alba-accent)]' : 'text-emerald-600 dark:text-emerald-400';
   } else {
     displayClock = formatClock(elapsedSeconds);
     phaseLabel =
@@ -352,10 +352,10 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
   const ringStrokeOffset = RING_CIRCUMFERENCE * (1 - ringFraction);
   const ringStrokeColor =
     status === 'prep'
-      ? '#F59E0B'
+      ? '"var(--alba-status-warn)"'
       : status === 'finished'
-      ? '#10B981'
-      : '#F04E23';
+      ? '"var(--alba-status-ok)"'
+      : '"var(--alba-accent)"';
 
   const configLocked = status === 'running' || status === 'prep';
 
@@ -367,7 +367,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#F04E23] inline-flex items-center gap-1.5">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--alba-accent)] inline-flex items-center gap-1.5">
             <Timer className="w-3.5 h-3.5" />
             Temporizadores inteligentes · AMRAP · EMOM · Tabata · For Time
           </p>
@@ -389,7 +389,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
           aria-pressed={muted}
           className="min-h-[44px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-xs font-semibold text-[var(--alba-ink)] inline-flex items-center gap-1.5"
         >
-          {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#F04E23]" />}
+          {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[var(--alba-accent)]" />}
           <span>{muted ? 'Silenciado' : 'Audio activo'}</span>
         </button>
       </div>
@@ -405,8 +405,8 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
               onClick={() => handleModeChange(mKey)}
               className={`min-h-[44px] px-3 rounded-xl text-xs font-bold transition-colors border ${
                 active
-                  ? 'bg-[#F04E23] text-white border-[#F04E23]'
-                  : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-[var(--alba-ink-secondary)] hover:border-[#F04E23]/40'
+                  ? 'bg-[var(--alba-accent)] text-white border-[var(--alba-accent)]'
+                  : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-[var(--alba-ink-secondary)] hover:border-[var(--alba-accent)]/40'
               }`}
             >
               {MODE_META[mKey].label}
@@ -427,7 +427,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
               disabled={configLocked}
               value={amrapMinutes}
               onChange={(e) => setAmrapMinutes(Math.max(1, Math.min(60, Number(e.target.value) || 1)))}
-              className="w-full min-h-[38px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 font-mono-num font-bold text-sm"
+              className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 font-mono-num font-bold text-sm"
             />
           </label>
         )}
@@ -442,7 +442,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
               disabled={configLocked}
               value={emomMinutes}
               onChange={(e) => setEmomMinutes(Math.max(1, Math.min(60, Number(e.target.value) || 1)))}
-              className="w-full min-h-[38px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 font-mono-num font-bold text-sm"
+              className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 font-mono-num font-bold text-sm"
             />
           </label>
         )}
@@ -458,7 +458,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
                 disabled={configLocked}
                 value={tabataWorkSec}
                 onChange={(e) => setTabataWorkSec(Math.max(5, Math.min(300, Number(e.target.value) || 5)))}
-                className="w-full min-h-[38px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 font-mono-num font-bold text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 font-mono-num font-bold text-sm"
               />
             </label>
             <label className="rounded-2xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] p-3 text-xs space-y-1 block">
@@ -470,7 +470,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
                 disabled={configLocked}
                 value={tabataRestSec}
                 onChange={(e) => setTabataRestSec(Math.max(0, Math.min(300, Number(e.target.value) || 0)))}
-                className="w-full min-h-[38px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 font-mono-num font-bold text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 font-mono-num font-bold text-sm"
               />
             </label>
             <label className="rounded-2xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] p-3 text-xs space-y-1 block">
@@ -482,7 +482,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
                 disabled={configLocked}
                 value={tabataRounds}
                 onChange={(e) => setTabataRounds(Math.max(1, Math.min(40, Number(e.target.value) || 1)))}
-                className="w-full min-h-[38px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 font-mono-num font-bold text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 font-mono-num font-bold text-sm"
               />
             </label>
           </>
@@ -500,7 +500,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
               onChange={(e) =>
                 setForTimeCapMinutes(Math.max(1, Math.min(90, Number(e.target.value) || 1)))
               }
-              className="w-full min-h-[38px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 font-mono-num font-bold text-sm"
+              className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 font-mono-num font-bold text-sm"
             />
           </label>
         )}
@@ -592,7 +592,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
                   ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
                   : status === 'prep'
                   ? 'bg-amber-500/15 border-amber-500/35 text-amber-800 dark:text-amber-200'
-                  : 'bg-[#F04E23]/12 border-[#F04E23]/35 text-[#C93B14] dark:text-[#FF8C69]'
+                  : 'bg-[var(--alba-accent)]/12 border-[var(--alba-accent)]/35 text-[var(--alba-accent-hover)] dark:text-[var(--alba-accent)]'
               }`}
             >
               {visualCue}
@@ -624,7 +624,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
               type="button"
               data-testid="wod-start-btn"
               onClick={() => void handleStartOrResume()}
-              className="min-h-[46px] px-6 rounded-xl bg-[#F04E23] text-white text-sm font-bold inline-flex items-center gap-2 hover:bg-[#DC4118] transition-colors"
+              className="min-h-[46px] px-6 rounded-xl bg-[var(--alba-accent)] text-white text-sm font-bold inline-flex items-center gap-2 hover:bg-[var(--alba-accent-hover)] transition-colors"
             >
               <Play className="w-4 h-4 fill-current" />
               {status === 'paused'
@@ -639,7 +639,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
             <button
               type="button"
               onClick={() => setRoundsCounter((c) => c + 1)}
-              className="min-h-[46px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] hover:border-[#F04E23]/50 text-[var(--alba-ink)] text-xs font-bold font-mono-num transition-colors"
+              className="min-h-[46px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] hover:border-[var(--alba-accent)]/50 text-[var(--alba-ink)] text-xs font-bold font-mono-num transition-colors"
             >
               +1 ronda ({roundsCounter})
             </button>
@@ -654,7 +654,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
                   `Parcial ${prev.length + 1}: ${formatClock(elapsedSeconds)}`,
                 ])
               }
-              className="min-h-[46px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] hover:border-[#F04E23]/50 text-[var(--alba-ink)] text-xs font-bold transition-colors"
+              className="min-h-[46px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] hover:border-[var(--alba-accent)]/50 text-[var(--alba-ink)] text-xs font-bold transition-colors"
             >
               Marcar parcial
             </button>
@@ -676,7 +676,7 @@ export const SmartWodTimersPanel: React.FC<SmartWodTimersPanelProps> = ({ classN
             type="button"
             onClick={resetTimer}
             aria-label="Reiniciar temporizador"
-            className="min-h-[46px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#F04E23]/50 transition-colors"
+            className="min-h-[46px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--alba-accent)]/50 transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
             Reiniciar

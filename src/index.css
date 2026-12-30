@@ -14,6 +14,7 @@
     --alba-canvas: #F7F7F8;
     --alba-surface: #FFFFFF;
     --alba-surface-subtle: #F4F4F5;
+    --alba-surface-elevated: #141418;
     --alba-ink: #09090B;
     --alba-ink-secondary: #3F3F46;
     --alba-ink-muted: #52525B;
@@ -45,6 +46,7 @@
     --alba-canvas: #09090B;
     --alba-surface: #121215;
     --alba-surface-subtle: #18181B;
+    --alba-surface-elevated: #1C1C22;
     --alba-ink: #FAFAFA;
     --alba-ink-secondary: #D4D4D8;
     --alba-ink-muted: #A1A1AA;

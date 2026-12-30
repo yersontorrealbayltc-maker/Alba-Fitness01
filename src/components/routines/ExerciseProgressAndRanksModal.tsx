@@ -114,7 +114,7 @@ const RankHexBadgeSvg: React.FC<{
         x={cx}
         y={cy - 20}
         textAnchor="middle"
-        fontSize="11"
+        fontSize="12"
         fontWeight="800"
         fill={color}
       >
@@ -125,7 +125,7 @@ const RankHexBadgeSvg: React.FC<{
           x={cx}
           y={cy + 25}
           textAnchor="middle"
-          fontSize="8.5"
+          fontSize="12"
           fontWeight="700"
           fill="currentColor"
           opacity="0.7"
@@ -330,7 +330,7 @@ export const ExerciseProgressAndRanksModal: React.FC<
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wide text-[#F04E23]">
+            <p className="text-xs font-bold uppercase tracking-wide text-[var(--alba-accent)]">
               Analítica Alba Fitness
             </p>
             <h2 className={`font-display text-xl sm:text-2xl font-extrabold tracking-tight ${ALBA_CLASSES.textPrimary}`}>
@@ -358,7 +358,7 @@ export const ExerciseProgressAndRanksModal: React.FC<
                 : ALBA_CLASSES.textMuted
             }`}
           >
-            <BarChart3 className="w-4 h-4 text-[#F04E23]" />
+            <BarChart3 className="w-4 h-4 text-[var(--alba-accent)]" />
             Progreso y récords
           </button>
           <button
@@ -370,7 +370,7 @@ export const ExerciseProgressAndRanksModal: React.FC<
                 : ALBA_CLASSES.textMuted
             }`}
           >
-            <Award className="w-4 h-4 text-[#F04E23]" />
+            <Award className="w-4 h-4 text-[var(--alba-accent)]" />
             Rangos Alba
           </button>
         </div>
@@ -378,9 +378,9 @@ export const ExerciseProgressAndRanksModal: React.FC<
         {rankUpBanner && (
           <div
             role="status"
-            className="rounded-[var(--alba-radius-md)] border border-[#F04E23]/40 bg-[#F04E23]/10 px-4 py-3 flex items-center justify-between gap-3 text-xs"
+            className="rounded-[var(--alba-radius-md)] border border-[var(--alba-accent)]/40 bg-[var(--alba-accent)]/10 px-4 py-3 flex items-center justify-between gap-3 text-xs"
           >
-            <span className="font-bold text-[#F04E23] inline-flex items-center gap-2">
+            <span className="font-bold text-[var(--alba-accent)] inline-flex items-center gap-2">
               <Sparkles className="w-4 h-4 shrink-0" />
               {rankUpBanner}
             </span>
@@ -525,20 +525,20 @@ export const ExerciseProgressAndRanksModal: React.FC<
                   >
                     <defs>
                       <linearGradient id={`alba-curve-fill-${gradId}`} x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#F04E23" stopOpacity="0.82" />
-                        <stop offset="55%" stopColor="#F59E0B" stopOpacity="0.72" />
+                        <stop offset="0%" stopColor="var(--alba-accent)" stopOpacity="0.82" />
+                        <stop offset="55%" stopColor="var(--alba-status-warn)" stopOpacity="0.72" />
                         <stop
                           offset="100%"
-                          stopColor={chartData.deltaPct >= 0 ? '#10B981' : '#F04E23'}
+                          stopColor={chartData.deltaPct >= 0 ? '"var(--alba-status-ok)"' : '"var(--alba-accent)"'}
                           stopOpacity="0.88"
                         />
                       </linearGradient>
                       <linearGradient id={`alba-curve-stroke-${gradId}`} x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#F04E23" />
-                        <stop offset="55%" stopColor="#F59E0B" />
+                        <stop offset="0%" stopColor="var(--alba-accent)" />
+                        <stop offset="55%" stopColor="var(--alba-status-warn)" />
                         <stop
                           offset="100%"
-                          stopColor={chartData.deltaPct >= 0 ? '#10B981' : '#F04E23'}
+                          stopColor={chartData.deltaPct >= 0 ? '"var(--alba-status-ok)"' : '"var(--alba-accent)"'}
                         />
                       </linearGradient>
                     </defs>
@@ -575,7 +575,7 @@ export const ExerciseProgressAndRanksModal: React.FC<
                       <RankHexBadgeSvg
                         cx={chartData.coords[0].x}
                         cy={Math.max(38, chartData.coords[0].y - 24)}
-                        color="#F04E23"
+                        color="var(--alba-accent)"
                         label={formatWeightUnit(
                           chartData.firstValue,
                           weightUnit,
@@ -588,7 +588,7 @@ export const ExerciseProgressAndRanksModal: React.FC<
                       <RankHexBadgeSvg
                         cx={chartData.coords[chartData.coords.length - 1].x}
                         cy={Math.max(38, chartData.coords[chartData.coords.length - 1].y - 24)}
-                        color={chartData.deltaPct >= 0 ? '#10B981' : '#F04E23'}
+                        color={chartData.deltaPct >= 0 ? '"var(--alba-status-ok)"' : '"var(--alba-accent)"'}
                         label={formatWeightUnit(
                           chartData.lastValue,
                           weightUnit,
@@ -612,7 +612,7 @@ export const ExerciseProgressAndRanksModal: React.FC<
                           x={pt.x}
                           y="152"
                           textAnchor="middle"
-                          fontSize="10"
+                          fontSize="12"
                           fontWeight="700"
                           fill="currentColor"
                           opacity="0.58"
@@ -629,7 +629,7 @@ export const ExerciseProgressAndRanksModal: React.FC<
             {/* Personal Records List (Screenshot 2: Tus récords personales) */}
             <Card as="section" padding="md" className="space-y-3" aria-label="Tus récords personales">
               <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-[var(--alba-radius-sm)] bg-[#F04E23]/12 text-[#F04E23] flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-[var(--alba-radius-sm)] bg-[var(--alba-accent)]/12 text-[var(--alba-accent)] flex items-center justify-center shrink-0">
                   <Medal className="w-4 h-4" />
                 </span>
                 <h3 className={`font-display text-base font-extrabold ${ALBA_CLASSES.textPrimary}`}>
@@ -650,7 +650,7 @@ export const ExerciseProgressAndRanksModal: React.FC<
                       onClick={() =>
                         setActiveTooltip((t) => (t === 'set_volume' ? null : 'set_volume'))
                       }
-                      className="min-h-[36px] min-w-[36px] rounded-full flex items-center justify-center text-[var(--alba-ink-muted)] hover:text-[#F04E23] transition-colors"
+                      className="min-h-[44px] min-w-[36px] rounded-full flex items-center justify-center text-[var(--alba-ink-muted)] hover:text-[var(--alba-accent)] transition-colors"
                     >
                       <HelpCircle className="w-4 h-4" />
                     </button>
@@ -674,7 +674,7 @@ export const ExerciseProgressAndRanksModal: React.FC<
                       onClick={() =>
                         setActiveTooltip((t) => (t === 'session_volume' ? null : 'session_volume'))
                       }
-                      className="min-h-[36px] min-w-[36px] rounded-full flex items-center justify-center text-[var(--alba-ink-muted)] hover:text-[#F04E23] transition-colors"
+                      className="min-h-[44px] min-w-[36px] rounded-full flex items-center justify-center text-[var(--alba-ink-muted)] hover:text-[var(--alba-accent)] transition-colors"
                     >
                       <HelpCircle className="w-4 h-4" />
                     </button>
@@ -696,12 +696,12 @@ export const ExerciseProgressAndRanksModal: React.FC<
                       type="button"
                       aria-label="Explicación de 1RM Estimado (1 repetición máxima)"
                       onClick={() => setActiveTooltip((t) => (t === '1rm' ? null : '1rm'))}
-                      className="min-h-[36px] min-w-[36px] rounded-full flex items-center justify-center text-[var(--alba-ink-muted)] hover:text-[#F04E23] transition-colors"
+                      className="min-h-[44px] min-w-[36px] rounded-full flex items-center justify-center text-[var(--alba-ink-muted)] hover:text-[var(--alba-accent)] transition-colors"
                     >
                       <HelpCircle className="w-4 h-4" />
                     </button>
                   </div>
-                  <span className="font-mono-num text-sm sm:text-base font-extrabold text-[#F04E23] shrink-0">
+                  <span className="font-mono-num text-sm sm:text-base font-extrabold text-[var(--alba-accent)] shrink-0">
                     {progressSummary.bestEstimated1RmKg > 0
                       ? formatWeightUnit(progressSummary.bestEstimated1RmKg, weightUnit, 1)
                       : '—'}
@@ -781,7 +781,7 @@ export const ExerciseProgressAndRanksModal: React.FC<
 
               <div className="md:col-span-7 space-y-3">
                 {/* Selected Muscle Detail Card */}
-                <div className="rounded-[var(--alba-radius-md)] border border-[#F04E23]/30 bg-[#F04E23]/[0.06] p-4 space-y-2">
+                <div className="rounded-[var(--alba-radius-md)] border border-[var(--alba-accent)]/30 bg-[var(--alba-accent)]/[0.06] p-4 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <p className={`text-xs font-semibold ${ALBA_CLASSES.textMuted}`}>
@@ -813,7 +813,7 @@ export const ExerciseProgressAndRanksModal: React.FC<
                   </p>
 
                   {selectedMuscleEval.nextRank ? (
-                    <p className="text-xs font-semibold text-[#F04E23] font-mono-num">
+                    <p className="text-xs font-semibold text-[var(--alba-accent)] font-mono-num">
                       +{formatWeightUnit(selectedMuscleEval.kgToNextLevel, weightUnit)} est.
                       para subir a {selectedMuscleEval.nextRank.label}
                     </p>
@@ -843,7 +843,7 @@ export const ExerciseProgressAndRanksModal: React.FC<
                         }}
                         className={`min-h-[68px] rounded-[var(--alba-radius-sm)] border p-2.5 text-left transition-colors ${
                           selectedGroup === muscle
-                            ? 'border-[#F04E23] bg-[#F04E23]/[0.06]'
+                            ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/[0.06]'
                             : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)]'
                         }`}
                       >

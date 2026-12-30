@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Crown, QrCode, ShieldCheck, Sparkles } from 'lucide-react';
 import { MembershipTier } from '../types';
+import { renderQrToDataUrl } from '../utils/qrCodeRenderer';
 import { Button } from './ui';
 
 export interface EliteMemberPassCardProps {
@@ -44,14 +45,11 @@ export const EliteMemberPassCard: React.FC<EliteMemberPassCardProps> = ({
   useEffect(() => {
     let active = true;
     const payload = `ALBA-FITNESS:${tier.toUpperCase()}:${shortMemberId}`;
-    import('qrcode')
-      .then((QRCode) =>
-        QRCode.toDataURL(payload, {
-          width: 144,
-          margin: 1,
-          color: { dark: '#0F1115', light: '#FFFFFF' },
-        })
-      )
+    renderQrToDataUrl(payload, {
+      width: 144,
+      margin: 1,
+      color: { dark: '#0F1115', light: '#FFFFFF' },
+    })
       .then((url) => {
         if (active) setQrDataUrl(url);
       })

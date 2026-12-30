@@ -141,8 +141,10 @@ import { MuscleMapSvg } from './routines/MuscleMapSvg';
 import { MyRoutinesSection } from './routines/MyRoutinesSection';
 import { TrainingProgramsLibraryView } from './routines/TrainingProgramsLibraryView';
 import { TrainingProgramDetailView } from './routines/TrainingProgramDetailView';
+import { isOwnerPilotGymActive } from '../trainingEngine/unifiedEngine';
 import { SmartWodTimersPanel } from './routines/SmartWodTimersPanel';
 import { TimedCountdownProgressRing } from './routines/TimedCountdownProgressRing';
+import { TrainingStatusBanners } from './routines/TrainingStatusBanners';
 import {
   buildTrainingExplorerItems,
   TrainingExclusiveArea,
@@ -666,6 +668,13 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
   const [activeExerciseIndex, setActiveExerciseIndex] = useState(0);
   const [showAllActiveExercises, setShowAllActiveExercises] = useState(false);
   const [executedSetRows, setExecutedSetRows] = useState<Record<string, ExecutedSetDraft[]>>({});
+  const [exercisePainScores, setExercisePainScores] = useState<Record<string, number>>({});
+  const isPilotLiveSession = Boolean(
+    activeRoutine &&
+      isOwnerPilotGymActive(isAdmin) &&
+      (activeRoutine.methodologyId === 'pilot_gym_general' ||
+        activeRoutine.title.includes('[Piloto'))
+  );
   const [completedSets, setCompletedSets] = useState<Record<string, boolean>>({});
   const [executedStats, setExecutedStats] = useState<Record<string, ExecutedExerciseLog>>({});
   const [syncExecutedLifts, setSyncExecutedLifts] = useState(true);
@@ -1782,6 +1791,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
     }
     setExecutedStats(initialStats);
     setExecutedSetRows(initialSetRows);
+    setExercisePainScores({});
     const restoredIndex =
       typeof resumeDraft?.activeExerciseIndex === 'number'
         ? Math.max(
@@ -2324,10 +2334,19 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
               ...(lastCompleted.rpe !== undefined ? { rpe: lastCompleted.rpe } : {}),
               ...(lastCompleted.rir !== undefined ? { rir: lastCompleted.rir } : {}),
               setLogs: setLogsPayload,
-              notes:
-                integrity.status === 'review'
-                  ? `[Estado: En revisión] Desde rutina "${routineSnapshot.title}"`
-                  : `Desde rutina "${routineSnapshot.title}"`,
+              notes: (() => {
+                const baseNote =
+                  integrity.status === 'review'
+                    ? `[Estado: En revisión] Desde rutina "${routineSnapshot.title}"`
+                    : `Desde rutina "${routineSnapshot.title}"`;
+                const recordedPain = isPilotLiveSession ? exercisePainScores[ex.id] : undefined;
+                if (typeof recordedPain === 'number') {
+                  return recordedPain > 3
+                    ? `${baseNote} · Dolor: ${recordedPain}/10 (detener y consultar profesional)`
+                    : `${baseNote} · Dolor: ${recordedPain}/10`;
+                }
+                return baseNote;
+              })(),
               dateKey: todayKey,
             },
           });
@@ -2373,7 +2392,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
 
       if (attendanceSavedRef.current !== routineSnapshot.id) {
         try {
-          if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          if (!isOnline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
             throw new Error('offline');
           }
           await onCompleteWorkoutAttendance(
@@ -2669,10 +2688,10 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
         <div
           role="region"
           aria-label="Sesión activa minimizada"
-          className="rounded-2xl border border-[#F04E23]/45 bg-[var(--alba-surface)] text-[var(--alba-ink)] p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm"
+          className="rounded-2xl border border-[var(--alba-accent)]/45 bg-[var(--alba-surface)] text-[var(--alba-ink)] p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm"
         >
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#F04E23] inline-flex items-center gap-1.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--alba-accent)] inline-flex items-center gap-1.5">
               {isWorkoutPaused ? 'Sesión en pausa' : 'Sesión activa en curso'} ·{' '}
               <span className="font-mono-num">{formatTimer(workoutSeconds)}</span>
             </p>
@@ -2684,7 +2703,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             <button
               type="button"
               onClick={isWorkoutPaused ? handleResumeActiveWorkout : handlePauseActiveWorkout}
-              className="min-h-[44px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] hover:border-[#F04E23]/50 text-[var(--alba-ink)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+              className="min-h-[44px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] hover:border-[var(--alba-accent)]/50 text-[var(--alba-ink)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
             >
               {isWorkoutPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
               {isWorkoutPaused ? 'Reanudar' : 'Pausar'}
@@ -2692,7 +2711,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             <button
               type="button"
               onClick={() => setWorkoutMinimized(false)}
-              className="min-h-[44px] px-3.5 rounded-xl bg-[#F04E23] hover:bg-[#DC4118] text-white text-xs font-semibold"
+              className="min-h-[44px] px-3.5 rounded-xl bg-[var(--alba-accent)] hover:bg-[var(--alba-accent-hover)] text-white text-xs font-semibold"
             >
               Volver a sesión
             </button>
@@ -2702,10 +2721,10 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
       {pausedRecoveryDraft && !activeRoutine && (
         <div
           data-testid="routines-recovered-session-banner"
-          className="rounded-2xl border border-[#F04E23]/35 bg-[#F04E23]/[0.08] p-4 flex flex-wrap items-center justify-between gap-3"
+          className="rounded-2xl border border-[var(--alba-accent)]/35 bg-[var(--alba-accent)]/[0.08] p-4 flex flex-wrap items-center justify-between gap-3"
         >
           <div>
-            <p className="text-xs font-bold text-[#F04E23] uppercase tracking-wide">
+            <p className="text-xs font-bold text-[var(--alba-accent)] uppercase tracking-wide">
               Sesión en curso recuperada · Sesión en progreso detectada
             </p>
             <p className="text-sm font-semibold text-[var(--alba-ink)]">
@@ -2719,7 +2738,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                 const match = routines.find((r) => r.id === pausedRecoveryDraft.routineId);
                 if (match) startWorkout(match, pausedRecoveryDraft);
               }}
-              className="min-h-[44px] px-3.5 rounded-xl bg-[#F04E23] text-white text-xs font-semibold hover:bg-[#D94017]"
+              className="min-h-[44px] px-3.5 rounded-xl bg-[var(--alba-accent)] text-white text-xs font-semibold hover:bg-[var(--alba-accent-hover)]"
             >
               Reanudar sesión
             </button>
@@ -2738,37 +2757,19 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
           </div>
         </div>
       )}
-      {actionNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-3 flex items-center justify-between gap-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
-        >
-          <span>{actionNotice}</span>
-          <button type="button" onClick={() => setActionNotice('')} className="underline shrink-0">
-            Cerrar
-          </button>
-        </div>
-      )}
-
-      {actionError && (
-        <div
-          role="alert"
-          aria-live="polite"
-          className="rounded-2xl bg-red-500/10 border border-red-500/30 px-4 py-3 flex items-center justify-between gap-3 text-xs font-semibold text-red-600 dark:text-red-400"
-        >
-          <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError('')} className="underline shrink-0">
-            Cerrar
-          </button>
-        </div>
-      )}
+      <TrainingStatusBanners
+        isOnline={isOnline}
+        actionNotice={actionNotice}
+        actionError={actionError}
+        onDismissNotice={() => setActionNotice('')}
+        onDismissError={() => setActionError('')}
+      />
 
       {lastSavedProgramNotice && (
         <div
           role="status"
           aria-live="polite"
-          className="rounded-2xl bg-[#F04E23]/[0.08] border border-[#F04E23]/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+          className="rounded-2xl bg-[var(--alba-accent)]/[0.08] border border-[var(--alba-accent)]/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
         >
           <div className="space-y-0.5">
             <p className="font-bold text-[var(--alba-ink)]">
@@ -2790,14 +2791,14 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                 setTrainingSection('programs');
                 setLastSavedProgramNotice(null);
               }}
-              className="min-h-[38px] px-3.5 rounded-xl bg-[#F04E23] text-white font-semibold hover:bg-[#DC4118] transition-colors"
+              className="min-h-[44px] px-3.5 rounded-xl bg-[var(--alba-accent)] text-white font-semibold hover:bg-[var(--alba-accent-hover)] transition-colors"
             >
               Abrir en Mis programas
             </button>
             <button
               type="button"
               onClick={() => setLastSavedProgramNotice(null)}
-              className="min-h-[38px] px-2.5 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 underline"
+              className="min-h-[44px] px-2.5 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 underline"
             >
               Cerrar
             </button>
@@ -2920,7 +2921,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             type="button"
             disabled={cleaningDuplicates}
             onClick={() => void handleCleanDuplicateRoutines()}
-            className="min-h-[36px] px-3 rounded-xl bg-[#111315] dark:bg-white text-white dark:text-[#111315] font-semibold text-xs disabled:opacity-50"
+            className="min-h-[44px] px-3 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] font-semibold text-xs disabled:opacity-50"
           >
             {cleaningDuplicates ? 'Limpiando...' : 'Eliminar copias repetidas'}
           </button>
@@ -2944,14 +2945,14 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
               <button
                 type="button"
                 onClick={() => setTrainingSection('today')}
-                className="min-h-[40px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] font-semibold text-[var(--alba-ink)] hover:border-[#F04E23]"
+                className="min-h-[44px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] font-semibold text-[var(--alba-ink)] hover:border-[var(--alba-accent)]"
               >
                 Ir a Hoy
               </button>
               <button
                 type="button"
                 onClick={() => setTrainingSection('programs')}
-                className="min-h-[40px] px-3 rounded-xl bg-[#F04E23] text-white font-semibold hover:bg-[#D94017]"
+                className="min-h-[44px] px-3 rounded-xl bg-[var(--alba-accent)] text-white font-semibold hover:bg-[var(--alba-accent-hover)]"
               >
                 Ver programas ({activeProgramsCount})
               </button>
@@ -2993,6 +2994,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
           <TrainingProgramDetailView
             program={selectedProgramRecord}
             linkedRoutines={routines.filter((r) => r.programId === selectedProgramRecord.id)}
+            isOwner={Boolean(isAdmin)}
             onBack={() => setSelectedProgramId(null)}
             onStartSession={(routine) => startWorkout(routine)}
             onEditSession={(routine) => openEditModal(routine)}
@@ -3033,7 +3035,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
               className="alba-hero-surface rounded-3xl p-6 text-left text-white flex flex-col justify-between gap-5 hover:opacity-95 transition-opacity group"
             >
               <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F04E23]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--alba-accent)]">
                   <Sparkles className="w-4 h-4" />
                   Recomendado · Datos reales
                 </span>
@@ -3044,7 +3046,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                   Recomienda ejercicios, metodología, volumen, periodización y criterios de avance según tu objetivo (hipertrofia, fuerza, calistenia, skills o deporte LA28), tu equipo y tu historial real.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#F04E23] group-hover:translate-x-0.5 transition-transform">
+              <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--alba-accent)] group-hover:translate-x-0.5 transition-transform">
                 Iniciar asistente guiado
                 <ChevronRight className="w-4 h-4" />
               </span>
@@ -3057,7 +3059,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             >
               <div className="space-y-2.5">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  <SlidersHorizontal className="w-4 h-4 text-[#F04E23]" />
+                  <SlidersHorizontal className="w-4 h-4 text-[var(--alba-accent)]" />
                   Control total + Análisis IA
                 </span>
                 <h3 className="font-display text-xl font-extrabold text-[var(--alba-ink)]">
@@ -3067,7 +3069,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                   Elige tus ejercicios, orden, series, RIR, RPE, tempo y técnicas de intensificación. Alba analiza el equilibrio empuje/tracción, sugiere la metodología ideal y alerta sobre exceso de carga.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--alba-ink)] group-hover:text-[#F04E23] transition-colors">
+              <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--alba-ink)] group-hover:text-[var(--alba-accent)] transition-colors">
                 Abrir constructor asistido
                 <ChevronRight className="w-4 h-4" />
               </span>
@@ -3096,7 +3098,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                 setExplorerInsertTarget({ mode: 'editor' });
                 setExplorerOpen(true);
               }}
-              className="min-h-[44px] px-5 rounded-xl bg-[#F04E23] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#DC4118] transition-colors shrink-0"
+              className="min-h-[44px] px-5 rounded-xl bg-[var(--alba-accent)] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[var(--alba-accent-hover)] transition-colors shrink-0"
             >
               <Compass className="w-4 h-4" />
               Explorar ejercicios
@@ -3115,9 +3117,9 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             <button
               type="button"
               onClick={() => setFormCheckOpen(true)}
-              className="min-h-[42px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] text-xs sm:text-sm font-semibold text-[var(--alba-ink)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors inline-flex items-center gap-2 shrink-0"
+              className="min-h-[44px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] text-xs sm:text-sm font-semibold text-[var(--alba-ink)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors inline-flex items-center gap-2 shrink-0"
             >
-              <Eye className="w-4 h-4 text-[#F04E23]" />
+              <Eye className="w-4 h-4 text-[var(--alba-accent)]" />
               Abrir Alba Form
             </button>
           </div>
@@ -3142,7 +3144,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                       e.target.value as 'all' | 'beginner' | 'intermediate' | 'advanced'
                     )
                   }
-                  className="min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-3 text-xs font-semibold"
+                  className="min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-3 text-xs font-semibold"
                 >
                   <option value="all">Todos los niveles</option>
                   <option value="beginner">Principiante</option>
@@ -3153,7 +3155,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                   aria-label="Filtrar programas por disciplina"
                   value={presetDisciplineFilter}
                   onChange={(e) => setPresetDisciplineFilter(e.target.value)}
-                  className="min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-3 text-xs font-semibold"
+                  className="min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-3 text-xs font-semibold"
                 >
                   <option value="all">Todas las disciplinas</option>
                   <option value="hypertrophy">Hipertrofia</option>
@@ -3184,14 +3186,14 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
               }).map((prog) => (
                 <article
                   key={prog.id}
-                  className="rounded-2xl border border-[var(--alba-hairline)] bg-[#F4F4F2]/60 dark:bg-[#0A0C0F]/60 p-4 flex flex-col justify-between gap-3"
+                  className="rounded-2xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <h4 className="font-display text-sm sm:text-base font-bold text-[var(--alba-ink)] leading-snug">
                         {prog.title}
                       </h4>
-                      <span className="font-mono-num text-xs font-bold text-[#F04E23] shrink-0">
+                      <span className="font-mono-num text-xs font-bold text-[var(--alba-accent)] shrink-0">
                         {prog.daysPerWeek}d/sem · {prog.level === 'beginner' ? 'Principiante' : prog.level === 'advanced' ? 'Avanzado' : 'Intermedio'}
                       </span>
                     </div>
@@ -3239,7 +3241,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                         setAddingPresetId(null);
                       }
                     }}
-                    className="min-h-[42px] w-full rounded-xl bg-[#0F1115] dark:bg-white text-white dark:text-[#0F1115] text-xs font-bold hover:opacity-90 disabled:opacity-50 transition-opacity"
+                    className="min-h-[44px] w-full rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] text-xs font-bold hover:opacity-90 disabled:opacity-50 transition-opacity"
                   >
                     {addingPresetId === prog.id
                       ? 'Añadiendo sesiones...'
@@ -3262,9 +3264,9 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             <button
               type="button"
               onClick={() => setActiveDrawer('hub')}
-              className="min-h-[42px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] text-xs sm:text-sm font-semibold text-[var(--alba-ink)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors inline-flex items-center gap-2 shrink-0"
+              className="min-h-[44px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] text-xs sm:text-sm font-semibold text-[var(--alba-ink)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors inline-flex items-center gap-2 shrink-0"
             >
-              <Sparkles className="w-4 h-4 text-[#F04E23]" />
+              <Sparkles className="w-4 h-4 text-[var(--alba-accent)]" />
               Abrir Alba Hub
             </button>
           </div>
@@ -3297,15 +3299,15 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
               onClick={() => setMyTrainingSubTab('stats')}
               className={`min-h-[60px] p-4 sm:p-5 text-left transition-colors space-y-1 group ${
                 myTrainingSubTab === 'stats'
-                  ? 'bg-[#F04E23]/[0.08]'
+                  ? 'bg-[var(--alba-accent)]/[0.08]'
                   : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.03]'
               }`}
             >
               <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1.5">
-                <BarChart3 className="w-4 h-4 text-[#F04E23]" />
+                <BarChart3 className="w-4 h-4 text-[var(--alba-accent)]" />
                 Estadísticas
               </p>
-              <p className="font-display text-lg font-bold font-mono-num text-[var(--alba-ink)] group-hover:text-[#F04E23] transition-colors">
+              <p className="font-display text-lg font-bold font-mono-num text-[var(--alba-ink)] group-hover:text-[var(--alba-accent)] transition-colors">
                 {currentStreak > 0 ? `Racha ${currentStreak}d` : 'Sin racha'}
               </p>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -3318,15 +3320,15 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
               onClick={() => setMyTrainingSubTab('planner')}
               className={`min-h-[60px] p-4 sm:p-5 text-left transition-colors space-y-1 group ${
                 myTrainingSubTab === 'planner'
-                  ? 'bg-[#F04E23]/[0.08]'
+                  ? 'bg-[var(--alba-accent)]/[0.08]'
                   : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.03]'
               }`}
             >
               <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1.5">
-                <CalendarDays className="w-4 h-4 text-[#F04E23]" />
+                <CalendarDays className="w-4 h-4 text-[var(--alba-accent)]" />
                 Planificador
               </p>
-              <p className="font-display text-lg font-bold font-mono-num text-[var(--alba-ink)] group-hover:text-[#F04E23] transition-colors">
+              <p className="font-display text-lg font-bold font-mono-num text-[var(--alba-ink)] group-hover:text-[var(--alba-accent)] transition-colors">
                 {weeklyCompliance.plannedDaysCount > 0
                   ? `${weeklyCompliance.compliancePct}% semana`
                   : 'Sin plan'}
@@ -3342,10 +3344,10 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
               className="min-h-[60px] p-4 sm:p-5 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors space-y-1 group"
             >
               <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1.5">
-                <Droplets className="w-4 h-4 text-[#F04E23]" />
+                <Droplets className="w-4 h-4 text-[var(--alba-accent)]" />
                 Hidratación
               </p>
-              <p className="font-display text-lg font-bold text-[var(--alba-ink)] group-hover:text-[#F04E23] transition-colors">
+              <p className="font-display text-lg font-bold text-[var(--alba-ink)] group-hover:text-[var(--alba-accent)] transition-colors">
                 Ajustes
               </p>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -3359,7 +3361,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
               <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-5 sm:p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-[#F04E23]">
+                    <p className="text-xs font-bold uppercase tracking-wide text-[var(--alba-accent)]">
                       Estadísticas · {contextStats.domainLabel}
                     </p>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -3371,15 +3373,15 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                       type="button"
                       onClick={() => setShowStatsMethodExplanation((v) => !v)}
                       aria-expanded={showStatsMethodExplanation}
-                      className="min-h-[36px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1.5 hover:border-[#F04E23]/50"
+                      className="min-h-[44px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1.5 hover:border-[var(--alba-accent)]/50"
                     >
-                      <Info className="w-3.5 h-3.5 text-[#F04E23]" />
+                      <Info className="w-3.5 h-3.5 text-[var(--alba-accent)]" />
                       ¿Cómo se calcula?
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveDrawer('stats')}
-                      className="min-h-[36px] px-3 rounded-xl bg-[#0F1115] dark:bg-white text-white dark:text-[#0F1115] text-xs font-semibold"
+                      className="min-h-[44px] px-3 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] text-xs font-semibold"
                     >
                       Ver disciplinas y desbloqueos
                     </button>
@@ -3423,10 +3425,10 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                       key={domKey}
                       type="button"
                       onClick={() => setStatsDomainFilter(domKey)}
-                      className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                      className={`min-h-[44px] px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                         statsDomainFilter === domKey
-                          ? 'bg-white dark:bg-[#1F242C] text-[var(--alba-ink)] shadow-sm'
-                          : 'text-zinc-600 dark:text-zinc-400 hover:text-[#111315] dark:hover:text-white'
+                          ? 'bg-[var(--alba-surface)] text-[var(--alba-ink)] shadow-sm'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:text-[var(--alba-ink)] dark:hover:text-white'
                       }`}
                     >
                       {domLabel}
@@ -3448,7 +3450,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                     {contextStats.cards.map((card) => (
                       <div
                         key={card.id}
-                        className="rounded-2xl bg-[#F4F4F2]/80 dark:bg-[#0A0C0F]/80 border border-[var(--alba-hairline)] p-3.5"
+                        className="rounded-2xl bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline)] p-3.5"
                       >
                         <p className="text-xs text-zinc-500 dark:text-zinc-400">{card.label}</p>
                         <p className="mt-0.5 font-mono-num text-base font-extrabold text-[var(--alba-ink)]">
@@ -3473,7 +3475,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-5 sm:p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <p className="font-mono-num text-xs font-bold text-[#F04E23]">
+                  <p className="font-mono-num text-xs font-bold text-[var(--alba-accent)]">
                     Planificador semanal · Cumplimiento {weeklyCompliance.executedWeekdaysCount}/
                     {weeklyCompliance.plannedDaysCount} ({weeklyCompliance.compliancePct}%)
                   </p>
@@ -3489,7 +3491,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                     <button
                       type="button"
                       onClick={() => startWorkout(todayRoutines[0])}
-                      className="min-h-[40px] px-4 rounded-xl bg-[#F04E23] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#DC4118]"
+                      className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-accent)] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--alba-accent-hover)]"
                     >
                       <Play className="w-3.5 h-3.5" />
                       Iniciar hoy
@@ -3498,7 +3500,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveDrawer('planner')}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold text-zinc-700 dark:text-zinc-200"
+                    className="min-h-[44px] px-3.5 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold text-zinc-700 dark:text-zinc-200"
                   >
                     Reorganizar días
                   </button>
@@ -3514,14 +3516,14 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                       key={code}
                       className={`rounded-2xl p-3 border space-y-2 ${
                         isToday
-                          ? 'border-[#F04E23] bg-[#F04E23]/[0.06]'
+                          ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/[0.06]'
                           : 'border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)]'
                       }`}
                     >
                       <p className="text-xs font-bold text-[var(--alba-ink)] flex items-center justify-between">
                         <span>{DAY_LABELS[code]}</span>
                         {isToday && (
-                          <span className="text-xs font-bold uppercase text-[#F04E23]">Hoy</span>
+                          <span className="text-xs font-bold uppercase text-[var(--alba-accent)]">Hoy</span>
                         )}
                       </p>
                       {dayList.length === 0 ? (
@@ -3533,7 +3535,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                               key={rt.id}
                               type="button"
                               onClick={() => startWorkout(rt)}
-                              className="w-full text-left rounded-xl bg-[var(--alba-surface)] border border-[var(--alba-hairline)] p-2 hover:border-[#F04E23]/50 transition-colors"
+                              className="w-full text-left rounded-xl bg-[var(--alba-surface)] border border-[var(--alba-hairline)] p-2 hover:border-[var(--alba-accent)]/50 transition-colors"
                             >
                               <p className="text-xs font-bold text-[var(--alba-ink)] truncate">
                                 {rt.title}
@@ -3644,7 +3646,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                   <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-4 sm:p-5 space-y-3.5">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                       <div>
-                        <p className="text-xs font-bold uppercase tracking-wide text-[#F04E23]">
+                        <p className="text-xs font-bold uppercase tracking-wide text-[var(--alba-accent)]">
                           Estadísticas · {contextStats.domainLabel}
                         </p>
                         <p className="text-xs text-zinc-500 dark:text-zinc-400">{contextStats.subtitle}</p>
@@ -3666,10 +3668,10 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                             key={domKey}
                             type="button"
                             onClick={() => setStatsDomainFilter(domKey)}
-                            className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                            className={`min-h-[44px] px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                               statsDomainFilter === domKey
-                                ? 'bg-white dark:bg-[#1F242C] text-[var(--alba-ink)] shadow-sm'
-                                : 'text-zinc-600 dark:text-zinc-400 hover:text-[#111315] dark:hover:text-white'
+                                ? 'bg-[var(--alba-surface)] text-[var(--alba-ink)] shadow-sm'
+                                : 'text-zinc-600 dark:text-zinc-400 hover:text-[var(--alba-ink)] dark:hover:text-white'
                             }`}
                           >
                             {domLabel}
@@ -3682,7 +3684,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                       {contextStats.cards.map((card) => (
                         <div
                           key={card.id}
-                          className="rounded-2xl bg-[#F4F4F2]/80 dark:bg-[#0A0C0F]/80 border border-[var(--alba-hairline)] p-3"
+                          className="rounded-2xl bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline)] p-3"
                         >
                           <p className="text-xs text-zinc-500 dark:text-zinc-400">{card.label}</p>
                           <p className="mt-0.5 font-mono-num text-base font-extrabold text-[var(--alba-ink)]">
@@ -3710,7 +3712,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                 <span className="text-xs font-bold text-[var(--alba-ink)]">
                                   {sk.label}
                                 </span>
-                                <span className="font-mono-num text-xs font-extrabold text-[#F04E23]">
+                                <span className="font-mono-num text-xs font-extrabold text-[var(--alba-accent)]">
                                   {sk.bestHoldSeconds > 0
                                     ? `${sk.bestHoldSeconds}s`
                                     : sk.bestReps > 0
@@ -3736,7 +3738,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                   <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-4 sm:p-6 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <p className="text-xs font-semibold text-[#F04E23] inline-flex items-center gap-1.5">
+                        <p className="text-xs font-semibold text-[var(--alba-accent)] inline-flex items-center gap-1.5">
                           <Sparkles className="w-3.5 h-3.5" />
                           Motor inteligente de modalidades
                         </p>
@@ -3756,10 +3758,10 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                             key={tabKey}
                             type="button"
                             onClick={() => setDisciplineTab(tabKey)}
-                            className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors ${
+                            className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold transition-colors ${
                               disciplineTab === tabKey
-                                ? 'bg-white dark:bg-[#1F242C] text-[var(--alba-ink)] shadow-sm'
-                                : 'text-zinc-600 dark:text-zinc-400 hover:text-[#111315] dark:hover:text-white'
+                                ? 'bg-[var(--alba-surface)] text-[var(--alba-ink)] shadow-sm'
+                                : 'text-zinc-600 dark:text-zinc-400 hover:text-[var(--alba-ink)] dark:hover:text-white'
                             }`}
                           >
                             {tabLabel}
@@ -3782,8 +3784,8 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                             key={spec.id}
                             className={`rounded-2xl p-4 border flex flex-col justify-between gap-3 ${
                               unlock.unlocked
-                                ? 'border-[var(--alba-hairline)] bg-[#F4F4F2]/60 dark:bg-[#0A0C0F]/60'
-                                : 'border-dashed border-[var(--alba-hairline-strong)] bg-[#F4F4F2]/30 dark:bg-[#0A0C0F]/30'
+                                ? 'border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)]'
+                                : 'border-dashed border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)]/50'
                             }`}
                           >
                             <div className="space-y-1.5">
@@ -3813,7 +3815,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                 type="button"
                                 disabled={Boolean(activatingDiscipline)}
                                 onClick={() => void handleActivateDisciplineStarter(spec.id)}
-                                className="min-h-[40px] w-full rounded-xl bg-[#111315] dark:bg-white text-white dark:text-[#111315] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 disabled:opacity-50"
+                                className="min-h-[44px] w-full rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 disabled:opacity-50"
                               >
                                 <Plus className="w-3.5 h-3.5" />
                                 {isBusy ? 'Creando rutina...' : `Activar rutina ${spec.label}`}
@@ -3822,7 +3824,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                               <div className="space-y-1.5">
                                 <div className="h-1.5 w-full rounded-full bg-black/[0.08] dark:bg-white/[0.08] overflow-hidden">
                                   <div
-                                    className="h-full rounded-full bg-[#F04E23] transition-all"
+                                    className="h-full rounded-full bg-[var(--alba-accent)] transition-all"
                                     style={{ width: `${unlock.progressPct}%` }}
                                   />
                                 </div>
@@ -3845,7 +3847,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                   <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-4 sm:p-6 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <p className="font-mono-num text-xs font-bold text-[#F04E23]">
+                        <p className="font-mono-num text-xs font-bold text-[var(--alba-accent)]">
                           Cumplimiento {weeklyCompliance.executedWeekdaysCount}/{weeklyCompliance.plannedDaysCount} ({weeklyCompliance.compliancePct}%)
                         </p>
                         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -3865,7 +3867,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                         <button
                           type="button"
                           onClick={() => startWorkout(todayRoutines[0])}
-                          className="min-h-[42px] px-4 rounded-xl bg-[#F04E23] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[#D94017] shrink-0"
+                          className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-accent)] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[var(--alba-accent-hover)] shrink-0"
                         >
                           <Play className="w-3.5 h-3.5" />
                           Iniciar rutina de hoy
@@ -3900,20 +3902,20 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                               hasConflict
                                 ? 'border-amber-500/50 bg-amber-500/[0.06]'
                                 : isToday
-                                ? 'border-[#F04E23] bg-[#F04E23]/[0.07]'
-                                : 'border-[var(--alba-hairline)] bg-[#F4F4F2]/70 dark:bg-[#0A0C0F]/70'
+                                ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/[0.07]'
+                                : 'border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1">
                               <span
                                 className={`text-xs font-bold uppercase tracking-wider ${
-                                  isToday ? 'text-[#F04E23]' : 'text-zinc-500 dark:text-zinc-400'
+                                  isToday ? 'text-[var(--alba-accent)]' : 'text-zinc-500 dark:text-zinc-400'
                                 }`}
                               >
                                 {DAY_LABELS[code]}
                               </span>
                               {isToday ? (
-                                <span className="text-xs font-bold text-[#F04E23]">Hoy</span>
+                                <span className="text-xs font-bold text-[var(--alba-accent)]">Hoy</span>
                               ) : hasConflict ? (
                                 <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
                                   2+
@@ -3933,7 +3935,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                       type="button"
                                       onClick={() => startWorkout(rt)}
                                       title={`Iniciar ${rt.title}`}
-                                      className="w-full text-left text-xs font-semibold text-[#111315] dark:text-zinc-100 hover:text-[#F04E23] truncate block"
+                                      className="w-full text-left text-xs font-semibold text-[var(--alba-ink)] dark:text-zinc-100 hover:text-[var(--alba-accent)] truncate block"
                                     >
                                       · {rt.title}
                                     </button>
@@ -3941,7 +3943,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                       aria-label={`Mover ${rt.title} a otro día`}
                                       value={code}
                                       onChange={(e) => void handleMoveRoutineDay(rt, code, e.target.value)}
-                                      className="w-full rounded-lg border border-[var(--alba-hairline)] bg-white/80 dark:bg-[#13161B] px-1.5 py-0.5 text-xs text-zinc-600 dark:text-zinc-300"
+                                      className="w-full rounded-lg border border-[var(--alba-hairline)] bg-[var(--alba-surface)] px-1.5 py-0.5 text-xs text-zinc-600 dark:text-zinc-300"
                                     >
                                       {DAY_CODES.map((d) => (
                                         <option key={d} value={d}>
@@ -3978,7 +3980,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                         setActiveDrawer(null);
                         setGeneratorOpen(true);
                       }}
-                      className="min-h-[42px] px-4 rounded-xl bg-[#F04E23] text-white text-xs font-semibold hover:bg-[#D94017]"
+                      className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-accent)] text-white text-xs font-semibold hover:bg-[var(--alba-accent-hover)]"
                     >
                       Generar programa con Alba
                     </button>
@@ -4000,18 +4002,18 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                     <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-4 sm:p-5 space-y-3">
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
-                          <BarChart3 className="w-4 h-4 text-[#F04E23] shrink-0" />
+                          <BarChart3 className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
                           <h3 className="font-display text-sm sm:text-base font-bold text-[var(--alba-ink)]">
                             Volumen semanal por grupo muscular
                           </h3>
-                          <span className="font-mono-num text-xs font-bold text-[#F04E23]">
+                          <span className="font-mono-num text-xs font-bold text-[var(--alba-accent)]">
                             · {totalWeeklySets} s planificadas
                           </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => setShowVolumeBreakdown((prev) => !prev)}
-                          className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-[#111315] dark:hover:text-white"
+                          className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-[var(--alba-ink)] dark:hover:text-white"
                         >
                           {showVolumeBreakdown ? 'Ocultar' : 'Mostrar'}
                         </button>
@@ -4073,14 +4075,14 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
 
                   <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-4 sm:p-5 space-y-3">
                     <h3 className="font-display text-sm sm:text-base font-bold text-[var(--alba-ink)] flex items-center gap-2">
-                      <SlidersHorizontal className="w-4 h-4 text-[#F04E23]" />
+                      <SlidersHorizontal className="w-4 h-4 text-[var(--alba-accent)]" />
                       Acciones y ajustes de entrenamiento
                     </h3>
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={openCreateModal}
-                        className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[#F04E23] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D94017]"
+                        className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[var(--alba-accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--alba-accent-hover)]"
                       >
                         <Plus className="w-4 h-4" />
                         Nueva rutina
@@ -4090,7 +4092,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                         onClick={() => setExplorerOpen(true)}
                         className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--alba-hairline-strong)] px-3.5 py-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200"
                       >
-                        <Compass className="w-4 h-4 text-[#F04E23]" />
+                        <Compass className="w-4 h-4 text-[var(--alba-accent)]" />
                         Explorar movimientos
                       </button>
                       <button
@@ -4101,7 +4103,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                         }}
                         className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--alba-hairline-strong)] px-3.5 py-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200"
                       >
-                        <Sparkles className="w-4 h-4 text-[#F04E23]" />
+                        <Sparkles className="w-4 h-4 text-[var(--alba-accent)]" />
                         Generador Alba Training
                       </button>
                       <button
@@ -4109,7 +4111,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                         onClick={() => setActiveDrawer('hub')}
                         className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--alba-hairline-strong)] px-3.5 py-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200"
                       >
-                        <Sparkles className="w-4 h-4 text-[#F04E23]" />
+                        <Sparkles className="w-4 h-4 text-[var(--alba-accent)]" />
                         Memoria y Programas IA
                       </button>
                     </div>
@@ -4234,6 +4236,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
         <Suspense fallback={null}>
           <AiRoutineWizardModal
             profile={profile}
+            isOwner={Boolean(isAdmin)}
             latestWeightKg={latestWeightKg}
             logs={logs}
             routines={routines}
@@ -4319,9 +4322,9 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                     data-testid="workout-pause-resume-btn"
                     onClick={isWorkoutPaused ? handleResumeActiveWorkout : handlePauseActiveWorkout}
                     aria-label={isWorkoutPaused ? 'Reanudar sesión' : 'Pausar sesión'}
-                    className={`min-h-[34px] px-2.5 rounded-[var(--alba-radius-sm)] text-xs font-bold inline-flex items-center gap-1 border transition-colors ${
+                    className={`min-h-[44px] px-2.5 rounded-[var(--alba-radius-sm)] text-xs font-bold inline-flex items-center gap-1 border transition-colors ${
                       isWorkoutPaused
-                        ? 'bg-[#F04E23] border-[#F04E23] text-white'
+                        ? 'bg-[var(--alba-accent)] border-[var(--alba-accent)] text-white'
                         : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink-muted)] hover:text-[var(--alba-ink)]'
                     }`}
                   >
@@ -4362,7 +4365,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                 type="button"
                 disabled={finishingWorkout}
                 onClick={() => void finishWorkout(false)}
-                className="min-h-[44px] px-3 sm:px-4 rounded-[var(--alba-radius-sm)] text-sm font-extrabold text-[#F04E23] hover:bg-[#F04E23]/10 transition-colors shrink-0 disabled:opacity-50"
+                className="min-h-[44px] px-3 sm:px-4 rounded-[var(--alba-radius-sm)] text-sm font-extrabold text-[var(--alba-accent)] hover:bg-[var(--alba-accent)]/10 transition-colors shrink-0 disabled:opacity-50"
               >
                 {finishingWorkout ? 'Guardando...' : 'Terminar'}
               </button>
@@ -4442,10 +4445,10 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             )}
 
             {intervalConfigRef.current && (
-              <Card as="div" padding="sm" className="shrink-0 border-[#F04E23]/35 space-y-2.5">
+              <Card as="div" padding="sm" className="shrink-0 border-[var(--alba-accent)]/35 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#F04E23] uppercase tracking-wide">
+                    <p className="text-xs font-bold text-[var(--alba-accent)] uppercase tracking-wide">
                       {activeRoutineDisciplineSpec?.label || 'Intervalos'} · Ronda {intervalState.round}/
                       {intervalConfigRef.current.rounds} ·{' '}
                       {intervalState.phase === 'work' ? 'TRABAJO' : 'DESCANSO'}
@@ -4536,11 +4539,11 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             )}
 
             {restSecondsLeft > 0 && (
-              <div className="shrink-0 rounded-[var(--alba-radius-lg)] bg-[#FFF2E8] dark:bg-[#23150F] border border-[#F04E23]/25 px-4 py-3.5 space-y-2.5 shadow-[var(--alba-shadow-card)]">
+              <div className="shrink-0 rounded-[var(--alba-radius-lg)] bg-[var(--alba-accent-soft)] dark:bg-[var(--alba-accent-soft)] border border-[var(--alba-accent)]/25 px-4 py-3.5 space-y-2.5 shadow-[var(--alba-shadow-card)]">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 space-y-0.5">
                     <p className="text-xs font-bold text-[var(--alba-ink)] inline-flex items-center gap-1.5">
-                      <Timer className="w-4 h-4 text-[#F04E23] shrink-0" />
+                      <Timer className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
                       <span className="truncate">
                         {restLabel} {isWorkoutPaused ? '· En pausa' : ''}
                       </span>
@@ -4586,15 +4589,15 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                         }
                         commitWorkoutTimer(startRestOnTimer(cur, 0, Date.now()));
                       }}
-                      className="min-h-[44px] px-4 rounded-full bg-[#F04E23] text-white text-xs font-bold hover:bg-[#DC4118] transition-colors shadow-[0_6px_16px_-6px_rgba(240,78,35,0.65)]"
+                      className="min-h-[44px] px-4 rounded-full bg-[var(--alba-accent)] text-white text-xs font-bold hover:bg-[var(--alba-accent-hover)] transition-colors shadow-[0_6px_16px_-6px_rgba(240,78,35,0.65)]"
                     >
                       Omitir
                     </button>
                   </div>
                 </div>
-                <div className="h-2 w-full rounded-full bg-[#F04E23]/15 overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-[var(--alba-accent)]/15 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#F04E23] transition-all duration-300"
+                    className="h-full rounded-full bg-[var(--alba-accent)] transition-all duration-300"
                     style={{
                       width: `${
                         restDurationTotal > 0
@@ -4611,7 +4614,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-4">
               {showContextStatsCockpit && (
                 <Card as="div" padding="sm" className="space-y-2.5">
-                  <p className="text-xs font-bold text-[#F04E23]">
+                  <p className="text-xs font-bold text-[var(--alba-accent)]">
                     {contextStats.domainLabel} · {contextStats.subtitle}
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -4673,10 +4676,10 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                           title={item.name}
                           className={`relative w-14 h-14 rounded-full shrink-0 flex items-center justify-center border transition-all ${
                             isCurrent
-                              ? 'border-[#F04E23] ring-2 ring-[#F04E23]/80 bg-[var(--alba-surface)] scale-[1.03]'
+                              ? 'border-[var(--alba-accent)] ring-2 ring-[var(--alba-accent)]/80 bg-[var(--alba-surface)] scale-[1.03]'
                               : allDone
                               ? 'border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] opacity-85'
-                              : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] hover:border-[#F04E23]/50'
+                              : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] hover:border-[var(--alba-accent)]/50'
                           }`}
                         >
                           <MuscleMapSvg
@@ -4689,7 +4692,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                           {isCurrent ? (
                             <span
                               aria-hidden="true"
-                              className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#F04E23] text-white flex items-center justify-center ring-2 ring-[var(--alba-canvas)]"
+                              className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[var(--alba-accent)] text-white flex items-center justify-center ring-2 ring-[var(--alba-canvas)]"
                             >
                               <Clock className="w-3 h-3" />
                             </span>
@@ -4713,7 +4716,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                       }}
                       aria-label="Añadir ejercicio a la sesión"
                       title="Añadir ejercicio a esta sesión"
-                      className="w-14 h-14 rounded-full shrink-0 border-2 border-dashed border-[var(--alba-hairline-strong)] hover:border-[#F04E23] text-[var(--alba-ink-muted)] hover:text-[#F04E23] flex items-center justify-center transition-colors"
+                      className="w-14 h-14 rounded-full shrink-0 border-2 border-dashed border-[var(--alba-hairline-strong)] hover:border-[var(--alba-accent)] text-[var(--alba-ink-muted)] hover:text-[var(--alba-accent)] flex items-center justify-center transition-colors"
                     >
                       <Plus className="w-5 h-5" />
                     </button>
@@ -4768,7 +4771,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                         title="Mantener pantalla encendida"
                         className={`min-h-[44px] min-w-[44px] rounded-[var(--alba-radius-sm)] border flex items-center justify-center transition-colors ${
                           wakeLockEnabled
-                            ? 'border-[#F04E23] bg-[#F04E23]/10 text-[#F04E23]'
+                            ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/10 text-[var(--alba-accent)]'
                             : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink-muted)]'
                         }`}
                       >
@@ -4782,7 +4785,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                         title="Estadísticas de la sesión"
                         className={`min-h-[44px] min-w-[44px] rounded-[var(--alba-radius-sm)] border flex items-center justify-center transition-colors ${
                           showContextStatsCockpit
-                            ? 'border-[#F04E23] bg-[#F04E23]/10 text-[#F04E23]'
+                            ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/10 text-[var(--alba-accent)]'
                             : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink-muted)]'
                         }`}
                       >
@@ -4854,7 +4857,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                               {ex.name}
                             </h4>
                             {ex.targetCapability && (
-                              <p className="text-xs font-semibold text-[#F04E23] break-words">
+                              <p className="text-xs font-semibold text-[var(--alba-accent)] break-words">
                                 Sirve para: {ex.targetCapability}
                               </p>
                             )}
@@ -4865,7 +4868,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                               </span>
                               {ex.tempoOrNotes && <span>· {ex.tempoOrNotes}</span>}
                               {liftStat && (
-                                <span className="text-[#F04E23] font-bold">
+                                <span className="text-[var(--alba-accent)] font-bold">
                                   · PR {liftStat.formattedPrMetric}
                                 </span>
                               )}
@@ -4891,7 +4894,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                 aria-label="Temporizador isométrico"
                                 className={`min-h-[44px] px-2.5 rounded-[var(--alba-radius-sm)] border text-xs font-mono-num font-bold inline-flex items-center gap-1 ${
                                   isHoldingThis || activeTimedExerciseRing?.exId === ex.id
-                                    ? 'bg-[#F04E23] border-[#F04E23] text-white'
+                                    ? 'bg-[var(--alba-accent)] border-[var(--alba-accent)] text-white'
                                     : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-[var(--alba-ink)]'
                                 }`}
                               >
@@ -4919,8 +4922,8 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                               title={`Descanso ${ex.restSeconds || 90}s`}
                               className={`min-h-[44px] min-w-[44px] rounded-[var(--alba-radius-sm)] flex items-center justify-center transition-colors ${
                                 restSecondsLeft > 0
-                                  ? 'bg-[#F04E23]/12 text-[#F04E23]'
-                                  : 'text-[var(--alba-ink-muted)] hover:text-[#F04E23] hover:bg-[var(--alba-surface-subtle)]'
+                                  ? 'bg-[var(--alba-accent)]/12 text-[var(--alba-accent)]'
+                                  : 'text-[var(--alba-ink-muted)] hover:text-[var(--alba-accent)] hover:bg-[var(--alba-surface-subtle)]'
                               }`}
                             >
                               <Timer className="w-5 h-5" />
@@ -4946,7 +4949,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                   }}
                                   className={`w-full min-h-[48px] text-left px-3.5 rounded-[var(--alba-radius-sm)] font-semibold ${ALBA_CLASSES.textPrimary} hover:bg-[var(--alba-surface-subtle)] flex items-center gap-2.5`}
                                 >
-                                  <BarChart3 className="w-4 h-4 text-[#F04E23] shrink-0" />
+                                  <BarChart3 className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
                                   Ver progreso del ejercicio
                                 </button>
                                 <button
@@ -4957,7 +4960,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                   }}
                                   className={`w-full min-h-[48px] text-left px-3.5 rounded-[var(--alba-radius-sm)] font-semibold ${ALBA_CLASSES.textPrimary} hover:bg-[var(--alba-surface-subtle)] flex items-center gap-2.5`}
                                 >
-                                  <BookOpen className="w-4 h-4 text-[#F04E23] shrink-0" />
+                                  <BookOpen className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
                                   Ver técnica y guía 3D
                                 </button>
                                 <button
@@ -5104,7 +5107,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                 key={`${ex.id}:row:${sIdx}`}
                                 className={`rounded-[var(--alba-radius-sm)] border transition-colors ${
                                   done
-                                    ? 'bg-[#F04E23]/[0.11] border-[#F04E23]/30'
+                                    ? 'bg-[var(--alba-accent)]/[0.11] border-[var(--alba-accent)]/30'
                                     : 'bg-transparent border-transparent hover:bg-[var(--alba-surface-subtle)]/60'
                                 }`}
                               >
@@ -5117,12 +5120,12 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                     }
                                     title="Ajustar esfuerzo (RIR/RPE) o copiar serie anterior"
                                     className={`min-h-[44px] w-full rounded-[var(--alba-radius-sm)] font-mono-num text-sm font-extrabold flex flex-col items-center justify-center transition-colors ${
-                                      done ? 'text-[#F04E23]' : ALBA_CLASSES.textPrimary
+                                      done ? 'text-[var(--alba-accent)]' : ALBA_CLASSES.textPrimary
                                     }`}
                                   >
                                     <span>{sIdx + 1}</span>
                                     {row.rir && (
-                                      <span className="text-[12px] font-semibold text-[#F04E23] leading-none">
+                                      <span className="text-[12px] font-semibold text-[var(--alba-accent)] leading-none">
                                         R{row.rir}
                                       </span>
                                     )}
@@ -5160,7 +5163,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                       }
                                       className={`w-full min-w-0 min-h-[44px] rounded-[var(--alba-radius-sm)] border text-center text-sm sm:text-base font-mono-num font-extrabold text-[var(--alba-ink)] transition-colors ${
                                         done
-                                          ? 'border-[#F04E23]/25 bg-[var(--alba-surface)]/80'
+                                          ? 'border-[var(--alba-accent)]/25 bg-[var(--alba-surface)]/80'
                                           : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)]'
                                       }`}
                                     />
@@ -5236,7 +5239,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                       }
                                       className={`w-full min-w-0 min-h-[44px] rounded-[var(--alba-radius-sm)] border text-center text-sm sm:text-base font-mono-num font-extrabold text-[var(--alba-ink)] ${
                                         done
-                                          ? 'border-[#F04E23]/25 bg-[var(--alba-surface)]/80'
+                                          ? 'border-[var(--alba-accent)]/25 bg-[var(--alba-surface)]/80'
                                           : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)]'
                                       }`}
                                     />
@@ -5254,7 +5257,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                       }
                                       className={`w-full min-w-0 min-h-[44px] rounded-[var(--alba-radius-sm)] border text-center text-sm sm:text-base font-mono-num font-extrabold text-[var(--alba-ink)] ${
                                         done
-                                          ? 'border-[#F04E23]/25 bg-[var(--alba-surface)]/80'
+                                          ? 'border-[var(--alba-accent)]/25 bg-[var(--alba-surface)]/80'
                                           : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)]'
                                       }`}
                                     />
@@ -5268,8 +5271,8 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                     aria-pressed={done}
                                     className={`w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-95 mx-auto ${
                                       done
-                                        ? 'bg-[#F04E23] text-white shadow-sm'
-                                        : 'bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline-strong)] text-[var(--alba-ink-muted)] hover:border-[#F04E23]/60 hover:text-[#F04E23]'
+                                        ? 'bg-[var(--alba-accent)] text-white shadow-sm'
+                                        : 'bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline-strong)] text-[var(--alba-ink-muted)] hover:border-[var(--alba-accent)]/60 hover:text-[var(--alba-accent)]'
                                     }`}
                                   >
                                     <Check className="w-5 h-5 stroke-[2.5]" />
@@ -5277,7 +5280,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                 </div>
 
                                 {setPr?.isPr && (
-                                  <div className="px-3 pb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#F04E23]">
+                                  <div className="px-3 pb-2 flex items-center gap-1.5 text-xs font-extrabold text-[var(--alba-accent)]">
                                     <Trophy className="w-3.5 h-3.5" />
                                     <span>Nuevo récord personal ({setPr.deltaLabel})</span>
                                   </div>
@@ -5295,7 +5298,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                         <button
                                           type="button"
                                           onClick={() => copyPreviousSetRow(ex.id, sIdx)}
-                                          className="min-h-[36px] px-2.5 rounded-[var(--alba-radius-sm)] border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[#F04E23]"
+                                          className="min-h-[44px] px-2.5 rounded-[var(--alba-radius-sm)] border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-semibold text-[var(--alba-accent)]"
                                         >
                                           Copiar S{sIdx}
                                         </button>
@@ -5319,7 +5322,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                           }
                                           className={`min-h-[44px] rounded-[var(--alba-radius-sm)] text-xs font-mono-num font-bold border transition-colors ${
                                             row.rpe === chip.rpe
-                                              ? 'border-[#F04E23] bg-[#F04E23] text-white'
+                                              ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)] text-white'
                                               : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink-muted)]'
                                           }`}
                                         >
@@ -5333,6 +5336,57 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                             );
                           })}
 
+                          {isPilotLiveSession && (
+                            <div
+                              data-testid={`pilot-pain-logger-${ex.id}`}
+                              className="mt-2 rounded-[var(--alba-radius-sm)] border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] p-2.5 space-y-2"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <label
+                                  htmlFor={`pilot-pain-select-${ex.id}`}
+                                  className="text-xs font-bold text-[var(--alba-ink)]"
+                                >
+                                  Piloto · Dolor durante el ejercicio (0–10)
+                                </label>
+                                <span className="text-xs font-semibold text-[var(--alba-ink-secondary)]">
+                                  {exercisePainScores[ex.id] !== undefined
+                                    ? `${exercisePainScores[ex.id]}/10`
+                                    : '0/10 (sin dolor)'}
+                                </span>
+                              </div>
+                              <select
+                                id={`pilot-pain-select-${ex.id}`}
+                                aria-label={`Dolor en ${ex.name} (0 a 10)`}
+                                value={String(exercisePainScores[ex.id] ?? 0)}
+                                onChange={(e) =>
+                                  setExercisePainScores((prev) => ({
+                                    ...prev,
+                                    [ex.id]: Number(e.target.value),
+                                  }))
+                                }
+                                className="w-full min-h-[44px] rounded-[var(--alba-radius-sm)] border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-semibold text-[var(--alba-ink)]"
+                              >
+                                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => (
+                                  <option key={val} value={String(val)}>
+                                    {val === 0
+                                      ? '0/10 · Sin dolor'
+                                      : val <= 3
+                                        ? `${val}/10 · Molestia leve`
+                                        : `${val}/10 · Dolor alto (detener)`}
+                                  </option>
+                                ))}
+                              </select>
+                              {(exercisePainScores[ex.id] ?? 0) > 3 && (
+                                <p
+                                  role="alert"
+                                  className="text-xs font-semibold text-[var(--alba-warning)]"
+                                >
+                                  Dolor &gt;3/10: detén el ejercicio y consulta con un profesional de salud.
+                                </p>
+                              )}
+                            </div>
+                          )}
+
                           {/* Full-width + Añadir serie button (Screenshot 1) */}
                           <div className="flex items-center gap-2 pt-2">
                             <button
@@ -5340,7 +5394,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                               onClick={() => addSetRow(ex.id)}
                               className="flex-1 min-h-[48px] rounded-[var(--alba-radius-sm)] bg-[var(--alba-surface-subtle)] hover:bg-[var(--alba-surface-subtle)]/80 border border-[var(--alba-hairline-strong)] text-sm font-bold text-[var(--alba-ink)] inline-flex items-center justify-center gap-1.5 transition-colors"
                             >
-                              <Plus className="w-4 h-4 text-[#F04E23]" />
+                              <Plus className="w-4 h-4 text-[var(--alba-accent)]" />
                               <span>Añadir serie</span>
                             </button>
                             {setRows.length > 1 && (
@@ -5387,7 +5441,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                     }
                                   });
                                 }}
-                                className="min-h-[38px] px-3 rounded-[var(--alba-radius-sm)] bg-[#F04E23] text-white font-bold text-xs shrink-0"
+                                className="min-h-[44px] px-3 rounded-[var(--alba-radius-sm)] bg-[var(--alba-accent)] text-white font-bold text-xs shrink-0"
                               >
                                 Aplicar {formatWeightUnit(progressionAdvice.suggestedWeightKg, preferredWeightUnit)}
                               </button>
@@ -5415,13 +5469,13 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                             key={stateKey}
                             type="button"
                             onClick={() => setActiveSessionCheckIn(stateKey)}
-                            className={`min-h-[40px] px-3 rounded-[var(--alba-radius-sm)] text-xs font-semibold border transition-colors ${
+                            className={`min-h-[44px] px-3 rounded-[var(--alba-radius-sm)] text-xs font-semibold border transition-colors ${
                               activeSessionCheckIn === stateKey
                                 ? stateKey === 'discomfort'
                                   ? 'border-red-500 bg-red-500/15 text-red-700 dark:text-red-300'
                                   : stateKey === 'fatigued'
                                   ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200'
-                                  : 'border-[#F04E23] bg-[#F04E23]/12 text-[#F04E23]'
+                                  : 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/12 text-[var(--alba-accent)]'
                                 : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink-muted)]'
                             }`}
                           >
@@ -5454,9 +5508,9 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                                   return next;
                                 })
                               }
-                              className={`min-h-[40px] px-3 rounded-[var(--alba-radius-sm)] text-xs font-semibold border transition-colors ${
+                              className={`min-h-[44px] px-3 rounded-[var(--alba-radius-sm)] text-xs font-semibold border transition-colors ${
                                 workoutFeeling === fKey
-                                  ? 'bg-[#F04E23] border-[#F04E23] text-white'
+                                  ? 'bg-[var(--alba-accent)] border-[var(--alba-accent)] text-white'
                                   : 'bg-[var(--alba-surface-subtle)] border-[var(--alba-hairline)] text-[var(--alba-ink-muted)]'
                               }`}
                             >
@@ -5472,7 +5526,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                         type="checkbox"
                         checked={syncExecutedLifts}
                         onChange={(e) => setSyncExecutedLifts(e.target.checked)}
-                        className="w-5 h-5 accent-[#F04E23] shrink-0"
+                        className="w-5 h-5 accent-[var(--alba-accent)] shrink-0"
                       />
                       <span className="leading-snug">
                         Sincronizar marcas ejecutadas ({activeWorkoutProgress.done > 0 ? 'ejercicios con series marcadas' : 'marca al menos 1 serie'}) en mi bitácora
@@ -5679,6 +5733,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
         <Suspense fallback={null}>
           <AlbaTrainingWizardModal
             profile={profile}
+            isOwner={Boolean(isAdmin)}
             latestWeightKg={latestWeightKg}
             onClose={() => setGeneratorOpen(false)}
             onSwitchToConversational={() => {

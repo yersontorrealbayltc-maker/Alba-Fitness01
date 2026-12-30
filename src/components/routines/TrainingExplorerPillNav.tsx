@@ -276,8 +276,8 @@ const ExplorerCarouselCard: React.FC<ExplorerCarouselCardProps> = ({
           className={[
             'w-full flex flex-col overflow-hidden transition-[border-color,box-shadow] duration-200',
             highlighted
-              ? 'border-2 border-[#F04E23] ring-1 ring-[#F04E23]/25 shadow-[0_18px_36px_-18px_rgba(240,78,35,0.34)]'
-              : 'border-[var(--alba-hairline)] hover:border-[#F04E23]/55',
+              ? 'border-2 border-[var(--alba-accent)] ring-1 ring-[var(--alba-accent)]/25 shadow-[0_18px_36px_-18px_rgba(240,78,35,0.34)]'
+              : 'border-[var(--alba-hairline)] hover:border-[var(--alba-accent)]/55',
           ]
             .filter(Boolean)
             .join(' ')}
@@ -294,7 +294,7 @@ const ExplorerCarouselCard: React.FC<ExplorerCarouselCardProps> = ({
             onKeyDown={onKeyDown}
             className={[
               'group w-full min-h-[212px] sm:min-h-[224px] p-3 flex flex-col items-stretch text-left',
-              'focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#F04E23]',
+              'focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--alba-accent)]',
               reducedMotion ? '' : 'transition-transform duration-150 active:scale-[0.98]',
             ]
               .filter(Boolean)
@@ -324,7 +324,7 @@ const ExplorerCarouselCard: React.FC<ExplorerCarouselCardProps> = ({
               ) : (
                 <span
                   data-testid={`explorer-pill-fallback-${item.id}`}
-                  className="w-full h-full bg-[var(--alba-surface-subtle)] flex items-center justify-center text-[#F04E23]"
+                  className="w-full h-full bg-[var(--alba-surface-subtle)] flex items-center justify-center text-[var(--alba-accent)]"
                 >
                   {item.icon}
                 </span>
@@ -332,7 +332,7 @@ const ExplorerCarouselCard: React.FC<ExplorerCarouselCardProps> = ({
 
               <span
                 aria-hidden="true"
-                className="absolute top-2.5 left-2.5 w-8 h-8 rounded-xl bg-[var(--alba-surface)]/92 backdrop-blur-xs border border-[var(--alba-hairline-strong)] text-[#F04E23] flex items-center justify-center shadow-xs"
+                className="absolute top-2.5 left-2.5 w-8 h-8 rounded-xl bg-[var(--alba-surface)]/92 backdrop-blur-xs border border-[var(--alba-hairline-strong)] text-[var(--alba-accent)] flex items-center justify-center shadow-xs"
               >
                 {item.icon}
               </span>
@@ -340,7 +340,7 @@ const ExplorerCarouselCard: React.FC<ExplorerCarouselCardProps> = ({
               {highlighted && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-[3px] bg-[#F04E23]"
+                  className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--alba-accent)]"
                 />
               )}
             </span>
@@ -636,7 +636,7 @@ export const TrainingExplorerPillNav: React.FC<TrainingExplorerPillNavProps> = (
               data-testid="explorer-scroll-prev"
               aria-label="Tarjeta anterior"
               onClick={() => glideToIndex((centeredIndex - 1 + items.length) % items.length)}
-              className={`min-h-[48px] min-w-[48px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] ${ALBA_CLASSES.textPrimary} hover:border-[#F04E23] hover:text-[#F04E23] flex items-center justify-center transition-colors ${
+              className={`min-h-[48px] min-w-[48px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] ${ALBA_CLASSES.textPrimary} hover:border-[var(--alba-accent)] hover:text-[var(--alba-accent)] flex items-center justify-center transition-colors ${
                 reducedMotion ? '' : 'active:scale-[0.96]'
               }`}
             >
@@ -647,7 +647,7 @@ export const TrainingExplorerPillNav: React.FC<TrainingExplorerPillNavProps> = (
               data-testid="explorer-scroll-next"
               aria-label="Tarjeta siguiente"
               onClick={() => glideToIndex((centeredIndex + 1) % items.length)}
-              className={`min-h-[48px] min-w-[48px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] ${ALBA_CLASSES.textPrimary} hover:border-[#F04E23] hover:text-[#F04E23] flex items-center justify-center transition-colors ${
+              className={`min-h-[48px] min-w-[48px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] ${ALBA_CLASSES.textPrimary} hover:border-[var(--alba-accent)] hover:text-[var(--alba-accent)] flex items-center justify-center transition-colors ${
                 reducedMotion ? '' : 'active:scale-[0.96]'
               }`}
             >
@@ -723,7 +723,7 @@ export const TrainingExplorerPillNav: React.FC<TrainingExplorerPillNavProps> = (
                 : smoothProgress,
               transformOrigin: '0% 50%',
             }}
-            className="h-full w-full rounded-full bg-[#F04E23] will-change-transform"
+            className="h-full w-full rounded-full bg-[var(--alba-accent)] will-change-transform"
           />
         </div>
 
@@ -741,15 +741,15 @@ export const TrainingExplorerPillNav: React.FC<TrainingExplorerPillNavProps> = (
                 aria-label={`Ir a ${item.label}`}
                 aria-current={isCurrent ? 'true' : undefined}
                 onClick={() => glideToIndex(idx)}
-                className="min-h-[44px] min-w-[28px] px-1 flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-[#F04E23]"
+                className="min-h-[44px] min-w-[28px] px-1 flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-[var(--alba-accent)]"
               >
                 <motion.span
                   layout={!reducedMotion}
                   transition={reducedMotion ? { duration: 0 } : TOO_SMOOTH_SPRING}
                   className={`block h-2 rounded-full transition-colors duration-200 ${
                     isCurrent
-                      ? 'w-6 bg-[#F04E23]'
-                      : 'w-2 bg-[var(--alba-hairline-strong)] hover:bg-[#F04E23]/60'
+                      ? 'w-6 bg-[var(--alba-accent)]'
+                      : 'w-2 bg-[var(--alba-hairline-strong)] hover:bg-[var(--alba-accent)]/60'
                   }`}
                 />
               </button>
@@ -806,7 +806,7 @@ export const TrainingExclusiveArea: React.FC<TrainingExclusiveAreaProps> = ({
             data-testid="training-back-to-explorer-btn"
             onClick={onBack}
             aria-label="Volver al menú de Entrenamiento"
-            className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] ${ALBA_CLASSES.textPrimary} hover:border-[#F04E23] hover:text-[#F04E23] ${
+            className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] ${ALBA_CLASSES.textPrimary} hover:border-[var(--alba-accent)] hover:text-[var(--alba-accent)] ${
               reducedMotion ? '' : 'active:scale-[0.98] transition-all'
             } inline-flex items-center justify-center gap-1.5 text-xs font-semibold shrink-0`}
           >
@@ -814,7 +814,7 @@ export const TrainingExclusiveArea: React.FC<TrainingExclusiveAreaProps> = ({
             <span>Volver</span>
           </button>
 
-          <div className="w-10 h-10 rounded-xl bg-[#F04E23]/12 border border-[#F04E23]/30 text-[#F04E23] hidden sm:flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[var(--alba-accent)]/12 border border-[var(--alba-accent)]/30 text-[var(--alba-accent)] hidden sm:flex items-center justify-center shrink-0">
             {activeMeta.icon}
           </div>
 

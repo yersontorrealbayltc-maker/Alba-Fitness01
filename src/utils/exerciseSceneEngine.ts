@@ -279,9 +279,10 @@ export class ExerciseSceneEngine {
       this.clearGroup(this.weightRoot);
       this.weightRoot = null;
       this.currentSpec = null;
-      this.pendingValidationNotice =
+      const baseNotice =
         brainSpec.validationNotice ||
         'Pendiente de validación técnica: sin referencia biomecánica verificada para animación 3D.';
+      this.pendingValidationNotice = `Ejercicio no encontrado en el catálogo (${exerciseIdOrName}). ${baseNotice}`;
       throw new Error(this.pendingValidationNotice);
     }
 

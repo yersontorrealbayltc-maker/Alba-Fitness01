@@ -803,9 +803,9 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
             key={stepId}
             type="button"
             onClick={() => scrollToEditorStep(stepId)}
-            className={`min-h-[48px] px-2.5 rounded-[var(--alba-radius-sm)] border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:border-[#F04E23]/55 transition-colors min-w-0 ${ALBA_CLASSES.textPrimary}`}
+            className={`min-h-[48px] px-2.5 rounded-[var(--alba-radius-sm)] border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:border-[var(--alba-accent)]/55 transition-colors min-w-0 ${ALBA_CLASSES.textPrimary}`}
           >
-            <span className="w-5 h-5 rounded-full bg-[#F04E23] text-white text-xs font-mono-num font-extrabold inline-flex items-center justify-center shrink-0">
+            <span className="w-5 h-5 rounded-full bg-[var(--alba-accent)] text-white text-xs font-mono-num font-extrabold inline-flex items-center justify-center shrink-0">
               {num}
             </span>
             <span className="truncate">{label}</span>
@@ -816,14 +816,14 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
       {/* Scrollable Editor Body */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 bg-[var(--alba-canvas)]">
         {draftRestoredNotice && (
-          <div className="rounded-[var(--alba-radius-md)] border border-[#F04E23]/35 bg-[#F04E23]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="rounded-[var(--alba-radius-md)] border border-[var(--alba-accent)]/35 bg-[var(--alba-accent)]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className={`font-semibold ${ALBA_CLASSES.textPrimary}`}>
               Borrador automático recuperado.
             </span>
             <button
               type="button"
               onClick={handleDiscardDraft}
-              className="min-h-[48px] px-2 font-bold text-[#F04E23] underline"
+              className="min-h-[48px] px-2 font-bold text-[var(--alba-accent)] underline"
             >
               Descartar borrador
             </button>
@@ -833,7 +833,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
         {/* PASO 1: Datos básicos de la rutina */}
         <Card as="section" id="editor-paso-1" padding="md" className="space-y-4">
           <div className="flex items-center gap-3">
-            <span className="w-7 h-7 rounded-full bg-[#F04E23] text-white text-xs font-mono-num font-extrabold flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-full bg-[var(--alba-accent)] text-white text-xs font-mono-num font-extrabold flex items-center justify-center shrink-0">
               1
             </span>
             <div className="min-w-0">
@@ -968,7 +968,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
         {/* PASO 2: Horario, notas y sugerencias */}
         <Card as="section" id="editor-paso-2" padding="md" className="space-y-4">
           <div className="flex items-center gap-3">
-            <span className="w-7 h-7 rounded-full bg-[#F04E23] text-white text-xs font-mono-num font-extrabold flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-full bg-[var(--alba-accent)] text-white text-xs font-mono-num font-extrabold flex items-center justify-center shrink-0">
               2
             </span>
             <div className="min-w-0">
@@ -996,7 +996,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                       onClick={() => toggleScheduledDay(code)}
                       className={`min-h-[48px] rounded-[var(--alba-radius-sm)] text-xs font-bold transition-colors ${
                         active
-                          ? 'bg-[#F04E23] text-white'
+                          ? 'bg-[var(--alba-accent)] text-white'
                           : 'bg-[var(--alba-surface-subtle)] text-[var(--alba-ink-muted)] border border-[var(--alba-hairline-strong)]'
                       }`}
                     >
@@ -1025,11 +1025,11 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
           {/* Alba Intelligence Live Methodology, Prescription & Audit Advisor */}
           <section
             aria-label="Análisis de Alba Intelligence"
-            className="rounded-[var(--alba-radius-md)] border border-[#F04E23]/25 bg-[var(--alba-surface-subtle)] p-4 space-y-3"
+            className="rounded-[var(--alba-radius-md)] border border-[var(--alba-accent)]/25 bg-[var(--alba-surface-subtle)] p-4 space-y-3"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-xs font-semibold text-[#F04E23] inline-flex items-center gap-1.5">
+                <p className="text-xs font-semibold text-[var(--alba-accent)] inline-flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4" />
                   Análisis de Alba Intelligence · {intelligenceReport.overallScoreLabel}
                 </p>
@@ -1119,7 +1119,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setDismissedAdviceIds((prev) => [...prev, w.id])}
-                        className="min-h-[36px] px-2 text-xs font-semibold opacity-75 hover:opacity-100 shrink-0"
+                        className="min-h-[44px] px-2 text-xs font-semibold opacity-75 hover:opacity-100 shrink-0"
                       >
                         Descartar
                       </button>
@@ -1134,7 +1134,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
         <Card as="section" id="editor-paso-3" padding="md" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-7 h-7 rounded-full bg-[#F04E23] text-white text-xs font-mono-num font-extrabold flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-full bg-[var(--alba-accent)] text-white text-xs font-mono-num font-extrabold flex items-center justify-center shrink-0">
                 3
               </span>
               <div className="min-w-0">
@@ -1151,7 +1151,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                 variant="secondary"
                 size="md"
                 onClick={handleSaveSnapshot}
-                leftIcon={<History className="w-4 h-4 text-[#F04E23]" />}
+                leftIcon={<History className="w-4 h-4 text-[var(--alba-accent)]" />}
                 className="text-xs px-3.5"
               >
                 Guardar versión
@@ -1187,7 +1187,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowSnapshotsPanel(false)}
-                  className={`min-h-[36px] px-2 text-xs font-semibold ${ALBA_CLASSES.textMuted}`}
+                  className={`min-h-[44px] px-2 text-xs font-semibold ${ALBA_CLASSES.textMuted}`}
                 >
                   Ocultar
                 </button>
@@ -1210,7 +1210,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                       variant="secondary"
                       size="md"
                       onClick={() => handleRestoreSnapshot(snap)}
-                      className="text-xs text-[#F04E23] px-3 shrink-0"
+                      className="text-xs text-[var(--alba-accent)] px-3 shrink-0"
                     >
                       Restaurar
                     </Button>
@@ -1251,12 +1251,12 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                 }}
                 className={`rounded-2xl border p-4 space-y-3.5 transition-colors ${
                   ex.supersetGroupId
-                    ? 'border-[#F04E23]/40 bg-[#F04E23]/[0.03]'
+                    ? 'border-[var(--alba-accent)]/40 bg-[var(--alba-accent)]/[0.03]'
                     : 'border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)]/50'
                 }`}
               >
                 {ex.supersetGroupId && !hasPrevSameGroup && (
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#F04E23]">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--alba-accent)]">
                     <Layers className="w-3.5 h-3.5" />
                     <span>
                       Bloque {ex.supersetGroupId} · {techSpec.label} (ejercicios encadenados)
@@ -1314,8 +1314,8 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                       aria-label={`Sustituir ${ex.name}`}
                       className={`min-h-[44px] min-w-[40px] rounded-xl border flex items-center justify-center transition-colors ${
                         substituteIdx === idx
-                          ? 'border-[#F04E23] bg-[#F04E23]/12 text-[#F04E23]'
-                          : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink-secondary)] hover:text-[#F04E23]'
+                          ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/12 text-[var(--alba-accent)]'
+                          : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink-secondary)] hover:text-[var(--alba-accent)]'
                       }`}
                     >
                       <ArrowLeftRight className="w-4 h-4" />
@@ -1326,7 +1326,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                       onClick={() => duplicateExerciseInList(idx)}
                       title="Duplicar ejercicio"
                       aria-label={`Duplicar ${ex.name}`}
-                      className="min-h-[44px] min-w-[40px] rounded-xl border border-[var(--alba-hairline-strong)] flex items-center justify-center text-[var(--alba-ink-secondary)] hover:text-[#F04E23] disabled:opacity-35"
+                      className="min-h-[44px] min-w-[40px] rounded-xl border border-[var(--alba-hairline-strong)] flex items-center justify-center text-[var(--alba-ink-secondary)] hover:text-[var(--alba-accent)] disabled:opacity-35"
                     >
                       <Copy className="w-4 h-4" />
                     </button>
@@ -1346,7 +1346,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                 </div>
 
                 {substituteIdx === idx && (
-                  <div className="rounded-xl border border-[#F04E23]/30 bg-[var(--alba-surface)] p-3 space-y-2">
+                  <div className="rounded-xl border border-[var(--alba-accent)]/30 bg-[var(--alba-surface)] p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-bold text-[var(--alba-ink)]">
                         Sustituir «{ex.name}» conservando tus series
@@ -1365,7 +1365,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                           key={cand.id}
                           type="button"
                           onClick={() => handleSubstituteExercise(idx, cand)}
-                          className="min-h-[40px] rounded-lg border border-[var(--alba-hairline)] px-3 py-1.5 text-left hover:border-[#F04E23] transition-colors"
+                          className="min-h-[44px] rounded-lg border border-[var(--alba-hairline)] px-3 py-1.5 text-left hover:border-[var(--alba-accent)] transition-colors"
                         >
                           <p className="text-xs font-bold text-[var(--alba-ink)] truncate">
                             {cand.name}
@@ -1392,7 +1392,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                       value={ex.targetCapability || ''}
                       onChange={(e) => updateExercise(idx, { targetCapability: e.target.value })}
                       placeholder="Ej. Planche · Isométrico / Fuerza espalda"
-                      className="w-full min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-medium text-[var(--alba-ink)]"
+                      className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-medium text-[var(--alba-ink)]"
                     />
                   </div>
                   <div>
@@ -1406,7 +1406,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                       value={ex.notes}
                       onChange={(e) => updateExercise(idx, { notes: e.target.value })}
                       placeholder="Ej. Pausa 2s en protracción o subir +2s antes de avanzar"
-                      className="w-full min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs"
+                      className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs"
                     />
                   </div>
                 </div>
@@ -1421,7 +1421,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                       aria-label={`Técnica para ${ex.name}`}
                       value={ex.techniqueId}
                       onChange={(e) => handleTechniqueChange(idx, e.target.value)}
-                      className="w-full min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-2.5 text-xs font-semibold"
+                      className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-2.5 text-xs font-semibold"
                     >
                       {suggestedTechniques.map((t) => (
                         <option key={t.id} value={t.id}>
@@ -1446,7 +1446,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                       onChange={(e) =>
                         updateExercise(idx, { supersetGroupId: e.target.value })
                       }
-                      className="w-full min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-2.5 text-xs font-semibold"
+                      className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-2.5 text-xs font-semibold"
                     >
                       <option value="">Sin agrupar (serie recta)</option>
                       <option value="A">Bloque A · Superserie</option>
@@ -1465,7 +1465,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                       value={ex.tempo}
                       onChange={(e) => updateExercise(idx, { tempo: e.target.value })}
                       placeholder="3-1-1-0"
-                      className="w-full min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-2.5 text-xs font-mono-num"
+                      className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-2.5 text-xs font-mono-num"
                     />
                   </div>
                 </div>
@@ -1502,7 +1502,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                         onChange={(e) =>
                           updateSetRow(idx, rowIdx, { setType: e.target.value })
                         }
-                        className="sm:col-span-3 min-h-[38px] rounded-lg border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-2 text-xs font-semibold"
+                        className="sm:col-span-3 min-h-[44px] rounded-lg border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-2 text-xs font-semibold"
                       >
                         {INTENSIFICATION_TECHNIQUES_LIST.filter(
                           (t) =>
@@ -1524,7 +1524,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                           updateSetRow(idx, rowIdx, { repRange: e.target.value })
                         }
                         placeholder="8-12"
-                        className="sm:col-span-2 min-h-[38px] rounded-lg border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-2 text-xs font-mono-num"
+                        className="sm:col-span-2 min-h-[44px] rounded-lg border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-2 text-xs font-mono-num"
                       />
 
                       <input
@@ -1539,7 +1539,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                             targetLoadKg: Math.max(0, Number(e.target.value) || 0),
                           })
                         }
-                        className="sm:col-span-2 min-h-[38px] rounded-lg border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-2 text-xs font-mono-num"
+                        className="sm:col-span-2 min-h-[44px] rounded-lg border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-2 text-xs font-mono-num"
                       />
 
                       <input
@@ -1558,7 +1558,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                           })
                         }
                         placeholder="RPE"
-                        className="sm:col-span-1 min-h-[38px] rounded-lg border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-2 text-xs font-mono-num"
+                        className="sm:col-span-1 min-h-[44px] rounded-lg border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-2 text-xs font-mono-num"
                       />
 
                       <input
@@ -1572,7 +1572,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                             restSeconds: Math.max(0, Math.min(600, Number(e.target.value) || 0)),
                           })
                         }
-                        className="sm:col-span-2 min-h-[38px] rounded-lg border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-2 text-xs font-mono-num"
+                        className="sm:col-span-2 min-h-[44px] rounded-lg border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-2 text-xs font-mono-num"
                       />
 
                       <div className="sm:col-span-1 flex items-center justify-end gap-1">
@@ -1582,7 +1582,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                             onClick={() => copyPreviousSetRow(idx, rowIdx)}
                             title="Copiar serie anterior"
                             aria-label={`Copiar serie anterior en serie ${rowIdx + 1}`}
-                            className="min-h-[36px] min-w-[32px] rounded-lg border border-[var(--alba-hairline-strong)] flex items-center justify-center text-zinc-500 hover:text-[#F04E23]"
+                            className="min-h-[44px] min-w-[32px] rounded-lg border border-[var(--alba-hairline-strong)] flex items-center justify-center text-zinc-500 hover:text-[var(--alba-accent)]"
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
@@ -1592,7 +1592,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                             type="button"
                             onClick={() => removeSetRow(idx, rowIdx)}
                             aria-label={`Quitar serie ${rowIdx + 1}`}
-                            className="min-h-[36px] min-w-[32px] rounded-lg flex items-center justify-center text-red-500 hover:bg-red-500/10"
+                            className="min-h-[44px] min-w-[32px] rounded-lg flex items-center justify-center text-red-500 hover:bg-red-500/10"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -1606,8 +1606,8 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                       variant="secondary"
                       size="md"
                       onClick={() => addSetRow(idx)}
-                      leftIcon={<Plus className="w-4 h-4 text-[#F04E23]" />}
-                      className="text-xs text-[#F04E23] px-3.5"
+                      leftIcon={<Plus className="w-4 h-4 text-[var(--alba-accent)]" />}
+                      className="text-xs text-[var(--alba-accent)] px-3.5"
                     >
                       Añadir serie
                     </Button>
@@ -1666,7 +1666,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
             <span className={`text-xs font-extrabold uppercase tracking-wide ${ALBA_CLASSES.textPrimary}`}>
               Balance de series por grupo muscular
             </span>
-            <span className="font-mono-num text-xs font-bold text-[#F04E23]">
+            <span className="font-mono-num text-xs font-bold text-[var(--alba-accent)]">
               {totalSets} series totales · ~{estimatedDurationMin} min
             </span>
           </div>
@@ -1687,7 +1687,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                   </div>
                   <div className="h-2 w-full rounded-full bg-[var(--alba-surface-subtle)] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#F04E23] transition-all"
+                      className="h-full rounded-full bg-[var(--alba-accent)] transition-all"
                       style={{ width: `${bar.pct}%` }}
                     />
                   </div>
@@ -1722,7 +1722,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
       <div className="px-4 sm:px-5 py-3.5 border-t border-[var(--alba-hairline)] bg-[var(--alba-surface)] flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className={`flex items-center gap-3 font-mono-num text-xs font-bold ${ALBA_CLASSES.textMuted}`}>
           <span className="inline-flex items-center gap-1">
-            <Clock className="w-4 h-4 text-[#F04E23]" />
+            <Clock className="w-4 h-4 text-[var(--alba-accent)]" />
             ~{estimatedDurationMin} min
           </span>
           <span aria-hidden="true">·</span>

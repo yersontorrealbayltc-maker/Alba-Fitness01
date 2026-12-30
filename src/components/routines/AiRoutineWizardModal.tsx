@@ -51,10 +51,16 @@ import {
   type SportFamilyId,
 } from '../../trainingEngine';
 import { METHODOLOGY_OPTIONS } from '../../utils/routineBuilderUtils';
+import {
+  tryGenerateOwnerPilotGymProgram,
+  type PilotGym4WeekBlock,
+} from '../../trainingEngine/unifiedEngine';
+import { Pilot4WeekPreviewBanner } from './Pilot4WeekPreviewBanner';
 import { RoutineEditorModal } from './RoutineEditorModal';
 
 export interface AiRoutineWizardModalProps {
   profile: UserProfile;
+  isOwner?: boolean;
   latestWeightKg?: number;
   logs?: AttendanceLog[];
   routines?: WorkoutRoutine[];
@@ -223,6 +229,7 @@ type MuscleSliderKey = (typeof MUSCLE_PRIORITY_KEYS)[number]['key'];
 
 export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
   profile,
+  isOwner = false,
   latestWeightKg,
   logs = [],
   routines = [],
@@ -333,6 +340,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
   const [generating, setGenerating] = useState(false);
   const [generationError, setGenerationError] = useState('');
   const [generatedProgram, setGeneratedProgram] = useState<GeneratedTrainingProgram | null>(null);
+  const [pilotBlock, setPilotBlock] = useState<PilotGym4WeekBlock | null>(null);
   const [generatedRequest, setGeneratedRequest] = useState<ProgramGenerationRequest | null>(null);
   const [selectedSessionIndex, setSelectedSessionIndex] = useState(0);
   const [sourceLabel, setSourceLabel] = useState('');
@@ -608,48 +616,57 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
       let finalProgram: GeneratedTrainingProgram | null = null;
       let usedSource = 'Motor científico Alba';
 
-      const useDirectMultiSkillEngine =
-        secondaryObjectiveIds.length > 0 ||
-        activeSkillObjectives.length > 0 ||
-        goalChoiceId === 'sport_specific' ||
-        Boolean(targetMuscleFocus);
+      const pilotResult = tryGenerateOwnerPilotGymProgram(req, isOwner);
+      if (pilotResult) {
+        finalProgram = pilotResult.program;
+        usedSource = 'Piloto · Motor Gym General (4 semanas)';
+        setPilotBlock(pilotResult.block);
+      } else {
+        setPilotBlock(null);
 
-      if (!useDirectMultiSkillEngine) {
-        try {
-          const hybrid = await requestHybridCoachPlan({
-            userId: profile.uid,
-            goalText: promptSummary,
-            conversationHistory: [{ role: 'user', content: promptSummary }],
-            knownContext: {
-              ...contextBundle.knownContext,
-              level,
-              weeklyTargetDays: daysPerWeek,
-              equipmentOverride: equipment,
-              assessmentOverride: assessment,
-            },
-          });
+        const useDirectMultiSkillEngine =
+          secondaryObjectiveIds.length > 0 ||
+          activeSkillObjectives.length > 0 ||
+          goalChoiceId === 'sport_specific' ||
+          Boolean(targetMuscleFocus);
 
-          if (
-            hybrid.status === 'ready' &&
-            hybrid.validatedProposal &&
-            hybrid.validatedProposal.valid &&
-            !hybrid.validatedProposal.blocked &&
-            hybrid.validatedProposal.program.sessions.length > 0
-          ) {
-            finalProgram = hybrid.validatedProposal.program;
-            usedSource =
-              hybrid.sourceMode === 'gemini_hybrid'
-                ? 'Alba IA Híbrida + Validación estricta'
-                : 'Motor determinístico Alba';
+        if (!useDirectMultiSkillEngine) {
+          try {
+            const hybrid = await requestHybridCoachPlan({
+              userId: profile.uid,
+              goalText: promptSummary,
+              conversationHistory: [{ role: 'user', content: promptSummary }],
+              knownContext: {
+                ...contextBundle.knownContext,
+                level,
+                weeklyTargetDays: daysPerWeek,
+                equipmentOverride: equipment,
+                assessmentOverride: assessment,
+              },
+            });
+
+            if (
+              hybrid.status === 'ready' &&
+              hybrid.validatedProposal &&
+              hybrid.validatedProposal.valid &&
+              !hybrid.validatedProposal.blocked &&
+              hybrid.validatedProposal.program.sessions.length > 0
+            ) {
+              finalProgram = hybrid.validatedProposal.program;
+              usedSource =
+                hybrid.sourceMode === 'gemini_hybrid'
+                  ? 'Alba IA Híbrida + Validación estricta'
+                  : 'Motor determinístico Alba';
+            }
+          } catch {
+            // Fallback to direct deterministic validation below
           }
-        } catch {
-          // Fallback to direct deterministic validation below
         }
-      }
 
-      if (!finalProgram || finalProgram.blocked || finalProgram.sessions.length === 0) {
-        finalProgram = generateAlbaIntelligenceProgram(req);
-        usedSource = 'Motor determinístico Alba';
+        if (!finalProgram || finalProgram.blocked || finalProgram.sessions.length === 0) {
+          finalProgram = generateAlbaIntelligenceProgram(req);
+          usedSource = 'Motor determinístico Alba';
+        }
       }
 
       if (finalProgram.blocked || finalProgram.sessions.length === 0) {
@@ -752,7 +769,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
         <div className="px-5 pt-4 pb-3 border-b border-[var(--alba-hairline)] space-y-3 shrink-0">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-bold text-[#F04E23] inline-flex items-center gap-1.5">
+              <p className="text-xs font-bold text-[var(--alba-accent)] inline-flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
                 {step <= TOTAL_STEPS
                   ? `Asistente Alba IA · Paso ${step} de ${TOTAL_STEPS}`
@@ -780,7 +797,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
             className="h-2 w-full rounded-full bg-black/[0.08] dark:bg-white/[0.08] overflow-hidden"
           >
             <div
-              className="h-full rounded-full bg-[#F04E23] transition-all"
+              className="h-full rounded-full bg-[var(--alba-accent)] transition-all"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -819,8 +836,8 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                         }}
                         className={`min-h-[74px] rounded-2xl border p-4 text-left transition-colors ${
                           active
-                            ? 'border-[#F04E23] bg-[#F04E23]/10'
-                            : 'border-[var(--alba-hairline-strong)] hover:border-[#F04E23]/40'
+                            ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/10'
+                            : 'border-[var(--alba-hairline-strong)] hover:border-[var(--alba-accent)]/40'
                         }`}
                       >
                         <p className="font-display text-sm font-bold text-[var(--alba-ink)]">
@@ -857,9 +874,9 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                             key={label}
                             type="button"
                             onClick={() => setTargetMuscleFocus(muscleKey)}
-                            className={`min-h-[38px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
+                            className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
                               active
-                                ? 'border-[#F04E23] bg-[#F04E23] text-white'
+                                ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)] text-white'
                                 : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink-secondary)]'
                             }`}
                           >
@@ -872,7 +889,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                 )}
 
                 {goalChoiceId === 'sport_specific' && (
-                  <div className="rounded-2xl border border-[#F04E23]/30 bg-[var(--alba-surface-subtle)]/70 p-4 space-y-3">
+                  <div className="rounded-2xl border border-[var(--alba-accent)]/30 bg-[var(--alba-surface-subtle)]/70 p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="text-xs font-extrabold text-[var(--alba-ink)]">
@@ -891,7 +908,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                         value={sportQuery}
                         onChange={(e) => setSportQuery(e.target.value)}
                         placeholder="Buscar deporte (ej. fútbol, voleibol, maratón, boxeo...)"
-                        className="w-full min-h-[42px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs"
+                        className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs"
                       />
                       <select
                         aria-label="Filtrar por familia de deporte"
@@ -899,7 +916,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                         onChange={(e) =>
                           setSportFamilyFilter(e.target.value as SportFamilyId | 'all')
                         }
-                        className="w-full min-h-[42px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-semibold"
+                        className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-semibold"
                       >
                         <option value="all">Todas las familias (54 deportes)</option>
                         {SPORT_FAMILIES.map((fam) => (
@@ -924,7 +941,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                             }}
                             className={`rounded-xl border p-3 text-left transition-colors ${
                               active
-                                ? 'border-[#F04E23] bg-[#F04E23]/12'
+                                ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/12'
                                 : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)]'
                             }`}
                           >
@@ -933,7 +950,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                                 {sp.nombre}
                               </span>
                               {sp.isOlympicLA28 && (
-                                <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-[#F04E23]/15 text-[#F04E23] shrink-0">
+                                <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-[var(--alba-accent)]/15 text-[var(--alba-accent)] shrink-0">
                                   LA28
                                 </span>
                               )}
@@ -976,7 +993,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                       Combina por ejemplo Planche + Front Lever; el volumen semanal se reparte sin relleno.
                     </p>
                   </div>
-                  <span className="font-mono-num text-xs font-bold text-[#F04E23]">
+                  <span className="font-mono-num text-xs font-bold text-[var(--alba-accent)]">
                     {secondaryObjectiveIds.length === 0
                       ? 'Reparto: 100% principal'
                       : secondaryObjectiveIds.length === 1
@@ -994,9 +1011,9 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                         key={choice.id}
                         type="button"
                         onClick={() => toggleSecondaryObjective(choice.id)}
-                        className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold transition-colors ${
+                        className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold transition-colors ${
                           active
-                            ? 'border-[#F04E23] bg-[#F04E23] text-white'
+                            ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)] text-white'
                             : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink-secondary)]'
                         }`}
                       >
@@ -1043,8 +1060,8 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                         onClick={() => setLevel(item.id)}
                         className={`min-h-[96px] rounded-2xl border p-4 text-left transition-colors ${
                           active
-                            ? 'border-[#F04E23] bg-[#F04E23]/10'
-                            : 'border-[var(--alba-hairline-strong)] hover:border-[#F04E23]/40'
+                            ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/10'
+                            : 'border-[var(--alba-hairline-strong)] hover:border-[var(--alba-accent)]/40'
                         }`}
                       >
                         <p className="font-display text-base font-extrabold text-[var(--alba-ink)]">
@@ -1131,7 +1148,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                       placeholder="Sin dato"
                       value={yearsTrainingInput}
                       onChange={(e) => setYearsTrainingInput(e.target.value)}
-                      className="w-full min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-mono-num"
+                      className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-mono-num"
                     />
                   </div>
                   <div>
@@ -1148,7 +1165,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                       }
                       value={pullUpsInput}
                       onChange={(e) => setPullUpsInput(e.target.value)}
-                      className="w-full min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-mono-num"
+                      className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-mono-num"
                     />
                   </div>
                   <div>
@@ -1165,7 +1182,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                       }
                       value={pushUpsInput}
                       onChange={(e) => setPushUpsInput(e.target.value)}
-                      className="w-full min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-mono-num"
+                      className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-mono-num"
                     />
                   </div>
                   <div>
@@ -1182,7 +1199,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                       }
                       value={dipsInput}
                       onChange={(e) => setDipsInput(e.target.value)}
-                      className="w-full min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-mono-num"
+                      className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-mono-num"
                     />
                   </div>
                 </div>
@@ -1234,7 +1251,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                                     level: e.target.value as SkillEvaluationStage,
                                   })
                                 }
-                                className="w-full min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-2.5 text-xs font-semibold"
+                                className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-2.5 text-xs font-semibold"
                               >
                                 {SKILL_STAGE_OPTIONS.map((opt) => (
                                   <option key={opt.id} value={opt.id}>
@@ -1258,7 +1275,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                                     holdSeconds: Math.max(0, Number(e.target.value) || 0),
                                   })
                                 }
-                                className="w-full min-h-[40px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-mono-num"
+                                className="w-full min-h-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-3 text-xs font-mono-num"
                               />
                             </div>
                           </div>
@@ -1281,7 +1298,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                         key={lim.id}
                         type="button"
                         onClick={() => toggleLimitation(lim.id)}
-                        className={`min-h-[38px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
+                        className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
                           active
                             ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200'
                             : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink-secondary)]'
@@ -1311,8 +1328,8 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                       onClick={() => setDaysPerWeek(days)}
                       className={`min-h-[68px] rounded-2xl border font-mono-num text-base font-extrabold transition-colors ${
                         active
-                          ? 'border-[#F04E23] bg-[#F04E23] text-white'
-                          : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink)] hover:border-[#F04E23]/40'
+                          ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)] text-white'
+                          : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink)] hover:border-[var(--alba-accent)]/40'
                       }`}
                     >
                       {days}d
@@ -1338,8 +1355,8 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                       onClick={() => setSessionMinutes(mins)}
                       className={`min-h-[60px] rounded-2xl border font-mono-num text-sm font-extrabold transition-colors ${
                         active
-                          ? 'border-[#F04E23] bg-[#F04E23] text-white'
-                          : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink)] hover:border-[#F04E23]/40'
+                          ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)] text-white'
+                          : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink)] hover:border-[var(--alba-accent)]/40'
                       }`}
                     >
                       {mins} min
@@ -1365,12 +1382,12 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                       onClick={() => toggleEquipment(eq.id)}
                       className={`min-h-[52px] rounded-2xl border px-4 py-3 text-left text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 transition-colors ${
                         active
-                          ? 'border-[#F04E23] bg-[#F04E23]/10 text-[var(--alba-ink)]'
+                          ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/10 text-[var(--alba-ink)]'
                           : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink-secondary)]'
                       }`}
                     >
                       <span>{eq.label}</span>
-                      {active && <CheckCircle2 className="w-4 h-4 text-[#F04E23] shrink-0" />}
+                      {active && <CheckCircle2 className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />}
                     </button>
                   );
                 })}
@@ -1427,7 +1444,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                     >
                       <div className="flex items-center justify-between text-xs font-bold">
                         <span className="text-[var(--alba-ink)]">{item.label}</span>
-                        <span className="font-mono-num text-[#F04E23]">{val} / 5</span>
+                        <span className="font-mono-num text-[var(--alba-accent)]">{val} / 5</span>
                       </div>
                       <input
                         type="range"
@@ -1442,7 +1459,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                             [item.key]: Number(e.target.value),
                           }))
                         }
-                        className="w-full accent-[#F04E23]"
+                        className="w-full accent-[var(--alba-accent)]"
                       />
                     </div>
                   );
@@ -1462,7 +1479,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                   onClick={() => setMethodologyChoice('auto')}
                   className={`sm:col-span-2 min-h-[56px] rounded-2xl border p-4 text-left transition-colors ${
                     methodologyChoice === 'auto'
-                      ? 'border-[#F04E23] bg-[#F04E23]/10'
+                      ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/10'
                       : 'border-[var(--alba-hairline-strong)]'
                   }`}
                 >
@@ -1483,7 +1500,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                       onClick={() => setMethodologyChoice(m.id)}
                       className={`min-h-[48px] rounded-2xl border px-3.5 py-2.5 text-left text-xs font-bold transition-colors ${
                         active
-                          ? 'border-[#F04E23] bg-[#F04E23]/10 text-[var(--alba-ink)]'
+                          ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/10 text-[var(--alba-ink)]'
                           : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink-secondary)]'
                       }`}
                     >
@@ -1522,7 +1539,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                         onClick={() => setPeriodizationChoice(id)}
                         className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors ${
                           active
-                            ? 'border-[#F04E23] bg-[#F04E23]/10 text-[var(--alba-ink)]'
+                            ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/10 text-[var(--alba-ink)]'
                             : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink-secondary)]'
                         }`}
                       >
@@ -1543,8 +1560,10 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
 
           {step > TOTAL_STEPS && generatedProgram && previewRoutine && (
             <div className="space-y-4">
+              {pilotBlock && <Pilot4WeekPreviewBanner block={pilotBlock} />}
+
               {/* Why this routine? */}
-              <section className="rounded-2xl border border-[#F04E23]/30 bg-[#F04E23]/[0.06] p-4 space-y-2.5">
+              <section className="rounded-2xl border border-[var(--alba-accent)]/30 bg-[var(--alba-accent)]/[0.06] p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-display text-base font-extrabold text-[var(--alba-ink)]">
                     ¿Por qué esta rutina?
@@ -1556,7 +1575,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                 <ul className="space-y-1.5 text-xs text-[var(--alba-ink-secondary)]">
                   {whyReasons.map((reason, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#F04E23] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--alba-accent)] shrink-0 mt-0.5" />
                       <span>{reason}</span>
                     </li>
                   ))}
@@ -1611,7 +1630,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                               <span className="font-mono-num font-extrabold text-[var(--alba-ink)]">
                                 Sem {wk.weekNumber}
                               </span>
-                              <span className="font-mono-num text-xs font-semibold text-[#F04E23]">
+                              <span className="font-mono-num text-xs font-semibold text-[var(--alba-accent)]">
                                 Vol {Math.round(wk.volumeMultiplier * 100)}% · RPE {wk.targetRpeRange}
                               </span>
                             </div>
@@ -1633,7 +1652,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                       <p className="text-xs font-bold text-[var(--alba-ink)]">
                         Reparto semanal por objetivo
                       </p>
-                      <p className="font-mono-num text-xs font-semibold text-[#F04E23]">
+                      <p className="font-mono-num text-xs font-semibold text-[var(--alba-accent)]">
                         {generatedProgram.objectiveAllocations
                           .map((a) => `${a.shortLabel} (${a.sharePct}%)`)
                           .join(' · ')}
@@ -1657,7 +1676,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                               <span className="font-bold text-[var(--alba-ink)]">
                                 {ev.shortLabel} · {ev.assignedStepName || ev.evaluatedStageLabel}
                               </span>
-                              <span className="text-xs font-medium text-[#F04E23]">
+                              <span className="text-xs font-medium text-[var(--alba-accent)]">
                                 {ev.modalityCoverage
                                   .map((m) => SKILL_MODALITY_LABELS[m])
                                   .join(' · ')}
@@ -1738,9 +1757,9 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                           key={s.routine.id}
                           type="button"
                           onClick={() => setSelectedSessionIndex(idx)}
-                          className={`min-h-[36px] px-3 rounded-xl text-xs font-bold transition-colors ${
+                          className={`min-h-[44px] px-3 rounded-xl text-xs font-bold transition-colors ${
                             selectedSessionIndex === idx
-                              ? 'bg-[#F04E23] text-white'
+                              ? 'bg-[var(--alba-accent)] text-white'
                               : 'bg-[var(--alba-surface)] text-[var(--alba-ink-secondary)] border border-[var(--alba-hairline-strong)]'
                           }`}
                         >
@@ -1753,7 +1772,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                       type="button"
                       disabled={savingAll}
                       onClick={() => void handleSaveFullProgram()}
-                      className="min-h-[40px] px-4 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-surface)] text-xs font-extrabold hover:opacity-90 disabled:opacity-50"
+                      className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] text-xs font-extrabold hover:opacity-90 disabled:opacity-50"
                     >
                       {savingAll
                         ? 'Guardando programa...'
@@ -1808,7 +1827,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep((s) => Math.min(TOTAL_STEPS, s + 1))}
-                  className="min-h-[44px] px-5 rounded-xl bg-[#F04E23] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 hover:bg-[#D94017]"
+                  className="min-h-[44px] px-5 rounded-xl bg-[var(--alba-accent)] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 hover:bg-[var(--alba-accent-hover)]"
                 >
                   Siguiente
                   <ArrowRight className="w-4 h-4" />
@@ -1818,7 +1837,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                   type="button"
                   disabled={generating}
                   onClick={() => void handleGenerate()}
-                  className="min-h-[44px] px-5 rounded-xl bg-[#F04E23] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 hover:bg-[#D94017] disabled:opacity-60"
+                  className="min-h-[44px] px-5 rounded-xl bg-[var(--alba-accent)] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 hover:bg-[var(--alba-accent-hover)] disabled:opacity-60"
                 >
                   {generating ? (
                     <>
@@ -1842,7 +1861,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                 onClick={() => setStep(1)}
                 className="min-h-[44px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-bold inline-flex items-center gap-1.5"
               >
-                <SlidersHorizontal className="w-4 h-4 text-[#F04E23]" />
+                <SlidersHorizontal className="w-4 h-4 text-[var(--alba-accent)]" />
                 Ajustar respuestas
               </button>
 
@@ -1855,7 +1874,7 @@ export const AiRoutineWizardModal: React.FC<AiRoutineWizardModalProps> = ({
                 {generating ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="w-4 h-4 text-[#F04E23]" />
+                  <RefreshCw className="w-4 h-4 text-[var(--alba-accent)]" />
                 )}
                 Regenerar
               </button>

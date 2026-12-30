@@ -144,7 +144,7 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
           <div className="space-y-1.5 min-w-0">
             {/* Compact Kicker: X ejercicios | Y series */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-              <span className="font-mono-num font-bold text-[#F04E23]">
+              <span className="font-mono-num font-bold text-[var(--alba-accent)]">
                 {routine.exercises.length} ejercicios | {totalSets} series
               </span>
               {currentFolder && (
@@ -177,7 +177,7 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
                 {routine.title}
               </h3>
               <p className={`text-xs font-medium ${ALBA_CLASSES.textMuted} flex flex-wrap items-center gap-x-1.5 gap-y-0.5`}>
-                <span className="font-bold tracking-wide text-[#F04E23]">{levelLabel}</span>
+                <span className="font-bold tracking-wide text-[var(--alba-accent)]">{levelLabel}</span>
                 <span aria-hidden="true">·</span>
                 <span>{FOCUS_LABELS[routine.focus] || routine.focus}</span>
                 {routine.methodologyId && (
@@ -214,7 +214,7 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
                         type="button"
                         onClick={() => onViewExerciseProgress(ex.name)}
                         title={`Ver progreso de ${ex.name}`}
-                        className={`text-left text-xs sm:text-[13px] font-medium ${ALBA_CLASSES.textMuted} hover:text-[#F04E23] transition-colors truncate min-w-0 flex-1`}
+                        className={`text-left text-xs sm:text-[13px] font-medium ${ALBA_CLASSES.textMuted} hover:text-[var(--alba-accent)] transition-colors truncate min-w-0 flex-1`}
                       >
                         {idx + 1}. {ex.name}
                       </button>
@@ -270,7 +270,7 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
                   }}
                   className={`w-full min-h-[48px] px-3 rounded-[var(--alba-radius-sm)] text-left text-xs font-semibold ${ALBA_CLASSES.textPrimary} hover:bg-[var(--alba-surface-subtle)] flex items-center gap-2.5`}
                 >
-                  <Edit3 className="w-4 h-4 text-[#F04E23] shrink-0" />
+                  <Edit3 className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
                   Editar
                 </button>
 
@@ -284,7 +284,7 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
                     }}
                     className={`w-full min-h-[48px] px-3 rounded-[var(--alba-radius-sm)] text-left text-xs font-semibold ${ALBA_CLASSES.textPrimary} hover:bg-[var(--alba-surface-subtle)] flex items-center gap-2.5`}
                   >
-                    <BarChart3 className="w-4 h-4 text-[#F04E23] shrink-0" />
+                    <BarChart3 className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
                     Progreso de ejercicios
                   </button>
                 )}
@@ -329,7 +329,7 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
                       }}
                       className={`w-full min-h-[48px] px-3 rounded-[var(--alba-radius-sm)] text-left text-xs font-semibold ${
                         !routine.folderId
-                          ? 'text-[#F04E23] bg-[#F04E23]/10'
+                          ? 'text-[var(--alba-accent)] bg-[var(--alba-accent)]/10'
                           : `${ALBA_CLASSES.textMuted} hover:bg-[var(--alba-surface-subtle)]`
                       }`}
                     >
@@ -351,7 +351,7 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
                           }}
                           className={`w-full min-h-[48px] px-3 rounded-[var(--alba-radius-sm)] text-left text-xs font-semibold truncate ${
                             routine.folderId === folder.id
-                              ? 'text-[#F04E23] bg-[#F04E23]/10'
+                              ? 'text-[var(--alba-accent)] bg-[var(--alba-accent)]/10'
                               : `${ALBA_CLASSES.textPrimary} hover:bg-[var(--alba-surface-subtle)]`
                           }`}
                         >
@@ -371,7 +371,7 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
                   }}
                   className={`w-full min-h-[48px] px-3 rounded-[var(--alba-radius-sm)] text-left text-xs font-semibold ${ALBA_CLASSES.textPrimary} hover:bg-[var(--alba-surface-subtle)] flex items-center gap-2.5`}
                 >
-                  <Share2 className="w-4 h-4 text-[#F04E23] shrink-0" />
+                  <Share2 className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
                   Compartir
                 </button>
 
@@ -455,7 +455,7 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
         <span
           className={`inline-flex items-center gap-1.5 font-mono-num text-xs font-semibold ${ALBA_CLASSES.textMuted}`}
         >
-          <Clock className="w-4 h-4 text-[#F04E23]" />
+          <Clock className="w-4 h-4 text-[var(--alba-accent)]" />
           ~{computedMinutes} min
         </span>
       </div>

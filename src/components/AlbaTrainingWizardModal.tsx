@@ -39,6 +39,8 @@ import {
   type ValidatedAiProposalResult,
 } from '../trainingEngine';
 import { requestHybridCoachPlan } from '../services/albaIntelligenceService';
+import { tryGenerateOwnerPilotGymProgram } from '../trainingEngine/unifiedEngine';
+import { Pilot4WeekPreviewBanner } from './routines/Pilot4WeekPreviewBanner';
 import {
   type FitnessLevel,
   type LiftMuscleGroup,
@@ -50,6 +52,7 @@ import {
 
 interface AlbaTrainingWizardModalProps {
   profile: UserProfile;
+  isOwner?: boolean;
   latestWeightKg?: number;
   onClose: () => void;
   onSwitchToConversational?: () => void;
@@ -86,6 +89,7 @@ const PERIODIZATION_OPTIONS: Array<{ id: PeriodizationModelId; label: string; hi
 
 export const AlbaTrainingWizardModal: React.FC<AlbaTrainingWizardModalProps> = ({
   profile,
+  isOwner = false,
   latestWeightKg,
   onClose,
   onSwitchToConversational,
@@ -440,9 +444,14 @@ export const AlbaTrainingWizardModal: React.FC<AlbaTrainingWizardModalProps> = (
     null
   );
 
+  const pilotResult = useMemo(
+    () => tryGenerateOwnerPilotGymProgram(requestPayload, isOwner),
+    [requestPayload, isOwner]
+  );
+
   const deterministicProgram = useMemo(
-    () => generateAlbaIntelligenceProgram(requestPayload),
-    [requestPayload]
+    () => (pilotResult ? pilotResult.program : generateAlbaIntelligenceProgram(requestPayload)),
+    [pilotResult, requestPayload]
   );
 
   const generatedProgram = aiOptimizedProposal?.program || deterministicProgram;
@@ -1610,6 +1619,10 @@ export const AlbaTrainingWizardModal: React.FC<AlbaTrainingWizardModalProps> = (
                     Algunos movimientos olímpicos, gimnásticos avanzados o pliométricos intensos requieren base previa y aprendizaje con un entrenador cualificado.
                   </p>
                 </div>
+              )}
+
+              {pilotResult && !aiOptimizedProposal && (
+                <Pilot4WeekPreviewBanner block={pilotResult.block} />
               )}
 
               {/* Evaluated Capacity + Skill Prerequisite Result */}

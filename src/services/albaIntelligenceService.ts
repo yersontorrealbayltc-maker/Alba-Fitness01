@@ -872,54 +872,56 @@ export function buildDeterministicLocalChat(params: {
   }
 
   // 0. Alba Intelligence 2.0 deterministic engines (Sports Math, Biomechanics, Variant Comparison, Anatomy, Longitudinal 8w/1RM/Fatigue/Phase)
-  const mathSolved = solveFreeformSportsMathQuery(cleanMessage);
-  if (mathSolved.matched) {
-    answerParts.push(mathSolved.formattedAnswer);
-    groundedFactsUsed.push(`Cálculo determinista (${mathSolved.category})`);
-  } else if (
-    /(compar|vs|versus|diferencia biomecanica|biomecanica|palanca|torque|brazo de momento|perfil de resistencia|barra alta|barra baja|convencional.*sumo|paralelas.*anillas|prona.*supina|mancuerna.*polea)/.test(
-      lower
-    )
-  ) {
-    const bioSnippet = buildBiomechanicsCoachSnippet(cleanMessage);
-    if (bioSnippet) {
-      answerParts.push(bioSnippet);
-      groundedFactsUsed.push('Motor Biomecánico Alba 2.0');
-    }
-  } else if (
-    /(anatomia|musculos trabaja|agonista|antagonista|sinergista|estabilizador|tendon|ligamento|articulacion|insercion|origen|inervacion|cobertura anatomica)/.test(
-      lower
-    )
-  ) {
-    const anatSnippet = buildAnatomyCoachSnippet(cleanMessage);
-    if (anatSnippet) {
-      answerParts.push(anatSnippet);
-      groundedFactsUsed.push('Motor Anatómico Alba 2.0');
-    }
-  } else if (
-    /(8 semanas|ultimas semanas|mi 1rm|cual es mi rm|series semanales|cuantas series|en que fase|fase del ciclo|estoy fatigado|necesito descarga|listo para subir|listo para avanzar|progresion|falte|no pude entrenar|perdi la sesion|sesion atrasada|reprogramar|replanificar|que me toca hoy)/.test(
-      lower
-    )
-  ) {
-    // STRICT RULE: Pass ONLY real canonical records and real profile (NEVER fabricate synthetic AttendanceLog/LiftLog!)
-    const source = params.canonicalSourceData;
-    const orchestrated = orchestrateAlbaIntelligenceQuery({
-      question: cleanMessage,
-      uid: source?.profile?.uid,
-      profile: source?.profile ?? null,
-      trainingPrograms: source?.trainingPrograms ?? [],
-      routines,
-      logs: source?.logs ?? [],
-      liftLogs: source?.liftLogs ?? [],
-      weightLogs: source?.weights ?? [],
-      coachMemory: source?.coachMemory ?? chatContext.coachMemory,
-      weeklyTargetDays: source?.profile?.weeklyTargetDays ?? (chatContext.weeklyTargetDays || undefined),
-    });
-    if (orchestrated.deterministicAnswer) {
-      answerParts.push(orchestrated.deterministicAnswer);
-      groundedFactsUsed.push(`Motor Autónomo Alba ${orchestrated.brief.engineVersion} (${orchestrated.intent})`);
-      if (orchestrated.brief.missingData.length > 0 && !source) {
-        missingDataNotices.push('Se requiere el historial completo real del perfil para un análisis personalizado profundo.');
+  if (knowledgeSnapshot.isSportsRelated) {
+    const mathSolved = solveFreeformSportsMathQuery(cleanMessage);
+    if (mathSolved.matched) {
+      answerParts.push(mathSolved.formattedAnswer);
+      groundedFactsUsed.push(`Cálculo determinista (${mathSolved.category})`);
+    } else if (
+      /(compar|vs|versus|diferencia biomecanica|biomecanica|palanca|torque|brazo de momento|perfil de resistencia|barra alta|barra baja|convencional.*sumo|paralelas.*anillas|prona.*supina|mancuerna.*polea)/.test(
+        lower
+      )
+    ) {
+      const bioSnippet = buildBiomechanicsCoachSnippet(cleanMessage);
+      if (bioSnippet) {
+        answerParts.push(bioSnippet);
+        groundedFactsUsed.push('Motor Biomecánico Alba 2.0');
+      }
+    } else if (
+      /(anatomia|musculos trabaja|agonista|antagonista|sinergista|estabilizador|tendon|ligamento|articulacion|insercion|origen|inervacion|cobertura anatomica)/.test(
+        lower
+      )
+    ) {
+      const anatSnippet = buildAnatomyCoachSnippet(cleanMessage);
+      if (anatSnippet) {
+        answerParts.push(anatSnippet);
+        groundedFactsUsed.push('Motor Anatómico Alba 2.0');
+      }
+    } else if (
+      /(8 semanas|ultimas semanas|mi 1rm|cual es mi rm|series semanales|cuantas series|en que fase|fase del ciclo|estoy fatigado|necesito descarga|listo para subir|listo para avanzar|progresion|falte|no pude entrenar|perdi la sesion|sesion atrasada|reprogramar|replanificar|que me toca hoy)/.test(
+        lower
+      )
+    ) {
+      // STRICT RULE: Pass ONLY real canonical records and real profile (NEVER fabricate synthetic AttendanceLog/LiftLog!)
+      const source = params.canonicalSourceData;
+      const orchestrated = orchestrateAlbaIntelligenceQuery({
+        question: cleanMessage,
+        uid: source?.profile?.uid,
+        profile: source?.profile ?? null,
+        trainingPrograms: source?.trainingPrograms ?? [],
+        routines,
+        logs: source?.logs ?? [],
+        liftLogs: source?.liftLogs ?? [],
+        weightLogs: source?.weights ?? [],
+        coachMemory: source?.coachMemory ?? chatContext.coachMemory,
+        weeklyTargetDays: source?.profile?.weeklyTargetDays ?? (chatContext.weeklyTargetDays || undefined),
+      });
+      if (orchestrated.deterministicAnswer) {
+        answerParts.push(orchestrated.deterministicAnswer);
+        groundedFactsUsed.push(`Motor Autónomo Alba ${orchestrated.brief.engineVersion} (${orchestrated.intent})`);
+        if (orchestrated.brief.missingData.length > 0 && !source) {
+          missingDataNotices.push('Se requiere el historial completo real del perfil para un análisis personalizado profundo.');
+        }
       }
     }
   }

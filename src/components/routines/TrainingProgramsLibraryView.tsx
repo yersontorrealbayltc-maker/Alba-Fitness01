@@ -171,7 +171,7 @@ export const TrainingProgramsLibraryView: React.FC<TrainingProgramsLibraryViewPr
     <section aria-label="Biblioteca Mis programas" className="space-y-5">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-[#F04E23]">
+          <p className="text-xs font-semibold text-[var(--alba-accent)]">
             Entrenamiento · Programas completos
           </p>
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--alba-ink)]">
@@ -185,7 +185,7 @@ export const TrainingProgramsLibraryView: React.FC<TrainingProgramsLibraryViewPr
           <button
             type="button"
             onClick={onOpenAiGenerator}
-            className="min-h-[44px] px-4 rounded-xl bg-[#F04E23] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#D94017] transition-colors whitespace-nowrap"
+            className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-accent)] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:bg-[var(--alba-accent-hover)] transition-colors whitespace-nowrap"
           >
             <Sparkles className="w-4 h-4 shrink-0" />
             <span>Crear programa con IA</span>
@@ -242,10 +242,10 @@ export const TrainingProgramsLibraryView: React.FC<TrainingProgramsLibraryViewPr
               role="tab"
               aria-selected={statusFilter === id}
               onClick={() => setStatusFilter(id)}
-              className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                 statusFilter === id
-                  ? 'bg-white dark:bg-[#181C24] text-[var(--alba-ink)] shadow-xs'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-[#111315] dark:hover:text-white'
+                  ? 'bg-[var(--alba-surface)] text-[var(--alba-ink)] shadow-xs'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-[var(--alba-ink)] dark:hover:text-white'
               }`}
             >
               {label}
@@ -262,7 +262,7 @@ export const TrainingProgramsLibraryView: React.FC<TrainingProgramsLibraryViewPr
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Buscar programa"
               placeholder="Buscar por nombre u objetivo..."
-              className="w-full min-h-[44px] pl-10 pr-3.5 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs sm:text-sm text-[var(--alba-ink)] placeholder:text-zinc-400 focus:outline-none focus:border-[#F04E23]"
+              className="w-full min-h-[44px] pl-10 pr-3.5 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-xs sm:text-sm text-[var(--alba-ink)] placeholder:text-zinc-400 focus:outline-none focus:border-[var(--alba-accent)]"
             />
           </div>
         )}
@@ -271,7 +271,7 @@ export const TrainingProgramsLibraryView: React.FC<TrainingProgramsLibraryViewPr
       {/* Empty State */}
       {filteredPrograms.length === 0 ? (
         <div className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-md)] p-6 sm:p-8 text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#F04E23]/10 text-[#F04E23] flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--alba-accent)]/10 text-[var(--alba-accent)] flex items-center justify-center mx-auto">
             <FolderKanban className="w-6 h-6" />
           </div>
           <div className="space-y-1 max-w-md mx-auto">
@@ -293,7 +293,7 @@ export const TrainingProgramsLibraryView: React.FC<TrainingProgramsLibraryViewPr
               <button
                 type="button"
                 onClick={onOpenAiGenerator}
-                className="min-h-[44px] px-4 rounded-xl bg-[#F04E23] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#D94017]"
+                className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-accent)] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:bg-[var(--alba-accent-hover)]"
               >
                 <Sparkles className="w-4 h-4" />
                 Generar mi primer programa con IA
@@ -314,7 +314,7 @@ export const TrainingProgramsLibraryView: React.FC<TrainingProgramsLibraryViewPr
               <article
                 key={prog.id}
                 data-testid={`program-card-${prog.id}`}
-                className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-md)] p-5 flex flex-col justify-between gap-4 transition-colors hover:border-[#F04E23]/40"
+                className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-md)] p-5 flex flex-col justify-between gap-4 transition-colors hover:border-[var(--alba-accent)]/40"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-3">
@@ -336,7 +336,7 @@ export const TrainingProgramsLibraryView: React.FC<TrainingProgramsLibraryViewPr
                         {prog.title}
                       </h3>
                     </div>
-                    <span className="font-mono-num text-xs font-bold text-[#F04E23] shrink-0">
+                    <span className="font-mono-num text-xs font-bold text-[var(--alba-accent)] shrink-0">
                       v{prog.currentVersion || 1}
                     </span>
                   </div>
@@ -366,7 +366,7 @@ export const TrainingProgramsLibraryView: React.FC<TrainingProgramsLibraryViewPr
                   </div>
 
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Estructura: <span className="font-semibold text-[#111315] dark:text-zinc-200">{prog.methodologyLabel}</span>
+                    Estructura: <span className="font-semibold text-[var(--alba-ink)] dark:text-zinc-200">{prog.methodologyLabel}</span>
                   </p>
                 </div>
 
@@ -384,14 +384,14 @@ export const TrainingProgramsLibraryView: React.FC<TrainingProgramsLibraryViewPr
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleArchive(prog)}
-                        className="min-h-[40px] px-3.5 rounded-xl bg-[#111315] dark:bg-white text-white dark:text-[#111315] font-semibold disabled:opacity-50"
+                        className="min-h-[44px] px-3.5 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] font-semibold disabled:opacity-50"
                       >
                         {isBusy ? 'Archivando...' : 'Sí, archivar programa'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmArchiveId(null)}
-                        className="min-h-[40px] px-3.5 rounded-xl border border-[var(--alba-hairline-strong)] font-semibold text-zinc-700 dark:text-zinc-200"
+                        className="min-h-[44px] px-3.5 rounded-xl border border-[var(--alba-hairline-strong)] font-semibold text-zinc-700 dark:text-zinc-200"
                       >
                         Cancelar
                       </button>
@@ -402,7 +402,7 @@ export const TrainingProgramsLibraryView: React.FC<TrainingProgramsLibraryViewPr
                     <button
                       type="button"
                       onClick={() => onOpenProgram(prog.id)}
-                      className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#111315] dark:bg-white text-white dark:text-[#111315] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity whitespace-nowrap"
+                      className="flex-1 min-h-[44px] px-4 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity whitespace-nowrap"
                     >
                       <span>Abrir programa</span>
                       <ChevronRight className="w-4 h-4 shrink-0" />

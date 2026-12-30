@@ -20,7 +20,8 @@ import {
   Utensils,
 } from 'lucide-react';
 import type { ProgressTabId } from './progress/progressTypes';
-import { ALBA_CLASSES } from '../design/tokens';
+import { ALBA_CLASSES, ALBA_TOKENS } from '../design/tokens';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useReducedMotionPreference } from '../hooks/useReducedMotionPreference';
 import {
   AlbaCoachMemory,
@@ -50,7 +51,7 @@ import { formatWeightUnit, tAlba } from '../utils/i18n';
 import { computeWeeklyCompliance } from '../utils/trainingPlanner';
 import { AlbaIntelligenceCard } from './AlbaIntelligenceCard';
 import { StreakRevealButton } from './StreakRevealButton';
-import { Button, Card, ListItem, ProgressRing, ScreenHeader } from './ui';
+import { Button, Card, ListItem, OfflineBanner, ProgressRing, ScreenHeader } from './ui';
 
 const HYDRATION_SYNC_EVENT = 'alba:hydration-updated';
 const WEEKDAY_INITIALS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
@@ -149,18 +150,19 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
 }) => {
   const todayKey = getTodayKey();
   const userId = profile.uid || '';
+  const isOnline = useOnlineStatus();
   const reducedMotion = useReducedMotionPreference();
 
   const staggerSectionVariants = useMemo(
     () => ({
-      hidden: { opacity: 0, y: 12 },
+      hidden: { opacity: 0, y: 10 },
       visible: {
         opacity: 1,
         y: 0,
         transition: {
-          duration: 0.32,
+          duration: ALBA_TOKENS.motion.normalSec,
           ease: [0.22, 1, 0.36, 1] as const,
-          staggerChildren: 0.05,
+          staggerChildren: 0.04,
           delayChildren: 0.02,
         },
       },
@@ -175,7 +177,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         opacity: 1,
         y: 0,
         transition: {
-          duration: 0.28,
+          duration: ALBA_TOKENS.motion.fastSec,
           ease: [0.22, 1, 0.36, 1] as const,
         },
       },
@@ -453,7 +455,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               testId="home-screen-header"
               eyebrow={
                 <>
-                  <span className="text-[#F04E23]">{tAlba(language, 'mode.fitness')}</span>
+                  <span className={ALBA_CLASSES.textAccent}>{tAlba(language, 'mode.fitness')}</span>
                   <span aria-hidden="true">·</span>
                   <span>{GOAL_LABELS[profile.goal]}</span>
                 </>
@@ -480,6 +482,12 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           </div>
         </div>
 
+        <OfflineBanner
+          isOnline={isOnline}
+          testId="home-offline-banner"
+          message="Estás sin conexión. Puedes consultar tu resumen y rutinas; registrar asistencia o sincronizar cambios requiere internet."
+        />
+
         {/* Alba Intelligence Hub Spotlight Card (dark orange-glow hero from prototype) */}
         <motion.section
           {...itemMotionProps}
@@ -489,30 +497,30 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-10 -top-10 w-36 h-36 rounded-full bg-[#F04E23]/25 blur-3xl"
+            className="pointer-events-none absolute -right-10 -top-10 w-36 h-36 rounded-full bg-[var(--alba-accent)]/25 blur-3xl"
           />
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5 min-w-0 flex-1">
-              <div className="w-11 h-11 rounded-2xl bg-[#F04E23]/20 border border-[#F04E23]/40 flex items-center justify-center shrink-0">
-                <Bot className="w-5 h-5 text-[#FB923C]" aria-hidden="true" />
+              <div className="w-11 h-11 rounded-2xl bg-[var(--alba-accent)]/20 border border-[var(--alba-accent)]/40 flex items-center justify-center shrink-0">
+                <Bot className={`w-5 h-5 ${ALBA_CLASSES.textAccent}`} aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#FB923C]">
+                  <span className={`text-xs font-bold uppercase tracking-wider ${ALBA_CLASSES.textAccent}`}>
                     Alba Intelligence Hub
                   </span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-lg bg-[var(--alba-status-ok-bg)] text-[var(--alba-status-ok)] border border-[var(--alba-status-ok)]/30">
                     {loggedToday ? 'Completado' : 'Óptimo'}
                   </span>
                 </div>
-                <p className="text-sm text-zinc-200 leading-relaxed max-w-2xl">
+                <p className="text-sm text-white/85 leading-relaxed max-w-2xl">
                   {intelligenceSummary}
                 </p>
                 <button
                   type="button"
                   data-testid="home-ask-ai-coach-btn"
                   onClick={onOpenAiCoach ?? onGoToTraining}
-                  className="inline-flex items-center gap-1.5 pt-0.5 text-xs font-semibold text-[#FB923C] hover:text-orange-300 transition-colors min-h-[44px]"
+                  className={`inline-flex items-center gap-1.5 pt-0.5 text-xs font-semibold ${ALBA_CLASSES.textAccent} hover:opacity-85 transition-opacity duration-150 min-h-[44px]`}
                 >
                   <span>Preguntar al Coach IA</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -526,7 +534,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                   <Button
                     variant="primary"
                     size="md"
-                    disabled={quickCheckInBusy}
+                    disabled={quickCheckInBusy || !isOnline}
                     onClick={() => void onQuickCheckIn()}
                     leftIcon={<CalendarCheck2 className="w-4 h-4" />}
                     className="w-full sm:w-auto"
@@ -539,8 +547,8 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                     variant="secondary"
                     size="md"
                     onClick={onGoToTraining}
-                    leftIcon={<Play className="w-4 h-4 fill-current text-[#F04E23]" />}
-                    className="w-full sm:w-auto bg-white/10 text-white border-white/15 hover:bg-white/15 hover:border-[#F04E23]/60"
+                    leftIcon={<Play className={`w-4 h-4 fill-current ${ALBA_CLASSES.textAccent}`} />}
+                    className="w-full sm:w-auto bg-white/10 text-white border-white/15 hover:bg-white/15 hover:border-[var(--alba-accent)]/60"
                   >
                     Entrenar
                   </Button>
@@ -562,7 +570,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                   variant="secondary"
                   size="md"
                   onClick={onGoToPrograms}
-                  leftIcon={<FolderKanban className="w-4 h-4 text-[#FB923C]" />}
+                  leftIcon={<FolderKanban className={`w-4 h-4 ${ALBA_CLASSES.textAccent}`} />}
                   className="w-full sm:w-auto bg-white/10 text-white border-white/15 hover:bg-white/15"
                 >
                   Mis programas ({activeProgramsCount})
@@ -590,7 +598,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               <h2 className={`font-display text-base font-bold ${ALBA_CLASSES.textPrimary}`}>
                 Meta semanal
               </h2>
-              <span className="font-mono-num text-xs font-semibold text-[#F04E23]">
+              <span className={`font-mono-num text-xs font-semibold ${ALBA_CLASSES.textAccent}`}>
                 {weekSummary.compliancePct}% del plan
               </span>
             </div>
@@ -653,9 +661,9 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           <button
             type="button"
             onClick={onGoToTraining}
-            className="text-left min-h-[116px] p-4 rounded-[var(--alba-radius-lg)] surface-panel hover:border-[#F04E23]/60 transition-all active:scale-[0.985] group flex flex-col justify-between gap-2.5"
+            className="text-left min-h-[116px] p-4 rounded-[var(--alba-radius-lg)] surface-panel hover:border-[var(--alba-accent)]/60 transition-all duration-200 active:scale-[0.985] group flex flex-col justify-between gap-2.5"
           >
-            <div className="w-10 h-10 rounded-xl bg-[#F04E23]/15 text-[#F04E23] flex items-center justify-center group-hover:bg-[#F04E23] group-hover:text-white transition-colors shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[var(--alba-accent-soft)] text-[var(--alba-accent)] flex items-center justify-center group-hover:bg-[var(--alba-accent)] group-hover:text-white transition-colors duration-150 shrink-0">
               <Dumbbell className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -722,19 +730,19 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             type="button"
             data-testid="home-member-pass-tile"
             onClick={() => onOpenMembership(effectiveTier === 'elite' ? 'qr' : 'pro')}
-            className="text-left min-h-[116px] p-4 rounded-[var(--alba-radius-lg)] bg-gradient-to-br from-[#141418] to-[#232329] border border-amber-500/35 hover:border-amber-400/70 transition-all active:scale-[0.985] text-white flex flex-col justify-between gap-2.5 shadow-sm"
+            className="text-left min-h-[116px] p-4 rounded-[var(--alba-radius-lg)] bg-[var(--alba-surface-elevated)] border border-[var(--alba-status-warn)]/35 hover:border-[var(--alba-status-warn)]/70 transition-all duration-200 active:scale-[0.985] text-white flex flex-col justify-between gap-2.5 shadow-sm"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--alba-status-warn-bg)] text-[var(--alba-status-warn)] flex items-center justify-center shrink-0">
                 <CreditCard className="w-5 h-5" />
               </div>
-              <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-[var(--alba-status-warn-bg)] text-[var(--alba-status-warn)] border border-[var(--alba-status-warn)]/30">
                 {tierBadgeLabel}
               </span>
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold text-white truncate">Pase Miembro</p>
-              <p className="text-xs text-zinc-400 truncate mt-0.5">
+              <p className="text-xs text-white/70 truncate mt-0.5">
                 {effectiveTier === 'elite'
                   ? 'Acceso QR Club'
                   : effectiveTier === 'pro'
@@ -763,7 +771,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               <h2 className={`font-display text-base font-bold ${ALBA_CLASSES.textPrimary}`}>
                 Asistencia Semanal
               </h2>
-              <span className="text-xs font-semibold text-[#F04E23]">Lunes – Domingo</span>
+              <span className={`text-xs font-semibold ${ALBA_CLASSES.textAccent}`}>Lunes – Domingo</span>
             </div>
 
             <div className="grid grid-cols-7 gap-2 sm:gap-3 items-end h-28 pt-2">
@@ -775,11 +783,11 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                 >
                   <div className="w-full max-w-[38px] flex-1 flex items-end">
                     <div
-                      className={`w-full rounded-t-lg transition-all duration-300 ${
+                      className={`w-full rounded-t-lg transition-all duration-200 ${
                         day.done
-                          ? 'bg-gradient-to-t from-[#EA580C] to-[#FB923C] shadow-xs shadow-[#F04E23]/25'
+                          ? 'bg-[var(--alba-accent)] shadow-xs'
                           : day.isToday
-                          ? 'bg-[#F04E23]/25 border border-dashed border-[#F04E23]'
+                          ? 'bg-[var(--alba-accent-soft)] border border-dashed border-[var(--alba-accent)]'
                           : 'bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline)]'
                       }`}
                       style={{ height: `${day.barPct}%` }}
@@ -788,7 +796,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                   <span
                     className={`text-xs font-semibold leading-none ${
                       day.isToday
-                        ? 'text-[#F04E23] font-bold'
+                        ? `${ALBA_CLASSES.textAccent} font-bold`
                         : day.done
                         ? ALBA_CLASSES.textPrimary
                         : ALBA_CLASSES.textMuted
@@ -924,19 +932,19 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                     >
                       <span
                         className={`font-mono-num text-xs font-bold leading-none ${
-                          week.isCurrent ? 'text-[#F04E23]' : ALBA_CLASSES.textMuted
+                          week.isCurrent ? ALBA_CLASSES.textAccent : ALBA_CLASSES.textMuted
                         }`}
                       >
                         {week.completedDays}
                       </span>
                       <div className="w-full max-w-[44px] flex-1 flex items-end">
                         <div
-                          className={`w-full rounded-t-lg transition-all duration-300 ${
+                          className={`w-full rounded-t-lg transition-all duration-200 ${
                             week.completedDays === 0
                               ? 'bg-[var(--alba-surface-subtle)]'
                               : week.goalMet
-                              ? 'bg-gradient-to-t from-[#EA580C] to-[#FB923C]'
-                              : 'bg-[#F04E23]/80'
+                              ? 'bg-[var(--alba-accent)]'
+                              : 'bg-[var(--alba-accent)]/75'
                           }`}
                           style={{ height: `${heightPct}%` }}
                           title={
@@ -956,7 +964,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                   <span
                     key={`axis-${week.id}`}
                     className={`text-center text-xs font-medium truncate ${
-                      week.isCurrent ? 'text-[#F04E23] font-semibold' : ALBA_CLASSES.textMuted
+                      week.isCurrent ? `${ALBA_CLASSES.textAccent} font-semibold` : ALBA_CLASSES.textMuted
                     }`}
                   >
                     {week.shortAxis}
@@ -1060,7 +1068,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           <Card padding="md" className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <Award className="w-4 h-4 text-[#F04E23] shrink-0" />
+                <Award className={`w-4 h-4 ${ALBA_CLASSES.textAccent} shrink-0`} />
                 <h2
                   className={`font-display text-base font-bold truncate ${ALBA_CLASSES.textPrimary}`}
                 >
@@ -1074,7 +1082,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                   onGoToProgressSection ? onGoToProgressSection('logros') : onGoToProgress()
                 }
                 rightIcon={<ArrowRight className="w-4 h-4" />}
-                className="px-3 text-xs text-[#F04E23] shrink-0"
+                className={`px-3 text-xs ${ALBA_CLASSES.textAccent} shrink-0`}
               >
                 {tAlba(language, 'home.viewAll')}
               </Button>
@@ -1100,8 +1108,8 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                     </div>
                     <div className="h-2 w-full rounded-full bg-[var(--alba-surface-subtle)] overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          c.completed ? 'bg-emerald-500' : 'bg-[#F04E23]'
+                        className={`h-full rounded-full transition-all duration-200 ${
+                          c.completed ? 'bg-[var(--alba-status-ok)]' : 'bg-[var(--alba-accent)]'
                         }`}
                         style={{ width: `${pct}%` }}
                       />
@@ -1123,7 +1131,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             <div className={ALBA_CLASSES.hairlineDivider}>
               <ListItem
                 onClick={onGoToTraining}
-                leading={<Dumbbell className="w-4 h-4 text-[#F04E23]" />}
+                leading={<Dumbbell className={`w-4 h-4 ${ALBA_CLASSES.textAccent}`} />}
                 title="Entrenamiento, Rutinas y Alba Form"
                 subtitle="Ejercicios técnicos, biomecánica y deportes"
                 showChevron

@@ -2050,6 +2050,7 @@ export const HamburgerSettingsView: React.FC<HamburgerSettingsViewProps> = ({
                     userRole={profile.role}
                     monetizationSettings={monetizationSettings}
                     mfaConfig={mfaConfig}
+                    onOpenSecurity={() => setOpenSection('security')}
                   />
                 </Suspense>
               </div>

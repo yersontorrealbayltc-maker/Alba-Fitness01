@@ -469,8 +469,9 @@ describe('ProgressView — estructura compacta por pestañas, BottomSheet y per�
     fireEvent.click(integrationsToggle);
 
     await waitFor(() => {
-      expect(screen.getByText(/Relojes y anillos/i)).toBeTruthy();
-      expect(screen.getByText(/0 vinculados/i)).toBeTruthy();
+      expect(screen.getByText(/Micronutrientes clave/i)).toBeTruthy();
+      expect(screen.queryByText(/Relojes y anillos/i)).toBeNull();
+      expect(screen.queryByText(/Próximamente/i)).toBeNull();
     });
   });
 });

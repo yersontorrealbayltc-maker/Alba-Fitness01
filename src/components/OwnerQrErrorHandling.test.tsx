@@ -29,7 +29,13 @@ vi.mock('../services/gymService', () => ({
   getEffectiveTier: () => 'elite',
   getProDaysRemaining: () => null,
   getProExpirationLabel: () => '',
-  isMfaRequiredError: () => false,
+  isMfaRequiredError: (err: unknown) =>
+    Boolean(
+      err &&
+        typeof err === 'object' &&
+        'code' in err &&
+        (err as { code?: unknown }).code === 'MFA_REQUIRED'
+    ),
   isProMembershipExpired: () => false,
   revokeUserControlAccess: vi.fn(),
   saveMonetizationSettings: vi.fn(),
@@ -38,6 +44,28 @@ vi.mock('../services/gymService', () => ({
   subscribeOwnUserControlAccess: (...args: unknown[]) =>
     subscribeOwnUserControlAccessMock(...args),
   toggleAdminGymPass: vi.fn(),
+}));
+
+vi.mock('./MfaChallengeModal', () => ({
+  MfaChallengeModal: ({
+    title,
+    onVerified,
+    onCancel,
+  }: {
+    title: string;
+    onVerified: () => void;
+    onCancel: () => void;
+  }) => (
+    <div role="dialog" data-testid="mock-mfa-challenge-modal">
+      <p>{title}</p>
+      <button type="button" onClick={onVerified}>
+        Confirmar 2FA de prueba
+      </button>
+      <button type="button" onClick={onCancel}>
+        Cancelar 2FA
+      </button>
+    </div>
+  ),
 }));
 
 vi.mock('../services/platformEvolutionService', () => ({
@@ -299,6 +327,139 @@ describe('Control de acceso al generador de código QR Elite', () => {
     );
     expect(screen.queryByTestId('qr-generator-section')).toBeNull();
     expect(fetchAdminGymPassesMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('QR Elite — Flujo completo de cuenta dueña con 2FA (MFA_REQUIRED)', () => {
+  it('1) Dueña SIN 2FA activado: si el servidor responde MFA_REQUIRED, lo explica en español y lleva a Seguridad', async () => {
+    const mfaErr = Object.assign(new Error('Se requiere verificación 2FA.'), {
+      code: 'MFA_REQUIRED',
+    });
+    fetchAdminGymPassesMock.mockResolvedValue([]);
+    createAdminGymPassMock.mockRejectedValue(mfaErr);
+    const onOpenSecurity = vi.fn();
+
+    render(
+      <OwnerStaffManagementSection
+        userEmail={ADMIN_EMAIL}
+        currentUid="owner-no-2fa"
+        userRole="admin"
+        monetizationSettings={BASE_SETTINGS}
+        mfaConfig={{
+          userId: 'owner-no-2fa',
+          enabled: false,
+          totpEnabled: false,
+          biometricEnabled: false,
+          recoveryCodesRemaining: 0,
+          requireOnSensitiveActions: true,
+        }}
+        onOpenSecurity={onOpenSecurity}
+      />
+    );
+
+    const generateBtn = await screen.findByRole('button', { name: /Generar código QR Elite/i });
+    fireEvent.click(generateBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByText(/activar la verificación en dos pasos \(2FA\) en Seguridad/i).length
+      ).toBeGreaterThan(0);
+    });
+
+    const goSecurityBtn = screen.getByRole('button', { name: /Activar 2FA en Seguridad/i });
+    fireEvent.click(goSecurityBtn);
+    expect(onOpenSecurity).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('mock-mfa-challenge-modal')).toBeNull();
+  });
+
+  it('2) Dueña CON 2FA sin verificar: ante MFA_REQUIRED abre el modal 2FA y al verificar reintenta y genera el QR', async () => {
+    const mfaErr = Object.assign(new Error('Se requiere verificación 2FA reciente.'), {
+      code: 'MFA_REQUIRED',
+    });
+    fetchAdminGymPassesMock.mockResolvedValue([]);
+    createAdminGymPassMock
+      .mockRejectedValueOnce(mfaErr)
+      .mockResolvedValueOnce({
+        code: 'ALBA-2FA1-8899-7766',
+        label: 'Recepción Verificada',
+        gymId: 'alba-hq',
+        active: true,
+        status: 'disponible',
+      });
+    qrToDataUrlMock.mockResolvedValue('data:image/png;base64,iVBORw0KGgo=');
+
+    render(
+      <OwnerStaffManagementSection
+        userEmail={ADMIN_EMAIL}
+        currentUid="owner-2fa-unverified"
+        userRole="admin"
+        monetizationSettings={BASE_SETTINGS}
+        mfaConfig={{
+          userId: 'owner-2fa-unverified',
+          enabled: true,
+          totpEnabled: true,
+          biometricEnabled: false,
+          recoveryCodesRemaining: 5,
+          requireOnSensitiveActions: true,
+        }}
+        onOpenSecurity={vi.fn()}
+      />
+    );
+
+    const generateBtn = await screen.findByRole('button', { name: /Generar código QR Elite/i });
+    fireEvent.click(generateBtn);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('mock-mfa-challenge-modal')).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar 2FA de prueba/i }));
+
+    await waitFor(() => {
+      expect(createAdminGymPassMock).toHaveBeenCalledTimes(2);
+      expect(screen.getAllByText('ALBA-2FA1-8899-7766').length).toBeGreaterThan(0);
+      expect(screen.getByAltText('Código QR exclusivo Alba Fitness Elite')).toBeTruthy();
+    });
+  });
+
+  it('3) Dueña CON 2FA verificado: genera el pase QR Elite y muestra la imagen sin bloqueos', async () => {
+    fetchAdminGymPassesMock.mockResolvedValue([]);
+    createAdminGymPassMock.mockResolvedValue({
+      code: 'ALBA-OK2F-3344-5566',
+      label: 'Pase Directo 2FA',
+      gymId: 'alba-hq',
+      active: true,
+      status: 'disponible',
+    });
+    qrToDataUrlMock.mockResolvedValue('data:image/png;base64,iVBORw0KGgo=');
+
+    render(
+      <OwnerStaffManagementSection
+        userEmail={ADMIN_EMAIL}
+        currentUid="owner-2fa-ok"
+        userRole="admin"
+        monetizationSettings={BASE_SETTINGS}
+        mfaConfig={{
+          userId: 'owner-2fa-ok',
+          enabled: true,
+          totpEnabled: true,
+          biometricEnabled: false,
+          recoveryCodesRemaining: 5,
+          requireOnSensitiveActions: true,
+        }}
+        onOpenSecurity={vi.fn()}
+      />
+    );
+
+    const generateBtn = await screen.findByRole('button', { name: /Generar código QR Elite/i });
+    fireEvent.click(generateBtn);
+
+    await waitFor(() => {
+      expect(createAdminGymPassMock).toHaveBeenCalledTimes(1);
+      expect(screen.getAllByText('ALBA-OK2F-3344-5566').length).toBeGreaterThan(0);
+      expect(screen.getByAltText('Código QR exclusivo Alba Fitness Elite')).toBeTruthy();
+    });
+    expect(screen.queryByTestId('mock-mfa-challenge-modal')).toBeNull();
   });
 });
 

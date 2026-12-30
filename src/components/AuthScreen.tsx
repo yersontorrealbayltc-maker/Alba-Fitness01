@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Dumbbell, KeyRound, Mail, User as UserIcon } from 'lucide-react';
+import { ArrowRight, Dumbbell, KeyRound, Mail, User as UserIcon, WifiOff } from 'lucide-react';
 import {
   authErrorToSpanish,
   completeGmailRedirect,
@@ -8,6 +8,7 @@ import {
   signInWithEmailPassword,
   signInWithGmail,
 } from '../firebase';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { PWAInstallButton } from './PWAInstallButton';
 import { Card } from './ui';
 import athleticBannerClub from '../assets/images/athletic_banner_club_1795470156237.jpg';
@@ -34,6 +35,7 @@ const GoogleMark: React.FC = () => (
 );
 
 export const AuthScreen: React.FC = () => {
+  const isOnline = useOnlineStatus();
   const [authTab, setAuthTab] = useState<'gmail' | 'password'>('gmail');
   const [passwordMode, setPasswordMode] = useState<'login' | 'register'>('login');
   const [gmailHint, setGmailHint] = useState('');
@@ -42,6 +44,7 @@ export const AuthScreen: React.FC = () => {
   const [nameInput, setNameInput] = useState('');
   const [botTrap, setBotTrap] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
   const [heroLoaded, setHeroLoaded] = useState(true);
@@ -89,6 +92,10 @@ export const AuthScreen: React.FC = () => {
   const handleGmailSignIn = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (botTrap.trim()) return;
+    if (!isOnline) {
+      setErrorMsg('Estás sin conexión a internet. Reconéctate para iniciar sesión con Gmail.');
+      return;
+    }
 
     const now = Date.now();
     if (cooldownUntil > now) {
@@ -119,11 +126,21 @@ export const AuthScreen: React.FC = () => {
   const handleEmailPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (botTrap.trim()) return;
+    if (!isOnline) {
+      setErrorMsg('Estás sin conexión a internet. Reconéctate para acceder o crear tu cuenta.');
+      return;
+    }
 
     const now = Date.now();
     if (cooldownUntil > now) {
       const wait = Math.ceil((cooldownUntil - now) / 1000);
       setErrorMsg(`Por seguridad, espera ${wait}s antes de volver a intentar.`);
+      return;
+    }
+
+    const cleanName = nameInput.trim();
+    if (passwordMode === 'register' && cleanName.length < 2) {
+      setErrorMsg('Ingresa tu nombre completo o de atleta (mínimo 2 caracteres).');
       return;
     }
 
@@ -142,7 +159,7 @@ export const AuthScreen: React.FC = () => {
     setInfoMsg('');
     try {
       if (passwordMode === 'register') {
-        await registerWithEmailPassword(cleanEmail, passwordInput, nameInput || 'Atleta');
+        await registerWithEmailPassword(cleanEmail, passwordInput, cleanName);
       } else {
         await signInWithEmailPassword(cleanEmail, passwordInput);
       }
@@ -155,11 +172,17 @@ export const AuthScreen: React.FC = () => {
   };
 
   const handleResetPassword = async () => {
+    if (resettingPassword || loading) return;
+    if (!isOnline) {
+      setErrorMsg('Estás sin conexión. Conéctate a internet para recuperar tu contraseña.');
+      return;
+    }
     const cleanEmail = emailInput.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setErrorMsg('Escribe tu correo arriba primero para enviarte el enlace de recuperación.');
       return;
     }
+    setResettingPassword(true);
     setErrorMsg('');
     setInfoMsg('');
     try {
@@ -167,6 +190,8 @@ export const AuthScreen: React.FC = () => {
       setInfoMsg(`Enviamos un enlace para restablecer tu contraseña a ${cleanEmail}.`);
     } catch (err) {
       setErrorMsg(authErrorToSpanish(err));
+    } finally {
+      setResettingPassword(false);
     }
   };
 
@@ -438,14 +463,27 @@ export const AuthScreen: React.FC = () => {
                     {passwordMode === 'login' && (
                       <button
                         type="button"
+                        disabled={resettingPassword || loading || !isOnline}
                         onClick={() => void handleResetPassword()}
-                        className="min-h-[48px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors whitespace-nowrap"
+                        className="min-h-[48px] px-4 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors whitespace-nowrap disabled:opacity-60"
                       >
-                        Olvidé contraseña
+                        {resettingPassword ? 'Enviando...' : 'Olvidé contraseña'}
                       </button>
                     )}
                   </div>
                 </form>
+              )}
+
+              {!isOnline && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  data-testid="auth-offline-banner"
+                  className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center gap-2"
+                >
+                  <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Sin conexión a internet. Reconéctate para entrar o crear tu cuenta.</span>
+                </div>
               )}
 
               {errorMsg ? (

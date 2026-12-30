@@ -228,7 +228,7 @@ export const AlbaIntelligenceCard: React.FC<AlbaIntelligenceCardProps> = ({
           <button
             type="submit"
             disabled={loading || prompt.trim().length < 3}
-            className="min-h-[46px] px-5 rounded-xl bg-[#F04E23] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#DC4118] active:scale-[0.98] transition-all disabled:opacity-50 whitespace-nowrap"
+            className="min-h-[46px] px-5 rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] text-[var(--alba-ink)] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:border-[var(--alba-accent)] active:scale-[0.98] transition-all duration-150 disabled:opacity-50 whitespace-nowrap"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -241,7 +241,7 @@ export const AlbaIntelligenceCard: React.FC<AlbaIntelligenceCardProps> = ({
       </form>
 
       {errorMsg && (
-        <p className="text-xs font-semibold text-red-600 dark:text-red-400">{errorMsg}</p>
+        <p role="alert" className="text-xs font-semibold text-[var(--alba-status-danger)]">{errorMsg}</p>
       )}
 
       {response && (

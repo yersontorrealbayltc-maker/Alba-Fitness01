@@ -1,5 +1,6 @@
 import { getObjectiveById } from './objectives.js';
 import { getSkillById } from './skillsCatalog.js';
+import { resolveAssignedStaticSkillStage } from './staticSkillProgressions.js';
 import type {
   InitialCapacityAssessment,
   PrerequisiteCheckResult,
@@ -240,32 +241,9 @@ export function evaluateSkillPrerequisites(
 
   // Choose realistic step based on verified metrics & per-skill self-evaluation
   let assignedStep = skill.progressionSteps[0];
-  if (skill.id === 'skill_full_planche') {
-    if (missing.length === 0) {
-      assignedStep = findStep('pl_full');
-    } else if (assessment.advTuckPlancheSeconds >= 8 && assessment.wristComfortScore >= 4) {
-      assignedStep = findStep('pl_straddle');
-    } else if (assessment.tuckPlancheSeconds >= 8 && assessment.wristComfortScore >= 3) {
-      assignedStep = findStep('pl_adv_tuck');
-    } else if (assessment.plancheLeanSeconds >= 15 && assessment.maxStrictDips >= 8) {
-      assignedStep = findStep('pl_tuck');
-    } else if (assessment.plancheLeanSeconds >= 5) {
-      assignedStep = findStep('pl_lean');
-    } else {
-      assignedStep = findStep('pl_accessory_scap');
-    }
-  } else if (skill.id === 'skill_front_lever') {
-    if (missing.length === 0 && assessment.straddleFrontLeverSeconds >= 5) {
-      assignedStep = findStep('fl_straddle_full');
-    } else if (assessment.advTuckFrontLeverSeconds >= 8) {
-      assignedStep = findStep('fl_one_leg');
-    } else if (assessment.tuckFrontLeverSeconds >= 10) {
-      assignedStep = findStep('fl_adv_tuck');
-    } else if (assessment.maxStrictPullUps >= 6 || assessment.tuckFrontLeverSeconds >= 3) {
-      assignedStep = findStep('fl_tuck');
-    } else {
-      assignedStep = findStep('fl_scap_active');
-    }
+  if (skill.id === 'skill_full_planche' || skill.id === 'skill_front_lever') {
+    const stage = resolveAssignedStaticSkillStage(skill.id, assessment, missing.length);
+    assignedStep = findStep(stage.id);
   } else if (skill.id === 'skill_handstand') {
     if (assessment.freestandingHandstandSeconds >= 15) {
       assignedStep = findStep('hs_hspu');

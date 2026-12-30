@@ -1,8 +1,9 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, Award, Download } from 'lucide-react';
 import { ALBA_CLASSES } from '../design/tokens';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useReducedMotionPreference } from '../hooks/useReducedMotionPreference';
-import { BottomSheet, Button, Card, ScreenHeader, SectionSkeleton, StatCard } from './ui';
+import { BottomSheet, Button, Card, OfflineBanner, ScreenHeader, SectionSkeleton, StatCard } from './ui';
 import {
   AttendanceLog,
   BiologicalSex,
@@ -272,6 +273,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   onShareToCommunity,
   onShareToChat,
 }) => {
+  const isOnline = useOnlineStatus();
   const reducedMotion = useReducedMotionPreference();
   const [activeTab, setActiveTab] = useState<ProgressTabId>(() =>
     getStoredProgressTab(profile.uid)
@@ -837,6 +839,12 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         testId="progress-screen-header"
         title="Progreso"
         subtitle="Tu constancia, fuerza, cuerpo y hábitos en un solo lugar."
+      />
+
+      <OfflineBanner
+        isOnline={isOnline}
+        testId="progress-offline-banner"
+        message="Estás sin conexión. Puedes consultar tu historial y gráficas guardadas; guardar nuevos chequeos o medidas requiere internet."
       />
 
       {/* Sticky Top Bar: 5 Horizontally Scrollable Tabs + Global Period Selector */}

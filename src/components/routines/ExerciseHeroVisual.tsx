@@ -62,7 +62,7 @@ export const ExerciseHeroVisual: React.FC<ExerciseHeroVisualProps> = ({
       {/* Top row: primary muscle readout + floating Ver técnica button */}
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="min-w-0">
-          <p className="text-xs font-bold text-[#F04E23] truncate">
+          <p className="text-xs font-bold text-[var(--alba-accent)] truncate">
             {primaryLabels || muscleGroup}
           </p>
           {!compact && highlights.secondary.length > 0 && (
@@ -80,9 +80,9 @@ export const ExerciseHeroVisual: React.FC<ExerciseHeroVisualProps> = ({
           <button
             type="button"
             onClick={onOpenTechnique}
-            className="min-h-[44px] px-3.5 rounded-[var(--alba-radius-pill)] bg-[var(--alba-surface)] border border-[var(--alba-hairline-strong)] shadow-xs text-xs font-bold text-[var(--alba-ink)] hover:border-[#F04E23]/60 hover:text-[#F04E23] inline-flex items-center gap-1.5 transition-colors shrink-0"
+            className="min-h-[44px] px-3.5 rounded-[var(--alba-radius-pill)] bg-[var(--alba-surface)] border border-[var(--alba-hairline-strong)] shadow-xs text-xs font-bold text-[var(--alba-ink)] hover:border-[var(--alba-accent)]/60 hover:text-[var(--alba-accent)] inline-flex items-center gap-1.5 transition-colors shrink-0"
           >
-            <Play className="w-3.5 h-3.5 fill-current text-[#F04E23]" />
+            <Play className="w-3.5 h-3.5 fill-current text-[var(--alba-accent)]" />
             <span>{techniqueButtonLabel}</span>
           </button>
         )}

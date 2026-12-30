@@ -192,14 +192,14 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                 }}
                 maxLength={80}
                 aria-label="Título de la sesión"
-                className="w-full rounded-xl border border-[var(--alba-hairline-strong)] bg-[#F4F4F2]/70 dark:bg-[#0A0C0F]/70 px-3 py-2 font-display text-base sm:text-lg font-extrabold text-[var(--alba-ink)]"
+                className="w-full rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] px-3 py-2 font-display text-base sm:text-lg font-extrabold text-[var(--alba-ink)]"
               />
               {onUpdateRoutineTitle && editableTitle.trim() !== routine.title && (
                 <button
                   type="button"
                   disabled={savingTitle}
                   onClick={() => void handleSaveTitle()}
-                  className="min-h-[42px] px-3 rounded-xl bg-[#111315] dark:bg-white text-white dark:text-[#111315] text-xs font-bold shrink-0"
+                  className="min-h-[44px] px-3 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] text-xs font-bold shrink-0"
                 >
                   {savingTitle ? '...' : 'Guardar'}
                 </button>
@@ -241,9 +241,9 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
               {formatWeightUnit(totalVolumeKg, weightUnit, 0)}
             </p>
           </div>
-          <div className="rounded-2xl bg-[#F04E23]/10 border border-[#F04E23]/25 p-3">
-            <p className="text-xs text-[#F04E23] font-semibold">Récords</p>
-            <p className="font-mono-num text-lg font-extrabold text-[#F04E23]">
+          <div className="rounded-2xl bg-[var(--alba-accent)]/10 border border-[var(--alba-accent)]/25 p-3">
+            <p className="text-xs text-[var(--alba-accent)] font-semibold">Récords</p>
+            <p className="font-mono-num text-lg font-extrabold text-[var(--alba-accent)]">
               {achievedPrs.length} PR
             </p>
           </div>
@@ -276,13 +276,13 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
 
         {/* Double Progression Suggestions */}
         {suggestions.length > 0 && (
-          <div className="rounded-2xl border border-[var(--alba-hairline)] bg-[#F4F4F2]/60 dark:bg-[#0A0C0F]/60 p-4 space-y-3">
+          <div className="rounded-2xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-extrabold text-[var(--alba-ink)] inline-flex items-center gap-1.5">
-                <TrendingUp className="w-4 h-4 text-[#F04E23]" />
+                <TrendingUp className="w-4 h-4 text-[var(--alba-accent)]" />
                 Doble Progresión para tu próxima sesión
               </p>
-              <Sparkles className="w-4 h-4 text-[#F04E23]" />
+              <Sparkles className="w-4 h-4 text-[var(--alba-accent)]" />
             </div>
             <div className="space-y-2">
               {suggestions.map((s) => {
@@ -304,7 +304,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                               [s.exerciseId]: e.target.checked,
                             }))
                           }
-                          className="mt-0.5 accent-[#F04E23]"
+                          className="mt-0.5 accent-[var(--alba-accent)]"
                         />
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-[var(--alba-ink)] truncate">
@@ -331,7 +331,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                                 [s.exerciseId]: Math.max(0, Number(e.target.value) || 0),
                               }))
                             }
-                            className="w-16 min-h-[34px] rounded-lg border border-[var(--alba-hairline-strong)] bg-transparent text-center text-xs font-mono-num font-bold"
+                            className="w-16 min-h-[44px] rounded-lg border border-[var(--alba-hairline-strong)] bg-transparent text-center text-xs font-mono-num font-bold"
                           />
                           <span className="text-xs text-zinc-500">kg</span>
                         </div>
@@ -347,7 +347,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                 type="button"
                 disabled={selectedCount === 0 || applyingProgression || progressionApplied}
                 onClick={() => void handleApplyProgression()}
-                className="w-full min-h-[44px] rounded-xl bg-[#F04E23] text-white text-xs font-extrabold disabled:opacity-50 hover:bg-[#D94017] transition-colors"
+                className="w-full min-h-[44px] rounded-xl bg-[var(--alba-accent)] text-white text-xs font-extrabold disabled:opacity-50 hover:bg-[var(--alba-accent-hover)] transition-colors"
               >
                 {progressionApplied
                   ? 'Progresión aplicada a la rutina'
@@ -362,7 +362,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
         {/* Smart Athletic Card Preview + Explicit Privacy Controls for Alba Social */}
         {onShareToCommunity && (
           <div className="space-y-3">
-            <div className="rounded-2xl border border-[var(--alba-hairline)] bg-[#F4F4F2]/70 dark:bg-[#0A0C0F]/70 p-3.5 space-y-2">
+            <div className="rounded-2xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] p-3.5 space-y-2">
               <p className="text-xs font-bold text-[var(--alba-ink)]">
                 Elige exactamente qué compartir (nada se publica en automático)
               </p>
@@ -372,7 +372,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                     type="checkbox"
                     checked={shareIncludeDuration}
                     onChange={(e) => setShareIncludeDuration(e.target.checked)}
-                    className="accent-[#F04E23]"
+                    className="accent-[var(--alba-accent)]"
                   />
                   <span>Duración</span>
                 </label>
@@ -381,7 +381,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                     type="checkbox"
                     checked={shareIncludeExercises}
                     onChange={(e) => setShareIncludeExercises(e.target.checked)}
-                    className="accent-[#F04E23]"
+                    className="accent-[var(--alba-accent)]"
                   />
                   <span>Ejercicios</span>
                 </label>
@@ -390,7 +390,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                     type="checkbox"
                     checked={shareIncludeVolume}
                     onChange={(e) => setShareIncludeVolume(e.target.checked)}
-                    className="accent-[#F04E23]"
+                    className="accent-[var(--alba-accent)]"
                   />
                   <span>Tonelaje ({formatWeightUnit(totalVolumeKg, weightUnit, 0)})</span>
                 </label>
@@ -400,7 +400,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                       type="checkbox"
                       checked={shareIncludePrs}
                       onChange={(e) => setShareIncludePrs(e.target.checked)}
-                      className="accent-[#F04E23]"
+                      className="accent-[var(--alba-accent)]"
                     />
                     <span>PRs ({achievedPrs.length})</span>
                   </label>
@@ -410,7 +410,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                     type="checkbox"
                     checked={shareIncludeProgression}
                     onChange={(e) => setShareIncludeProgression(e.target.checked)}
-                    className="accent-[#F04E23]"
+                    className="accent-[var(--alba-accent)]"
                   />
                   <span>Progresión</span>
                 </label>
@@ -419,7 +419,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
 
             <div className="alba-hero-surface rounded-2xl p-4 text-white space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#F04E23]">
+                <p className="text-xs font-semibold text-[var(--alba-accent)]">
                   Vista previa · Tarjeta Alba Social
                 </p>
                 <span className="font-mono-num text-xs text-zinc-400">
@@ -465,7 +465,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                   onClose();
                   onShareToCommunity(shareSummaryText);
                 }}
-                className="min-h-[44px] px-4 rounded-xl bg-[#F04E23] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#DC4118] transition-colors"
+                className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-accent)] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--alba-accent-hover)] transition-colors"
               >
                 <Share2 className="w-3.5 h-3.5" />
                 Compartir en Alba Social
@@ -480,7 +480,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                 }}
                 className="min-h-[44px] px-3.5 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold inline-flex items-center gap-1.5"
               >
-                <MessageSquare className="w-3.5 h-3.5 text-[#F04E23]" />
+                <MessageSquare className="w-3.5 h-3.5 text-[var(--alba-accent)]" />
                 Enviar por chat
               </button>
             )}
@@ -488,7 +488,7 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] px-5 rounded-xl bg-[#111315] dark:bg-white text-white dark:text-[#111315] text-xs font-extrabold"
+            className="min-h-[44px] px-5 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] text-xs font-extrabold"
           >
             Listo
           </button>

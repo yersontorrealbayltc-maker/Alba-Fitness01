@@ -50,7 +50,7 @@ export const AnatomyBiomechanicsLibraryPanel: React.FC = () => {
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-[#F04E23] inline-flex items-center gap-1.5">
+          <p className="text-xs font-semibold text-[var(--alba-accent)] inline-flex items-center gap-1.5">
             <BookOpen className="w-4 h-4" />
             Atlas Anatómico y Laboratorio Biomecánico Verificado
           </p>
@@ -78,9 +78,9 @@ export const AnatomyBiomechanicsLibraryPanel: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setSection(tab.id)}
-              className={`min-h-[40px] px-3 rounded-lg text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold transition-colors ${
                 section === tab.id
-                  ? 'bg-[#F04E23] text-white'
+                  ? 'bg-[var(--alba-accent)] text-white'
                   : 'text-[var(--alba-ink-muted)] hover:text-[var(--alba-ink)]'
               }`}
             >
@@ -123,9 +123,9 @@ export const AnatomyBiomechanicsLibraryPanel: React.FC = () => {
                 key={f.id}
                 type="button"
                 onClick={() => setAnatomyFilter(f.id)}
-                className={`min-h-[38px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
+                className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
                   anatomyFilter === f.id
-                    ? 'border-[#F04E23] bg-[#F04E23]/10 text-[#F04E23]'
+                    ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/10 text-[var(--alba-accent)]'
                     : 'border-[var(--alba-hairline-strong)] text-[var(--alba-ink-secondary)]'
                 }`}
               >
@@ -233,7 +233,7 @@ export const AnatomyBiomechanicsLibraryPanel: React.FC = () => {
             >
               <div className="flex items-center justify-between gap-2">
                 <h4 className="font-bold text-[var(--alba-ink)]">{p.variantName}</h4>
-                <span className="font-mono-num text-[#F04E23] shrink-0">
+                <span className="font-mono-num text-[var(--alba-accent)] shrink-0">
                   Cadena {p.kineticChain === 'closed' ? 'cerrada' : 'abierta'}
                 </span>
               </div>
@@ -287,7 +287,7 @@ export const AnatomyBiomechanicsLibraryPanel: React.FC = () => {
           {comparison ? (
             <div className="space-y-2.5">
               <p className="text-xs sm:text-sm font-semibold text-[var(--alba-ink)] flex items-start gap-2">
-                <GitCompare className="w-4 h-4 text-[#F04E23] shrink-0 mt-0.5" />
+                <GitCompare className="w-4 h-4 text-[var(--alba-accent)] shrink-0 mt-0.5" />
                 <span>{comparison.summary}</span>
               </p>
               <div className="space-y-2">
@@ -303,7 +303,7 @@ export const AnatomyBiomechanicsLibraryPanel: React.FC = () => {
                     <p className="text-[var(--alba-ink-secondary)]">
                       <strong>{comparison.variantB.variantName}:</strong> {d.variantB}
                     </p>
-                    <p className="text-[#F04E23] font-medium">{d.practicalTakeaway}</p>
+                    <p className="text-[var(--alba-accent)] font-medium">{d.practicalTakeaway}</p>
                   </div>
                 ))}
               </div>

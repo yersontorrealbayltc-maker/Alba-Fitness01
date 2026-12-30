@@ -1,5 +1,9 @@
 import { ExerciseLoadType, LiftMuscleGroup } from '../types';
 import { normalizeExerciseKey } from '../utils/fitnessUtils';
+import {
+  getStaticSkillStageById,
+  STATIC_SKILL_PROGRESSIONS,
+} from '../trainingEngine/staticSkillProgressions';
 
 export type MovementDiagramType =
   | 'squat'
@@ -1228,99 +1232,119 @@ export const EXERCISE_CATALOG: readonly ExerciseCatalogEntry[] = [
     regressions: ['Dominada explosiva al esternón', 'Transiciones negativas en barra baja'],
     sourceAttribution: 'Guía biomecánica Alba Movement · Transición tirón-empuje',
   },
-  {
-    id: 'cat-planche',
-    canonicalName: 'Planche progresiva (Lean / Tuck / Straddle / Pseudo Planche)',
-    aliases: ['planche lean', 'tuck planche', 'advanced tuck planche', 'straddle planche', 'full planche', 'pseudo planche push-ups', 'pseudo planche push ups', 'pseudo planche', 'planche'],
-    verified: true,
-    patternName: 'Empuje horizontal en protracción con brazos rectos (Planche)',
-    diagramType: 'planche',
-    muscleGroup: 'Hombros',
-    equipment: 'barra_fija_paralelas',
-    equipmentLabel: 'Suelo o Paralelas bajas',
-    difficulty: 'avanzado',
-    defaultLoadType: 'isometric',
-    primaryMusclesList: ['Hombros'],
-    secondaryMusclesList: ['Pecho', 'Core', 'Brazos'],
-    targetMuscles: 'Deltoides anterior, pectoral clavicular, serrato anterior y bíceps braquial (isométrico)',
-    primaryMuscles: 'Deltoides anterior y cintura escapular en protracción máxima',
-    stabilizerMuscles: 'Tendón distal del bíceps, serrato, core en retroversión y glúteos',
-    goalTags: ['calistenia', 'gimnasia', 'fuerza'],
-    setup: 'Manos firmes en suelo (dedos rotados 30–45° afuera) o paralelas neutras, codos bloqueados al 100% y escápulas protruidas.',
-    gripPlacement: 'En suelo gira dedos 30–45° hacia afuera para liberar tensión en muñecas; en paralelas agarre neutro firme empujando verticalmente.',
-    phases: {
-      preparacion: 'Activa retroversión pélvica (hollow) y protracción escapular antes de inclinar los hombros adelante.',
-      excentrica: 'Regresa despacio apoyando pies o bajando en Pseudo Planche sin doblar codos ni colapsar escápulas.',
-      tensionMaxima: 'Sostén la inclinación o suspensión con hombros claramente adelantados a las muñecas y codos rectos.',
-      concentrica: 'Empuja el soporte hacia abajo redondeando ligeramente la parte alta dorsal (protracción).',
-    },
-    steps: [
-      'Bloquea por completo ambos codos desde el primer segundo.',
-      'Empuja los hombros hacia adelante respecto a tus manos manteniendo escápulas protruidas.',
-      'Mantén glúteos y abdomen compactos evitando arquear la zona lumbar.',
-      'Detén la serie en cuanto los codos empiecen a doblarse o se hunda el pecho.',
-    ],
-    breathing: 'Respiración corta controlada manteniendo presión intraabdominal estable.',
-    mistakes: [
-      'Doblar ligeramente los codos para reducir la palanca del bíceps y deltoide.',
-      'Hundir los omóplatos juntándolos (retracción) o arquear la zona lumbar.',
-      'Saltarse Planche Lean y Tuck sólido intentando Full Planche sin base tendinosa.',
-    ],
-    jointSafetyCues: [
-      'Calienta muñecas y progresa gradualmente para proteger tendón distal del bíceps.',
-      'Usa paralelas si existe molestia en extensión de muñeca.',
-    ],
-    technicalCues: ['Codos 100% rectos', 'Protracción escapular', 'Hombros adelantados'],
-    progressions: ['Advanced Tuck Planche', 'Straddle Planche / Pseudo Planche Push-Ups'],
-    regressions: ['Planche Lean moderado', 'Frog Stand / Tuck Planche asistido con banda'],
-    sourceAttribution: 'Guía biomecánica Alba Movement · Habilidades de empuje brazos rectos',
-  },
-  {
-    id: 'cat-front-lever',
-    canonicalName: 'Front Lever progresivo y Raises en barra/anillas',
-    aliases: ['front lever progression', 'front lever raises', 'tuck front lever', 'straddle front lever', 'front lever'],
-    verified: true,
-    patternName: 'Tracción horizontal invertida con brazos rectos (Front Lever)',
-    diagramType: 'front_lever',
-    muscleGroup: 'Espalda',
-    equipment: 'barra_fija_paralelas',
-    equipmentLabel: 'Barra fija o Anillas',
-    difficulty: 'avanzado',
-    defaultLoadType: 'isometric',
-    primaryMusclesList: ['Espalda'],
-    secondaryMusclesList: ['Core', 'Brazos'],
-    targetMuscles: 'Dorsal ancho, redondo mayor, cabeza larga del tríceps y core en antiextensión',
-    primaryMuscles: 'Dorsal ancho y cintura escapular en depresión/retracción neutra',
-    stabilizerMuscles: 'Romboides, tríceps largo, recto abdominal y glúteos',
-    goalTags: ['calistenia', 'gimnasia', 'fuerza'],
-    setup: 'Cuelga con brazos totalmente rectos y agarre firme prono; deprime escápulas antes de elevar la cadera a horizontal.',
-    gripPlacement: 'Agarre prono completo al ancho de hombros (nudillos hacia arriba para bloquear mejor la extensión del dorsal y tríceps).',
-    phases: {
-      preparacion: 'Deprime los hombros lejos de las orejas desde el cuelgue activo.',
-      excentrica: 'Desciende de forma controlada en 2–3s (o en Front Lever Raises) manteniendo codos bloqueados.',
-      tensionMaxima: 'Sostén el torso paralelo al suelo en la variante acorde a tu nivel sin elevar caderas de más.',
-      concentrica: 'Presiona la barra hacia tus muslos con brazos estirados hasta alinear torso horizontal.',
-    },
-    steps: [
-      'Mantén los brazos 100% extendidos sin flexionar codos.',
-      'Empuja hacia abajo contra la barra como si quisieras llevarla hacia tu cadera.',
-      'Conserva el torso horizontal sin redondear ni hiperextender la zona lumbar.',
-      'Mantén 1–2s en reserva para cuidar calidad postural.',
-    ],
-    breathing: 'Respiración corta constante con faja abdominal activada.',
-    mistakes: [
-      'Doblar los codos convirtiendo el lever en una dominada parcial.',
-      'Dejar subir los hombros hacia las orejas perdiendo depresión escapular.',
-      'Cadera caída por debajo de la horizontal en palancas demasiado largas.',
-    ],
-    jointSafetyCues: [
-      'Evita progresar de palanca hasta sostener >= 10s limpios en la etapa previa.',
-    ],
-    technicalCues: ['Brazos rectos', 'Torso horizontal', 'Empujar barra abajo'],
-    progressions: ['One Leg / Half Lay Front Lever', 'Front Lever Raises / Pulls'],
-    regressions: ['Tuck Front Lever', 'Front Lever asistido con banda elástica'],
-    sourceAttribution: 'Guía biomecánica Alba Movement · Tracción horizontal en suspensión',
-  },
+  ...(['skill_full_planche', 'skill_front_lever'] as const).flatMap((skillId): ExerciseCatalogEntry[] => {
+    const spec = STATIC_SKILL_PROGRESSIONS[skillId];
+    const isPlanche = skillId === 'skill_full_planche';
+    const stageEntries: ExerciseCatalogEntry[] = spec.stages.map((stage) => {
+      const nextStage = spec.stages.find((s) => s.exerciseId === stage.progressionOf);
+      const prevStage = spec.stages.find((s) => s.exerciseId === stage.regressionOf);
+      const altNames = (stage.alternativeStageIds || [])
+        .map((id) => getStaticSkillStageById(id)?.name)
+        .filter((n): n is string => Boolean(n));
+      return {
+        id: stage.catalogId,
+        canonicalName: stage.name,
+        aliases: [...stage.aliases],
+        verified: true,
+        patternName: stage.movementPattern,
+        diagramType: isPlanche ? 'planche' : 'front_lever',
+        muscleGroup: spec.muscleGroup,
+        equipment: 'barra_fija_paralelas',
+        equipmentLabel: stage.equipmentLabel,
+        difficulty:
+          stage.difficulty === 'beginner'
+            ? 'principiante'
+            : stage.difficulty === 'intermediate'
+              ? 'intermedio'
+              : 'avanzado',
+        defaultLoadType: 'isometric',
+        primaryMusclesList: [spec.muscleGroup],
+        secondaryMusclesList: [...spec.secondaryMuscles],
+        targetMuscles: isPlanche
+          ? 'Deltoides anterior, pectoral clavicular, serrato anterior y bíceps braquial (isométrico)'
+          : 'Dorsal ancho, redondo mayor, cabeza larga del tríceps y core en antiextensión',
+        primaryMuscles: isPlanche
+          ? 'Deltoides anterior y cintura escapular en protracción máxima'
+          : 'Dorsal ancho y cintura escapular en depresión/retracción neutra',
+        stabilizerMuscles: isPlanche
+          ? 'Tendón distal del bíceps, serrato, core en retroversión y glúteos'
+          : 'Romboides, tríceps largo, recto abdominal y glúteos',
+        goalTags: ['calistenia', 'gimnasia', 'fuerza'],
+        setup: stage.technicalCues.join('. '),
+        gripPlacement: isPlanche
+          ? 'En suelo gira dedos 30–45° hacia afuera; en paralelas agarre neutro firme empujando verticalmente.'
+          : 'Agarre prono completo al ancho de hombros (o neutro en anillas) con brazos 100% rectos.',
+        phases: {
+          preparacion: stage.prerequisites.join(' '),
+          excentrica: `Regresión segura: ${stage.regression}`,
+          tensionMaxima: stage.movementIntent,
+          concentrica: stage.advancementCriteria[0] || stage.holdSecondsTarget,
+        },
+        steps: [...stage.technicalCues, ...stage.advancementCriteria],
+        breathing: 'Respiración corta controlada manteniendo presión intraabdominal estable.',
+        mistakes: [...stage.commonMistakes],
+        jointSafetyCues: [stage.jointPainWarning],
+        technicalCues: [...stage.technicalCues],
+        progressions: [
+          ...(nextStage ? [nextStage.name] : []),
+          ...(altNames.length > 0 ? [`Caminos alternativos: ${altNames.join(' / ')}`] : []),
+        ],
+        regressions: [prevStage ? prevStage.name : stage.regression],
+        sourceAttribution: `Fuente única Alba Fitness · ${spec.shortName} (${stage.id})`,
+      };
+    });
+    const firstStage = spec.stages[0];
+    const legacyEntry: ExerciseCatalogEntry = {
+      id: spec.legacyCatalogId,
+      canonicalName: isPlanche
+        ? 'Planche progresiva (Lean / Tuck / Adv. Tuck / One-Leg / Straddle / Half-Lay / Full)'
+        : 'Front Lever progresivo (Tuck / Adv. Tuck / One-Leg / Half-Lay / Straddle / Full)',
+      aliases: isPlanche
+        ? ['planche', 'pseudo planche push-ups', 'pseudo planche push ups', 'pseudo planche']
+        : ['front lever', 'front lever progression', 'front lever raises'],
+      verified: true,
+      patternName: isPlanche
+        ? 'Empuje horizontal en protracción con brazos rectos (Planche)'
+        : 'Tracción horizontal invertida con brazos rectos (Front Lever)',
+      diagramType: isPlanche ? 'planche' : 'front_lever',
+      muscleGroup: spec.muscleGroup,
+      equipment: 'barra_fija_paralelas',
+      equipmentLabel: firstStage.equipmentLabel,
+      difficulty: 'avanzado',
+      defaultLoadType: 'isometric',
+      primaryMusclesList: [spec.muscleGroup],
+      secondaryMusclesList: [...spec.secondaryMuscles],
+      targetMuscles: isPlanche
+        ? 'Deltoides anterior, pectoral clavicular, serrato anterior y bíceps braquial (isométrico)'
+        : 'Dorsal ancho, redondo mayor, cabeza larga del tríceps y core en antiextensión',
+      primaryMuscles: isPlanche
+        ? 'Deltoides anterior y cintura escapular en protracción máxima'
+        : 'Dorsal ancho y cintura escapular en depresión/retracción neutra',
+      stabilizerMuscles: isPlanche
+        ? 'Tendón distal del bíceps, serrato, core en retroversión y glúteos'
+        : 'Romboides, tríceps largo, recto abdominal y glúteos',
+      goalTags: ['calistenia', 'gimnasia', 'fuerza'],
+      setup: firstStage.technicalCues.join('. '),
+      gripPlacement: isPlanche
+        ? 'En suelo gira dedos 30–45° afuera; en paralelas agarre neutro firme.'
+        : 'Agarre prono al ancho de hombros con brazos completamente rectos.',
+      phases: {
+        preparacion: firstStage.prerequisites.join(' '),
+        excentrica: firstStage.regression,
+        tensionMaxima: firstStage.movementIntent,
+        concentrica: firstStage.advancementCriteria[0] || firstStage.holdSecondsTarget,
+      },
+      steps: [...firstStage.technicalCues],
+      breathing: 'Respiración corta controlada manteniendo presión intraabdominal estable.',
+      mistakes: [...firstStage.commonMistakes],
+      jointSafetyCues: [firstStage.jointPainWarning],
+      technicalCues: [...firstStage.technicalCues],
+      progressions: spec.stages.slice(1).map((s) => s.name),
+      regressions: [firstStage.regression],
+      sourceAttribution: `Fuente única Alba Fitness · Familia ${spec.shortName} (compatibilidad legacy)`,
+    };
+    return [...stageEntries, legacyEntry];
+  }),
   {
     id: 'cat-handstand',
     canonicalName: 'Pino pecho a la pared / Handstand',

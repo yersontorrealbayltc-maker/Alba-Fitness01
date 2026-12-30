@@ -171,6 +171,13 @@ export const MembershipModal: React.FC<MembershipModalProps> = ({
   const handleRedeemCode = async (rawCode: string) => {
     if (redeemInFlightRef.current) return;
     if (qrBotTrap.trim()) return;
+    if (!isOnline) {
+      setQrStatus({
+        type: 'err',
+        text: 'Estás sin conexión. Conéctate a internet para validar tu código QR Elite.',
+      });
+      return;
+    }
 
     const now = Date.now();
     if (qrCooldownUntil > now) {

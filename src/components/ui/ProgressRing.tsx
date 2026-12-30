@@ -42,9 +42,9 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
 
   const strokeColor =
     tone === 'teal'
-      ? '#14B88A'
+      ? ALBA_TOKENS.colors.semantic.success
       : tone === 'info'
-      ? ALBA_TOKENS.colors.semantic.info
+      ? ALBA_TOKENS.colors.brand.accent
       : tone === 'success' || clamped >= 100
       ? ALBA_TOKENS.colors.semantic.success
       : `url(#${gradientId})`;

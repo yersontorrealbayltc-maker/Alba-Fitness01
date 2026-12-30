@@ -21,6 +21,7 @@ async function startTestServer(
   options?: Parameters<typeof createAlbaApp>[0]
 ): Promise<TestServerHandle> {
   const adminSessionStamp = 1760000000;
+  const verifiedAtMs = Date.now() - 1_000;
   const app = await createAlbaApp({
     skipFrontendMiddleware: true,
     mfaStoreOverride: {
@@ -35,9 +36,9 @@ async function startTestServer(
             totpTagB64: 'dGVzdA==',
             biometricEnabled: false,
             requireOnSensitiveActions: true,
-            lastVerifiedAtMs: Date.now(),
+            lastVerifiedAtMs: verifiedAtMs,
             lastVerifiedSessionStamp: adminSessionStamp,
-            updatedAtMs: Date.now(),
+            updatedAtMs: verifiedAtMs,
           };
         }
         return null;

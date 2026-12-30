@@ -456,7 +456,7 @@ describe('Sección C — Escuchas Firestore acotadas por pestaña y compartidas'
       });
     }
 
-    expect(totalOnSnapshot).toBe(45);
+    expect(totalOnSnapshot).toBe(46);
     expect(unbounded).toEqual([]);
   });
 

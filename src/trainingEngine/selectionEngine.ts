@@ -9,6 +9,12 @@ import { validateProgramRequest } from './programValidator.js';
 import { selectRelevantResearch } from './researchKnowledgeBase.js';
 import { getSkillById, SKILL_MODALITY_LABELS } from './skillsCatalog.js';
 import { getSportById, type SportDefinition } from './sportsCatalog.js';
+import {
+  computeSafeIsometricHoldSeconds,
+  getStaticSkillExercisePrescriptionOverride,
+  isStaticSkillExerciseAppropriateForAssessment,
+  resolveStaticSkillPrescriptionPlan,
+} from './staticSkillProgressions.js';
 import type {
   EngineExerciseEntry,
   EquipmentCategoryId,
@@ -101,24 +107,8 @@ function isEntryStageAppropriateForAssessment(
   entry: EngineExerciseEntry,
   assessment: InitialCapacityAssessment
 ): boolean {
-  if (entry.id === 'ex-straddle-planche-band') {
-    return (
-      assessment.advTuckPlancheSeconds >= 6 ||
-      assessment.straddlePlancheSeconds > 0
-    );
-  }
-  if (entry.id === 'ex-tuck-planche-pushup') {
-    return (
-      assessment.tuckPlancheSeconds >= 6 ||
-      assessment.advTuckPlancheSeconds > 0
-    );
-  }
-  if (entry.id === 'ex-tuck-planche') {
-    return (
-      assessment.plancheLeanSeconds >= 10 ||
-      assessment.tuckPlancheSeconds > 0 ||
-      assessment.maxStrictDips >= 8
-    );
+  if (entry.skillId === 'skill_full_planche' || entry.skillId === 'skill_front_lever') {
+    return isStaticSkillExerciseAppropriateForAssessment(entry.id, assessment);
   }
   return true;
 }
@@ -160,11 +150,15 @@ function selectCandidatesForObjective(params: {
         isEntryStageAppropriateForAssessment(ex, effectiveAssessment)
     );
 
-    // Supplemental safe biomechanical matches for non-expanded skills (handstand, muscle up, flag, etc.)
+    // Supplemental safe biomechanical matches for non-expanded skills or true beginners with gated support
     const bridgeExtras =
-      objective.targetSkillId === 'skill_full_planche' && skillSpecific.length <= 1
+      objective.targetSkillId === 'skill_full_planche' && skillSpecific.length <= 2
         ? allCompatible.filter(
             (ex) => ex.id === 'ex-gym-wrist-prep' || ex.id === 'ex-hollow-hold'
+          )
+        : objective.targetSkillId === 'skill_front_lever' && skillSpecific.length <= 2
+        ? allCompatible.filter(
+            (ex) => ex.id === 'ex-scap-pullup' || ex.id === 'ex-hollow-hold'
           )
         : objective.targetSkillId === 'skill_handstand'
         ? allCompatible.filter(
@@ -333,6 +327,18 @@ function selectCandidatesForObjective(params: {
     }
   }
 
+  // Exclude Olympic lifts and overhead squat from general gym (hypertrophy / strength) plans
+  if (objective.disciplineId === 'hypertrophy' || objective.disciplineId === 'strength') {
+    const olympicOrOverheadSquatRe =
+      /\b(arrancada|snatch|cargada|clean|envi[oó]n|jerk|sentadilla\s+overhead|overhead\s+squat)\b/i;
+    const generalGymSafe = disciplinePool.filter(
+      (ex) => !olympicOrOverheadSquatRe.test(ex.name) && !olympicOrOverheadSquatRe.test(ex.id)
+    );
+    if (generalGymSafe.length > 0) {
+      disciplinePool = generalGymSafe;
+    }
+  }
+
   // Hypertrophy specialization or explicit targetMuscleFocus: avoid unrelated filler (e.g. Legs when focused on Chest)
   const focusMuscle =
     req.targetMuscleFocus ||
@@ -413,6 +419,23 @@ function scoreCandidateForSession(params: {
 
   if (objective.targetSkillId) {
     if (ex.skillId === objective.targetSkillId) score += 45;
+    if (
+      objective.targetSkillId === 'skill_full_planche' ||
+      objective.targetSkillId === 'skill_front_lever'
+    ) {
+      const staticPlan = resolveStaticSkillPrescriptionPlan(
+        objective.targetSkillId,
+        effectiveAssessment
+      );
+      if (ex.id === staticPlan.mainStage.exerciseId) {
+        score += 80;
+      } else if (
+        staticPlan.nextStageAssisted &&
+        ex.id === staticPlan.nextStageAssisted.exerciseId
+      ) {
+        score += 42;
+      }
+    }
     if (stepName && ex.name.toLowerCase().includes(stepName.split(' ')[0].toLowerCase())) {
       score += 18;
     }
@@ -554,19 +577,50 @@ function buildExerciseItemFromEntry(
   sessionIndex: number
 ): ExerciseItem {
   const isFirstTwo = index < 2;
-  const sets = isFirstTwo
-    ? prescription.primarySetsPerExercise
-    : prescription.accessorySetsPerExercise;
+  const staticOverride = getStaticSkillExercisePrescriptionOverride(
+    entry.id,
+    effectiveAssessment
+  );
+
+  const sets =
+    staticOverride?.sets ??
+    (isFirstTwo
+      ? prescription.primarySetsPerExercise
+      : prescription.accessorySetsPerExercise);
 
   let weightKg = 0;
   let addedLoadKg: number | undefined;
-  let reps = isFirstTwo ? prescription.primaryRepRange : prescription.accessoryRepRange;
-  let holdSeconds = entry.defaultHoldSeconds;
+  const rawPrimaryReps = prescription.primaryRepRange;
+  const primaryIsSeconds = /^\d+(?:\s*-\s*\d+)?\s*s$/i.test(rawPrimaryReps.trim());
+  let reps = isFirstTwo
+    ? primaryIsSeconds
+      ? entry.defaultReps || prescription.accessoryRepRange
+      : rawPrimaryReps
+    : entry.defaultReps || prescription.accessoryRepRange;
+  let holdSeconds = entry.loadType === 'isometric' ? entry.defaultHoldSeconds : undefined;
 
-  if (entry.loadType === 'isometric') {
-    holdSeconds = entry.defaultHoldSeconds || prescription.isometricHoldSeconds;
+  if (staticOverride) {
+    holdSeconds = staticOverride.holdSeconds;
+    reps = staticOverride.reps;
+  } else if (entry.loadType === 'isometric') {
+    if (entry.id === 'ex-hollow-hold' && effectiveAssessment.hollowBodySeconds > 0) {
+      holdSeconds = computeSafeIsometricHoldSeconds(effectiveAssessment.hollowBodySeconds);
+    } else {
+      holdSeconds = entry.defaultHoldSeconds || prescription.isometricHoldSeconds;
+    }
     reps = `${holdSeconds}s`;
-  } else if (entry.loadType === 'weighted_bodyweight') {
+  } else {
+    // Dynamic, negative, and rep-based accessory exercises MUST ALWAYS use repetitions, never seconds
+    holdSeconds = undefined;
+    if (/^\d+(?:\s*-\s*\d+)?\s*s$/i.test(reps.trim())) {
+      reps =
+        entry.defaultReps && !/^\d+(?:\s*-\s*\d+)?\s*s$/i.test(entry.defaultReps.trim())
+          ? entry.defaultReps
+          : '6-10';
+    }
+  }
+
+  if (entry.loadType === 'weighted_bodyweight') {
     const baseAdded =
       entry.muscleGroup === 'Espalda'
         ? effectiveAssessment.weightedPullUpMaxAddedKg
@@ -602,14 +656,21 @@ function buildExerciseItemFromEntry(
   const allowIntensifierOnThis =
     !isFirstTwo &&
     canApplyIntensificationToExercise(entry, prescription.intensificationRecommendation);
-  const baseNote = allowIntensifierOnThis
-    ? `${entry.movementIntent} · Opción última serie: ${prescription.intensificationRecommendation.label}`
+  const intentWithOverride = staticOverride?.noteSuffix
+    ? `${staticOverride.noteSuffix} · ${entry.movementIntent}`
     : entry.movementIntent;
+  const baseNote = allowIntensifierOnThis
+    ? `${intentWithOverride} · Opción última serie: ${prescription.intensificationRecommendation.label}`
+    : intentWithOverride;
   const tempoNote = (
     entry.requiresSupervision ? `Supervisión requerida · ${baseNote}` : baseNote
   ).slice(0, 120);
 
-  const servedCapability = buildServedCapabilityLabel(entry, objective);
+  const servedCapability = staticOverride?.isNextStageAssistedAttempt
+    ? `${objective.shortLabel} · Intentos cortos asistidos`
+    : staticOverride?.isAssistedRegression
+      ? `${objective.shortLabel} · Regresión asistida`
+      : buildServedCapabilityLabel(entry, objective);
   const selectionReason = `[${objective.shortLabel}] ${entry.movementPattern}: ${entry.targetCapability}`.slice(
     0,
     140
@@ -617,7 +678,7 @@ function buildExerciseItemFromEntry(
 
   return {
     id: `ex-${sessionIndex + 1}-${index + 1}`,
-    name: entry.name,
+    name: staticOverride?.name || entry.name,
     muscleGroup: entry.muscleGroup,
     sets,
     reps: reps.slice(0, 20),

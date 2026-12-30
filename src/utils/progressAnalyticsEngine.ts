@@ -11,6 +11,10 @@ import type {
 } from '../types';
 import type { MicronutrientSummaryItem } from '../types/futureIntegrations';
 import {
+  resolveConservativeStaticSkillStageIndex,
+  STATIC_SKILL_PROGRESSIONS,
+} from '../trainingEngine/staticSkillProgressions';
+import {
   formatReadableDateEs,
   getCurrentWeekDates,
   getTodayKey,
@@ -592,29 +596,29 @@ interface SkillBlueprint {
 const CALISTHENICS_SKILL_BLUEPRINTS: SkillBlueprint[] = [
   {
     id: 'planche',
-    name: 'Planche',
+    name: STATIC_SKILL_PROGRESSIONS.skill_full_planche.shortName,
     metricMode: 'hold',
     keywords: ['planche', 'frog stand', 'pseudo planche'],
-    stages: [
-      { label: 'Planche Lean / Frog', regex: /lean|frog|pseudo/i },
-      { label: 'Tuck Planche', regex: /tuck planche/i },
-      { label: 'Adv. Tuck Planche', regex: /adv.*tuck|advanced tuck/i },
-      { label: 'Straddle Planche', regex: /straddle/i },
-      { label: 'Full Planche', regex: /full planche/i },
-    ],
+    stages: STATIC_SKILL_PROGRESSIONS.skill_full_planche.stages.map((stage) => ({
+      label: stage.shortLabel,
+      regex: new RegExp(
+        stage.aliases.map((a) => a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'),
+        'i'
+      ),
+    })),
   },
   {
     id: 'front_lever',
-    name: 'Front Lever',
+    name: STATIC_SKILL_PROGRESSIONS.skill_front_lever.shortName,
     metricMode: 'hold',
-    keywords: ['front lever', 'tuck front', 'adv front', 'straddle front'],
-    stages: [
-      { label: 'Tuck Front Lever', regex: /tuck/i },
-      { label: 'Adv. Tuck Front Lever', regex: /adv|advanced/i },
-      { label: 'One-Leg / Half Lay', regex: /one.?leg|una pierna|half lay/i },
-      { label: 'Straddle Front Lever', regex: /straddle/i },
-      { label: 'Full Front Lever', regex: /full/i },
-    ],
+    keywords: ['front lever', 'tuck front', 'adv front', 'straddle front', 'half lay front', 'one leg front'],
+    stages: STATIC_SKILL_PROGRESSIONS.skill_front_lever.stages.map((stage) => ({
+      label: stage.shortLabel,
+      regex: new RegExp(
+        stage.aliases.map((a) => a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'),
+        'i'
+      ),
+    })),
   },
   {
     id: 'handstand',
@@ -670,6 +674,12 @@ const CALISTHENICS_SKILL_BLUEPRINTS: SkillBlueprint[] = [
 ];
 
 function detectStageIndex(blueprint: SkillBlueprint, text: string): number {
+  if (blueprint.id === 'planche') {
+    return resolveConservativeStaticSkillStageIndex('skill_full_planche', text);
+  }
+  if (blueprint.id === 'front_lever') {
+    return resolveConservativeStaticSkillStageIndex('skill_front_lever', text);
+  }
   let detected = 0;
   for (let idx = 0; idx < blueprint.stages.length; idx += 1) {
     if (blueprint.stages[idx].regex.test(text)) {

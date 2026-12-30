@@ -1,4 +1,5 @@
 import React from 'react';
+import { ALBA_TOKENS } from '../../design/tokens';
 import {
   MUSCLE_REGION_LABELS,
   MuscleRegionId,
@@ -21,7 +22,7 @@ export interface MuscleMapSvgProps {
 
 const DEFAULT_INACTIVE_FILL = 'rgba(130, 138, 150, 0.24)';
 const DEFAULT_BODY_OUTLINE = 'rgba(130, 138, 150, 0.14)';
-const PRIMARY_FILL = '#F04E23';
+const PRIMARY_FILL = ALBA_TOKENS.colors.brand.accent;
 const SECONDARY_FILL = 'rgba(240, 78, 35, 0.28)';
 
 const LEG_FRONT_MUSCLES: MuscleRegionId[] = ['cuadriceps', 'aductores'];

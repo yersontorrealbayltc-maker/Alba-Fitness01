@@ -23,7 +23,8 @@ import {
   requestNotificationPermission,
   sendDeviceNotification,
 } from '../utils/notifications';
-import { Button, Card } from './ui';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { Button, Card, OfflineBanner } from './ui';
 
 const DEFAULT_PREFS: NotificationPreferences = {
   workouts: true,
@@ -86,6 +87,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
   onDeleteNotification,
   onGoToCalendar,
 }) => {
+  const isOnline = useOnlineStatus();
   const [permission, setPermission] = useState<NotificationPermissionState>(() =>
     getNotificationPermission()
   );
@@ -284,6 +286,11 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
 
   return (
     <div className="space-y-6">
+      <OfflineBanner
+        isOnline={isOnline}
+        testId="notifications-offline-banner"
+        message="Estás sin conexión. Puedes revisar tus alertas guardadas; guardar preferencias o marcar cambios requiere internet."
+      />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <Card as="section" padding="lg" className="lg:col-span-7 flex flex-col justify-between gap-6">
           <div className="space-y-2.5">

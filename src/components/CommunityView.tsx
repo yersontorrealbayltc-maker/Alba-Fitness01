@@ -71,6 +71,7 @@ import { CATEGORY_LABELS, SocialPostCard } from './SocialPostCard';
 import { StoriesBarAndViewer } from './StoriesBarAndViewer';
 import { SocialAvatar, VerifiedBadge } from './VerifiedBadge';
 import { AthleticCommunityHub } from './social/AthleticCommunityHub';
+import { CommunityStatusBanner } from './social/CommunityStatusBanner';
 
 const ScienceStudiesSection = lazy(() =>
   import('./ScienceStudiesSection').then((m) => ({
@@ -796,6 +797,10 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
   };
 
   const handleTogglePin = async (postId: string, nextPinned: boolean) => {
+    if (!isOnline) {
+      setActionError('Estás sin conexión. Conéctate a internet para fijar o desfijar publicaciones.');
+      return;
+    }
     setActionError('');
     try {
       await togglePinCommunityPost(postId, nextPinned);
@@ -805,6 +810,10 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
   };
 
   const handleDeletePost = async (postId: string) => {
+    if (!isOnline) {
+      setActionError('Estás sin conexión. Conéctate a internet para eliminar la publicación.');
+      return;
+    }
     setActionError('');
     try {
       await deleteCommunityPost(postId);
@@ -815,6 +824,10 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
 
   const handleToggleFollow = async (targetUid: string, currentlyFollowing: boolean) => {
     if (followBusyUid || targetUid === profile.uid) return;
+    if (!isOnline) {
+      setActionError('Estás sin conexión. Conéctate a internet para actualizar a quién sigues.');
+      return;
+    }
     setActionError('');
     setFollowBusyUid(targetUid);
     try {
@@ -983,6 +996,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
       onTouchEnd={handleTouchEnd}
       className="space-y-5 relative"
     >
+      <CommunityStatusBanner isOnline={isOnline} />
       {/* Stretchy Pull-to-Refresh Indicator (Point 8) */}
       <AnimatePresence>
         {(pullDistance > 6 || refreshingActive || refreshStatusMessage) && (

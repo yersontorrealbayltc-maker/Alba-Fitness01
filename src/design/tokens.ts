@@ -1,10 +1,10 @@
 /**
- * Alba Fitness — Sistema de Diseño (Etapa 1)
+ * Alba Fitness — Sistema de Diseño (Fase 2)
  *
- * Única fuente de verdad para colores, espaciado, radios, sombras,
- * tipografía (mínimo 12 px) y objetivos táctiles (botones >= 48 px).
- * El acento naranja #F04E23 se reserva exclusivamente para acciones
- * principales y datos clave.
+ * Única fuente de verdad para colores, fondos, texto, semántica,
+ * tipografía (máximo 5 tamaños, mínimo 12 px), objetivos táctiles (>= 44 px,
+ * botones estándar 48 px) y animaciones (150–300 ms respetando reducir movimiento).
+ * El naranja #F04E23 es el único color de acción principal.
  */
 
 export const ALBA_TOKENS = {
@@ -12,41 +12,55 @@ export const ALBA_TOKENS = {
     brand: {
       accent: '#F04E23',
       accentHover: '#DC4118',
-      accentSoftLight: 'rgba(240, 78, 35, 0.10)',
-      accentSoftDark: 'rgba(240, 78, 35, 0.16)',
+      accentSoftLight: 'rgba(240, 78, 35, 0.12)',
+      accentSoftDark: 'rgba(240, 78, 35, 0.18)',
       onAccent: '#FFFFFF',
     },
     light: {
-      canvas: '#F5F5F3',
+      // 4 fondos
+      canvas: '#F7F7F8',
       surface: '#FFFFFF',
-      surfaceSubtle: '#F0F0EC',
-      ink: '#0F1115',
-      inkSecondary: '#3E4450',
-      inkMuted: '#5A606B',
-      border: 'rgba(15, 17, 21, 0.08)',
-      borderStrong: 'rgba(15, 17, 21, 0.15)',
-      ringTrack: 'rgba(15, 17, 21, 0.09)',
+      surfaceSubtle: '#F4F4F5',
+      surfaceElevated: '#141418',
+      // 3 colores de texto
+      ink: '#09090B',
+      inkSecondary: '#3F3F46',
+      inkMuted: '#52525B',
+      // Bordes y pistas
+      border: 'rgba(24, 24, 27, 0.09)',
+      borderStrong: 'rgba(24, 24, 27, 0.16)',
+      ringTrack: 'rgba(24, 24, 27, 0.09)',
+      // Semánticos (éxito, aviso, error)
+      success: '#15803D',
+      warning: '#B45309',
+      danger: '#B91C1C',
     },
     dark: {
-      canvas: '#090B0E',
-      surface: '#12151B',
-      surfaceSubtle: '#181C24',
-      ink: '#F5F7FA',
-      inkSecondary: '#D1D6DF',
-      inkMuted: '#98A0AC',
+      // 4 fondos
+      canvas: '#09090B',
+      surface: '#121215',
+      surfaceSubtle: '#18181B',
+      surfaceElevated: '#1C1C22',
+      // 3 colores de texto
+      ink: '#FAFAFA',
+      inkSecondary: '#D4D4D8',
+      inkMuted: '#A1A1AA',
+      // Bordes y pistas
       border: 'rgba(255, 255, 255, 0.09)',
       borderStrong: 'rgba(255, 255, 255, 0.16)',
-      ringTrack: 'rgba(255, 255, 255, 0.12)',
+      ringTrack: 'rgba(255, 255, 255, 0.11)',
+      // Semánticos (éxito, aviso, error)
+      success: '#4ADE80',
+      warning: '#FBBF24',
+      danger: '#F87171',
     },
     semantic: {
-      success: '#16A34A',
-      successDark: '#34D399',
-      warning: '#D97706',
+      success: '#15803D',
+      successDark: '#4ADE80',
+      warning: '#B45309',
       warningDark: '#FBBF24',
-      danger: '#DC2626',
+      danger: '#B91C1C',
       dangerDark: '#F87171',
-      info: '#0284C7',
-      infoDark: '#38BDF8',
     },
   },
   spacing: {
@@ -55,20 +69,19 @@ export const ALBA_TOKENS = {
     md: '16px',
     lg: '24px',
     xl: '32px',
-    '2xl': '40px',
   },
   radii: {
     sm: '12px',
     md: '16px',
-    lg: '24px',
+    lg: '22px',
     xl: '28px',
     full: '9999px',
   },
   shadows: {
     none: 'none',
-    cardLight: '0 1px 2px rgba(15, 17, 21, 0.03), 0 10px 28px -20px rgba(15, 17, 21, 0.14)',
-    cardDark: 'inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 36px -24px rgba(0, 0, 0, 0.78)',
-    subtleLight: '0 1px 2px rgba(15, 17, 21, 0.04)',
+    cardLight: '0 1px 2px rgba(9, 9, 11, 0.04), 0 12px 30px -22px rgba(9, 9, 11, 0.16)',
+    cardDark: 'inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 18px 40px -24px rgba(0, 0, 0, 0.82)',
+    subtleLight: '0 1px 2px rgba(9, 9, 11, 0.04)',
     subtleDark: '0 2px 8px rgba(0, 0, 0, 0.35)',
   },
   typography: {
@@ -76,25 +89,34 @@ export const ALBA_TOKENS = {
     fontSans: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
     fontMono: "'JetBrains Mono', ui-monospace, monospace",
     minPx: 12,
+    // Máximo 5 tamaños de letra, ninguno menor de 12 px
     sizes: {
       xs: '12px',
       sm: '14px',
       base: '16px',
       lg: '20px',
-      xl: '24px',
-      metric: '32px',
-      hero: '36px',
+      xl: '28px',
     },
     lineHeights: {
-      tight: '1.12',
+      tight: '1.15',
       snug: '1.3',
       normal: '1.5',
     },
   },
   touch: {
+    minTouchTargetPx: 44,
     minButtonHeightPx: 48,
     minButtonHeight: '48px',
     listItemMinHeight: '56px',
+  },
+  motion: {
+    fastMs: 150,
+    normalMs: 220,
+    slowMs: 280,
+    fastSec: 0.15,
+    normalSec: 0.22,
+    slowSec: 0.28,
+    reducedSec: 0.01,
   },
 } as const;
 
@@ -105,17 +127,27 @@ export type AlbaTokens = typeof ALBA_TOKENS;
  * de src/index.css para mantener coherencia visual entre modo claro y oscuro.
  */
 export const ALBA_CLASSES = {
+  surfaceCanvas: 'bg-[var(--alba-canvas)]',
   surfaceCard:
     'bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)]',
   surfaceSubtle:
     'bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline)] rounded-[var(--alba-radius-lg)]',
   surfaceElevatedDark:
-    'bg-[#11141B] text-[#F5F7FA] border border-white/10 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.65)] rounded-[var(--alba-radius-lg)]',
+    'bg-[var(--alba-surface-elevated)] text-[#FAFAFA] border border-white/10 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.65)] rounded-[var(--alba-radius-lg)]',
   textPrimary: 'text-[var(--alba-ink)]',
   textSecondary: 'text-[var(--alba-ink-secondary)]',
   textMuted: 'text-[var(--alba-ink-muted)]',
-  textAccent: 'text-[#F04E23]',
+  textAccent: 'text-[var(--alba-accent)]',
+  bgAccent: 'bg-[var(--alba-accent)]',
+  bgAccentSoft: 'bg-[var(--alba-accent-soft)]',
+  statusOkBanner:
+    'rounded-[var(--alba-radius-md)] border border-[var(--alba-status-ok)]/30 bg-[var(--alba-status-ok-bg)] text-[var(--alba-status-ok)]',
+  statusWarnBanner:
+    'rounded-[var(--alba-radius-md)] border border-[var(--alba-status-warn)]/35 bg-[var(--alba-status-warn-bg)] text-[var(--alba-status-warn)]',
+  statusDangerBanner:
+    'rounded-[var(--alba-radius-md)] border border-[var(--alba-status-danger)]/35 bg-[var(--alba-status-danger-bg)] text-[var(--alba-status-danger)]',
   hairlineDivider: 'divide-y divide-[var(--alba-hairline)]',
   touchTarget: 'min-h-[48px]',
+  touchTargetCompact: 'min-h-[44px]',
   textMin: 'text-xs', // 12px mínimo estricto
 } as const;
