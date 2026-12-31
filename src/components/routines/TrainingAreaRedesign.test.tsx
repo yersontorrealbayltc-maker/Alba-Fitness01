@@ -272,7 +272,7 @@ describe('Rediseño Área de Entrenamiento Alba', () => {
     }
   });
 
-  it('RoutinesView permite deslizar el carrusel, abrir cualquier tarjeta como pantalla única y volver al menú de Entrenamiento', () => {
+  it('RoutinesView ofrece 4 pestañas directas (Hoy, Mi plan, Ejercicios, Historial), botón único Crear plan y temporizadores en Hoy', () => {
     const baseProps = {
       profile: TEST_PROFILE,
       routines: SAMPLE_ROUTINES,
@@ -288,63 +288,40 @@ describe('Rediseño Área de Entrenamiento Alba', () => {
 
     const { rerender } = render(<RoutinesView {...baseProps} explorerResetSignal={0} />);
 
-    // Vista inicial: carrusel fluido SIN renderizar Hoy ni otras secciones debajo
-    expect(screen.getByTestId('training-explorer-pill-nav')).toBeTruthy();
-    expect(screen.getByTestId('explorer-pill-scroll-track')).toBeTruthy();
-    expect(screen.queryByTestId('training-exclusive-area')).toBeNull();
-    expect(screen.queryByTestId('wod-progress-ring')).toBeNull();
+    // Vista inicial: 4 pestañas directas abriendo en Hoy con botón grande principal
+    expect(screen.getByTestId('training-4tab-bar')).toBeTruthy();
+    expect(screen.getByTestId('training-today-tab')).toBeTruthy();
+    expect(screen.getByTestId('today-primary-cta')).toBeTruthy();
 
-    // Centrar Temporizadores usando el indicador y abrir su pantalla individual
-    fireEvent.click(screen.getByTestId('explorer-dot-timers'));
-    expect(screen.getByTestId('explorer-pill-timers').getAttribute('data-centered')).toBe('true');
-    fireEvent.click(screen.getByTestId('explorer-pill-timers'));
-    expect(screen.queryByTestId('training-explorer-pill-nav')).toBeNull();
-    expect(screen.getByTestId('training-exclusive-area').getAttribute('data-active-section')).toBe(
-      'timers'
-    );
-    expect(screen.getByTestId('training-exclusive-header').textContent).toMatch(
-      /Temporizadores de entrenamiento/i
-    );
+    // Temporizadores como herramienta desplegable directamente en Hoy
+    expect(screen.queryByTestId('wod-progress-ring')).toBeNull();
+    fireEvent.click(screen.getByTestId('today-toggle-timers-btn'));
+    expect(screen.getByTestId('today-timers-drawer')).toBeTruthy();
     expect(screen.getByTestId('wod-progress-ring')).toBeTruthy();
-    expect(screen.queryByText(/Biblioteca de ejercicios y fichas técnicas/i)).toBeNull();
 
-    // Volver al carrusel desde la pantalla individual
-    fireEvent.click(screen.getByTestId('training-back-to-explorer-btn'));
-    expect(screen.getByTestId('training-explorer-pill-nav')).toBeTruthy();
-    expect(screen.queryByTestId('training-exclusive-area')).toBeNull();
-    expect(screen.queryByTestId('wod-progress-ring')).toBeNull();
+    // Botón único Crear plan con 2 opciones: "Que Alba lo haga" y "Hacerlo yo"
+    fireEvent.click(screen.getByTestId('training-create-plan-btn'));
+    expect(screen.getByTestId('create-plan-chooser-modal')).toBeTruthy();
+    expect(screen.getByText('Que Alba lo haga')).toBeTruthy();
+    expect(screen.getByText('Hacerlo yo')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Cerrar selector de creación/i }));
 
-    // Seleccionar Historial -> pantalla individual de Historial y retorno limpio
-    fireEvent.click(screen.getByTestId('explorer-pill-history'));
-    expect(screen.queryByTestId('training-explorer-pill-nav')).toBeNull();
-    expect(screen.getByTestId('training-exclusive-area').getAttribute('data-active-section')).toBe(
-      'history'
-    );
-    expect(screen.getByTestId('training-exclusive-header').textContent).toMatch(
-      /Historial de entrenamientos/i
-    );
-    fireEvent.click(screen.getByTestId('training-back-to-explorer-btn'));
-    expect(screen.getByTestId('training-explorer-pill-nav')).toBeTruthy();
+    // Pestaña Mi plan (Rutinas y Programas juntos)
+    fireEvent.click(screen.getByTestId('training-tab-plan'));
+    expect(screen.getByTestId('training-plan-tab')).toBeTruthy();
+    expect(screen.getByTestId('plan-subtab-routines')).toBeTruthy();
+    expect(screen.getByTestId('plan-subtab-programs')).toBeTruthy();
 
-    // Seleccionar Biblioteca -> pantalla individual de Biblioteca
-    fireEvent.click(screen.getByTestId('explorer-pill-library'));
-    expect(screen.getByTestId('training-exclusive-area').getAttribute('data-active-section')).toBe(
-      'library'
-    );
+    // Pestaña Ejercicios
+    fireEvent.click(screen.getByTestId('training-tab-exercises'));
     expect(screen.getByText(/Biblioteca de ejercicios y fichas técnicas/i)).toBeTruthy();
 
-    // Señal de reinicio al volver a pulsar pestaña Entrenar -> regresa al carrusel
-    rerender(<RoutinesView {...baseProps} explorerResetSignal={1} />);
-    expect(screen.getByTestId('training-explorer-pill-nav')).toBeTruthy();
-    expect(screen.queryByTestId('training-exclusive-area')).toBeNull();
+    // Pestaña Historial
+    fireEvent.click(screen.getByTestId('training-tab-history'));
+    expect(screen.getByTestId('training-history-tab')).toBeTruthy();
 
-    // Seleccionar Mi entrenamiento -> pantalla individual con Estadísticas, Planificador e Hidratación
-    fireEvent.click(screen.getByTestId('explorer-pill-my_training'));
-    expect(screen.getByTestId('training-exclusive-area').getAttribute('data-active-section')).toBe(
-      'my_training'
-    );
-    expect(screen.getByRole('button', { name: /Estadísticas/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Planificador/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Hidratación/i })).toBeTruthy();
+    // Señal de reinicio regresa a Hoy
+    rerender(<RoutinesView {...baseProps} explorerResetSignal={1} />);
+    expect(screen.getByTestId('training-today-tab')).toBeTruthy();
   });
 });

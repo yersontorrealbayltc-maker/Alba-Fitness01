@@ -108,7 +108,7 @@ describe('RoutinesView — Sesión a pantalla completa, autosave y duplicado de 
     );
 
     // Open Mis rutinas individual screen from full-screen Explorer Pill hub
-    fireEvent.click(screen.getByTestId('explorer-pill-routines'));
+    fireEvent.click(screen.getByTestId('training-tab-plan'));
 
     // Start workout from RoutineCard button
     const startBtns = screen.getAllByRole('button', { name: /^INICIAR$/i });
@@ -189,7 +189,7 @@ describe('RoutinesView — Sesión a pantalla completa, autosave y duplicado de 
     );
 
     // Open Mis rutinas individual screen from full-screen Explorer Pill hub
-    fireEvent.click(screen.getByTestId('explorer-pill-routines'));
+    fireEvent.click(screen.getByTestId('training-tab-plan'));
 
     fireEvent.click(
       screen.getByRole('button', { name: `Opciones de ${PLANCHE_FL_ROUTINE.title}` })
