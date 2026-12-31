@@ -91,7 +91,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
       {isOpen ? (
         <div
           id={contentId}
-          className="px-5 sm:px-6 pb-6 pt-4 border-t border-[var(--alba-hairline)] space-y-5 min-w-0"
+          className="alba-panel-reveal px-5 sm:px-6 pb-6 pt-4 border-t border-[var(--alba-hairline)] space-y-5 min-w-0"
         >
           {children}
         </div>

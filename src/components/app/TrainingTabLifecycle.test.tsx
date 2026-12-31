@@ -229,7 +229,7 @@ describe('Sección B — Ciclo de vida de Entrenamiento, persistencia versionada
     render(<TrainingTabLifecycleHarness initialTab="training" />);
 
     // Elegir sub-pantalla "Mis rutinas" desde el hub
-    fireEvent.click(screen.getByTestId('explorer-pill-routines'));
+    fireEvent.click(screen.getByTestId('training-tab-plan'));
     expect(screen.getByText(ROUTINE.title)).toBeTruthy();
 
     // Cambiar a Inicio SIN sesión activa -> Entrenamiento se desmonta por completo
@@ -263,7 +263,7 @@ describe('Sección B — Ciclo de vida de Entrenamiento, persistencia versionada
     render(<TrainingTabLifecycleHarness initialTab="training" />);
 
     // Abrir rutinas e iniciar sesión
-    fireEvent.click(screen.getByTestId('explorer-pill-routines'));
+    fireEvent.click(screen.getByTestId('training-tab-plan'));
     fireEvent.click(screen.getAllByRole('button', { name: /^INICIAR$/i })[0]);
     await screen.findByTestId('active-workout-fullscreen');
 

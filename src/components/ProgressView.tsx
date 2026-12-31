@@ -834,7 +834,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="alba-view-enter space-y-4">
       <ScreenHeader
         testId="progress-screen-header"
         title="Progreso"

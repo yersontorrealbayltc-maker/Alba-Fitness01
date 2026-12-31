@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ALBA_CLASSES } from '../design/tokens';
-import { Button, Card, SectionSkeleton, StatCard } from './ui';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { Button, Card, OfflineBanner, SectionSkeleton, StatCard } from './ui';
 import {
   ArrowLeft,
   BarChart3,
@@ -248,6 +249,7 @@ export const InstagramProfileView: React.FC<InstagramProfileViewProps> = ({
   onOpenSettingsHub,
   onActivateDisciplineRoutine,
 }) => {
+  const isOnline = useOnlineStatus();
   const isOwnProfile = targetUid === currentProfile.uid;
   const isAdmin = userEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase();
   const myEffectiveTier = getEffectiveTier(currentProfile);
@@ -559,7 +561,12 @@ export const InstagramProfileView: React.FC<InstagramProfileViewProps> = ({
       : [];
 
   return (
-    <div className="space-y-6">
+    <div className="alba-view-enter space-y-6">
+      <OfflineBanner
+        isOnline={isOnline}
+        testId="profile-offline-banner"
+        message="Estás sin conexión. Puedes consultar tu perfil guardado; actualizar datos, seguir perfiles o exportar requiere internet."
+      />
       {/* Back bar when inspecting another athlete's profile */}
       {!isOwnProfile && (
         <div className="flex items-center justify-between gap-3">

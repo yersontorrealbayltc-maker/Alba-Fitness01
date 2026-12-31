@@ -380,8 +380,9 @@ describe('RoutinesView Active Session Pause/Resume, Discard Confirm & Mis progra
       />
     );
 
-    // Mis programas tab is present and opens the dedicated library
-    fireEvent.click(screen.getByRole('button', { name: /Mis programas \(1\)/i }));
+    // Mi plan -> Programas opens the dedicated library
+    fireEvent.click(screen.getByTestId('training-tab-plan'));
+    fireEvent.click(screen.getByTestId('plan-subtab-programs'));
     expect(screen.getByText('Hipertrofia Upper/Lower 4 Días')).toBeTruthy();
 
     // Open full program detail and start session directly from Mis programas

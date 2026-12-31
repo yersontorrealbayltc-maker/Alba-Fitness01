@@ -89,6 +89,31 @@ import {
   type CoachVoiceMode,
 } from '../utils/coachVoiceAdapter';
 import { detectExhaustionOrDiscouragement } from '../utils/sessionIntegrity';
+import { getTodayKey } from '../utils/fitnessUtils';
+import {
+  buildFreeFormAttendancePayload,
+  FREE_FORM_FORMAT_LABELS,
+  type FreeFormWorkoutDraft,
+  type FreeFormWorkoutRecord,
+} from '../trainingEngine/freeFormWorkoutParser';
+import {
+  deleteAthletePerformanceMark,
+  readAthletePerformanceMarks,
+  saveAthletePerformanceMarks,
+  updateAthletePerformanceMark,
+  type AthletePerformanceMark,
+} from '../trainingEngine/athletePerformanceProfile';
+import {
+  interpretUniversalWorkout,
+  isUniversalWorkoutMessage,
+  type UniversalWorkoutInterpretation,
+} from '../trainingEngine/universalWorkoutInterpreter';
+import {
+  readLocalFreeFormWorkouts,
+  saveLocalFreeFormWorkout,
+} from '../utils/freeFormWorkoutStorage';
+import { FreeFormWorkoutReviewCard } from './routines/FreeFormWorkoutReviewCard';
+import { AthletePerformanceMarksPanel } from './routines/AthletePerformanceMarksPanel';
 import { TrainingProgramHub } from './TrainingProgramHub';
 
 interface AlbaIntelligenceHubProps {
@@ -109,6 +134,16 @@ interface AlbaIntelligenceHubProps {
   onGoToTraining?: () => void;
   onStartActiveRoutine?: (routineId?: string) => void;
   onUpdateRoutine: (routine: Omit<WorkoutRoutine, 'createdAt' | 'updatedAt'>) => Promise<void>;
+  onSaveFreeFormAttendance?: (
+    dateKey: string,
+    payload: {
+      routineId?: string;
+      routineName: string;
+      durationMinutes: number;
+      notes?: string;
+      feeling?: '';
+    }
+  ) => Promise<void>;
   onSaveTrainingProgram: (
     programRecord: Omit<TrainingProgramRecord, 'createdAt' | 'updatedAt'>,
     routinesToSave: Array<Omit<WorkoutRoutine, 'createdAt' | 'updatedAt'>>
@@ -195,6 +230,7 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
   onGoToTraining,
   onStartActiveRoutine,
   onUpdateRoutine,
+  onSaveFreeFormAttendance,
   onSaveTrainingProgram,
   onApplyAdaptation,
   onDeleteProgram,
@@ -259,6 +295,99 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
     getCoachSpeechSnapshot()
   );
   const [activeAudioMessageId, setActiveAudioMessageId] = useState<string | null>(null);
+  const [freeWorkoutDraft, setFreeWorkoutDraft] = useState<FreeFormWorkoutDraft | null>(null);
+  const [universalInterpretation, setUniversalInterpretation] =
+    useState<UniversalWorkoutInterpretation | null>(null);
+  const [athleteMarks, setAthleteMarks] = useState<AthletePerformanceMark[]>(() =>
+    readAthletePerformanceMarks(profile.uid)
+  );
+  const [savingFreeWorkout, setSavingFreeWorkout] = useState(false);
+  const [freeWorkoutSaved, setFreeWorkoutSaved] = useState(false);
+  const [freeWorkoutError, setFreeWorkoutError] = useState('');
+
+  const todayPlannedRoutine = useMemo<WorkoutRoutine | null>(() => {
+    const dayCodes = ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab'];
+    const todayCode = dayCodes[new Date().getDay()];
+    return (
+      routines.find(
+        (r) => !r.archived && Array.isArray(r.scheduledDays) && r.scheduledDays.includes(todayCode)
+      ) ||
+      routines.find((r) => !r.archived) ||
+      null
+    );
+  }, [routines]);
+
+  const handleSaveFreeWorkout = async () => {
+    if (!freeWorkoutDraft || savingFreeWorkout || freeWorkoutSaved) return;
+    setSavingFreeWorkout(true);
+    setFreeWorkoutError('');
+    try {
+      const record: FreeFormWorkoutRecord = {
+        id: `ff-${Date.now()}`,
+        userId: profile.uid,
+        dateKey: freeWorkoutDraft.dateKey,
+        createdAtIso: new Date().toISOString(),
+        fingerprint: freeWorkoutDraft.fingerprint,
+        format: freeWorkoutDraft.format,
+        formatLabel: FREE_FORM_FORMAT_LABELS[freeWorkoutDraft.format],
+        durationMinutes: Math.max(1, Math.round(freeWorkoutDraft.durationMinutes || 25)),
+        completedRounds: freeWorkoutDraft.completedRounds,
+        hasIncompleteRound: freeWorkoutDraft.hasIncompleteRound,
+        ...(freeWorkoutDraft.incompleteRoundNote
+          ? { incompleteRoundNote: freeWorkoutDraft.incompleteRoundNote }
+          : {}),
+        exercises: freeWorkoutDraft.exercises,
+        totals: freeWorkoutDraft.totals,
+        rpe1To10: freeWorkoutDraft.rpe1To10,
+        painScore0To10: freeWorkoutDraft.painScore0To10,
+        ...(freeWorkoutDraft.painZone ? { painZone: freeWorkoutDraft.painZone } : {}),
+        replacesTodayPlannedRoutine: true,
+        allow1RmOrPrDeduction: false,
+        loadEstimate: freeWorkoutDraft.loadEstimate,
+        planComparison: freeWorkoutDraft.planComparison,
+        rawMessage: freeWorkoutDraft.rawMessage,
+      };
+
+      const savedLocal = saveLocalFreeFormWorkout(profile.uid, record);
+      if (savedLocal.duplicate) {
+        setFreeWorkoutDraft((prev) =>
+          prev
+            ? {
+                ...prev,
+                isDuplicateOfToday: true,
+                duplicateReason:
+                  'Este mismo entrenamiento libre ya estaba guardado hoy. No se creó un duplicado.',
+              }
+            : null
+        );
+        return;
+      }
+
+      if (universalInterpretation && universalInterpretation.proposedMarks.length > 0) {
+        const marksRes = saveAthletePerformanceMarks(
+          profile.uid,
+          universalInterpretation.proposedMarks
+        );
+        setAthleteMarks(marksRes.allMarks);
+      }
+
+      if (onSaveFreeFormAttendance) {
+        await onSaveFreeFormAttendance(
+          freeWorkoutDraft.dateKey,
+          buildFreeFormAttendancePayload(freeWorkoutDraft)
+        );
+      }
+      setFreeWorkoutSaved(true);
+    } catch (err) {
+      setFreeWorkoutError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo guardar en la nube. Quedó respaldado localmente en tu historial.'
+      );
+    } finally {
+      setSavingFreeWorkout(false);
+    }
+  };
 
   const abortRef = useRef<AbortController | null>(null);
   const voiceStopRef = useRef<(() => void) | null>(null);
@@ -536,6 +665,47 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
     };
 
     const nextMessages = [...messages, userMsg].slice(-20);
+
+    // Detect any free-form workout (weights, circuits, calisthenics, running, cycling, swimming, sports, matches, mobility)
+    if (isUniversalWorkoutMessage(query)) {
+      const todayKey = getTodayKey();
+      const interpreted = interpretUniversalWorkout({
+        message: query,
+        userId: profile.uid,
+        dateKey: todayKey,
+        todayPlannedRoutine,
+        existingAttendanceLogs: logs,
+        existingFreeWorkouts: readLocalFreeFormWorkouts(profile.uid),
+        existingMarks: readAthletePerformanceMarks(profile.uid),
+      });
+      const draft = interpreted.freeFormDraft;
+      setUniversalInterpretation(interpreted);
+      setFreeWorkoutDraft(draft);
+      setFreeWorkoutSaved(false);
+      setFreeWorkoutError('');
+
+      const clarificationSummary =
+        draft.clarifications.length > 0
+          ? ` Antes de guardar, confírmame ${draft.clarifications.length} punto(s) en la tarjeta editable.`
+          : interpreted.hasPendingOutlierConfirmation
+            ? ' Detecté una cifra muy superior a tu historial: confírmala en la tarjeta antes de guardar.'
+            : ' Revisa la tarjeta editable, indica tu esfuerzo (RPE 1–10) y dolor si hubo, y guárdalo cuando quieras.';
+
+      const assistantReply: AlbaCoachChatMessage = {
+        id: streamAssistantId,
+        role: 'assistant',
+        content: draft.isDuplicateOfToday
+          ? 'Detecté que este mismo entrenamiento libre ya se registró hoy. Revisa la tarjeta si fue una sesión distinta para evitar duplicarlo.'
+          : `Interpreté tu entrenamiento (${interpreted.modalityLabel} · ${interpreted.activityTitle}).${clarificationSummary}`,
+        createdAtIso: new Date().toISOString(),
+        sourceMode: 'local_deterministic',
+      };
+      setMessages([...nextMessages, assistantReply].slice(-20));
+      if (!overrideText) setInputText('');
+      setLoading(false);
+      return;
+    }
+
     setMessages([...nextMessages, streamingPlaceholder].slice(-20));
     setStreamingMessageId(streamAssistantId);
     if (!overrideText) setInputText('');
@@ -1748,6 +1918,56 @@ export const AlbaIntelligenceHub: React.FC<AlbaIntelligenceHubProps> = ({
                 </div>
               )}
             </div>
+          )}
+
+          {/* FREE-FORM WORKOUT EDITABLE REVIEW CARD */}
+          {freeWorkoutDraft && (
+            <FreeFormWorkoutReviewCard
+              draft={freeWorkoutDraft}
+              modalityLabel={universalInterpretation?.modalityLabel}
+              proposedMarks={universalInterpretation?.proposedMarks || []}
+              engineGuidance={universalInterpretation?.engineGuidance}
+              todayPlannedRoutine={todayPlannedRoutine}
+              saving={savingFreeWorkout}
+              savedSuccess={freeWorkoutSaved}
+              saveError={freeWorkoutError}
+              onChangeDraft={(next) => {
+                setFreeWorkoutDraft(next);
+                setFreeWorkoutSaved(false);
+              }}
+              onConfirmOutlierMark={(markId) => {
+                setUniversalInterpretation((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        proposedMarks: prev.proposedMarks.map((m) =>
+                          m.id === markId ? { ...m, confirmedByUser: true } : m
+                        ),
+                      }
+                    : null
+                );
+              }}
+              onSave={() => void handleSaveFreeWorkout()}
+              onDismiss={() => {
+                setFreeWorkoutDraft(null);
+                setUniversalInterpretation(null);
+                setFreeWorkoutSaved(false);
+                setFreeWorkoutError('');
+              }}
+            />
+          )}
+
+          {/* 3-TIER ATHLETE PERFORMANCE MARKS PANEL (EDITABLE / DELETABLE) */}
+          {athleteMarks.length > 0 && (
+            <AthletePerformanceMarksPanel
+              marks={athleteMarks}
+              onUpdateMark={(markId, patch) => {
+                setAthleteMarks(updateAthletePerformanceMark(profile.uid, markId, patch));
+              }}
+              onDeleteMark={(markId) => {
+                setAthleteMarks(deleteAthletePerformanceMark(profile.uid, markId));
+              }}
+            />
           )}
 
           {/* CONVERSATIONAL PLANNER MODE OUTPUT */}

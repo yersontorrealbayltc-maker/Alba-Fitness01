@@ -877,7 +877,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         <Card as="section" padding="none" aria-label="Semanas recientes">
           <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <CalendarDays className="w-4 h-4 text-[#F04E23] shrink-0" />
+              <CalendarDays className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
               <h2 className={`font-display text-lg font-bold ${ALBA_CLASSES.textPrimary}`}>
                 Semanas recientes
               </h2>
@@ -891,7 +891,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                 size="md"
                 onClick={onGoToProgress}
                 rightIcon={<ArrowRight className="w-4 h-4" />}
-                className="px-3 text-xs text-[#F04E23]"
+                className="px-3 text-xs text-[var(--alba-accent)]"
               >
                 Ver historial
               </Button>
@@ -992,7 +992,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                       week.goalMet
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : week.isCurrent && week.completedDays > 0
-                        ? 'text-[#F04E23]'
+                        ? 'text-[var(--alba-accent)]'
                         : ALBA_CLASSES.textPrimary
                     }`}
                   >

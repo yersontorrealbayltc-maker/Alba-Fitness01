@@ -32,6 +32,7 @@ import {
   type WorkoutHistoryEntry,
   type WorkoutHistoryStatus,
 } from '../utils/workoutHistory';
+import { readLocalFreeFormWorkouts } from '../utils/freeFormWorkoutStorage';
 
 interface WorkoutHistoryPanelProps {
   logs: AttendanceLog[];
@@ -75,6 +76,7 @@ export const WorkoutHistoryPanel: React.FC<WorkoutHistoryPanelProps> = ({
   const [visibleLimit, setVisibleLimit] = useState(20);
   const [selectedEntry, setSelectedEntry] = useState<WorkoutHistoryEntry | null>(null);
 
+  const resolvedUid = logs[0]?.userId || routines[0]?.userId || liftLogs[0]?.userId || '';
   const allEntries = useMemo(
     () =>
       buildWorkoutHistoryEntries({
@@ -82,8 +84,9 @@ export const WorkoutHistoryPanel: React.FC<WorkoutHistoryPanelProps> = ({
         liftLogs,
         routines,
         quickTestSessions,
+        freeFormWorkouts: readLocalFreeFormWorkouts(resolvedUid),
       }),
-    [logs, liftLogs, routines, quickTestSessions]
+    [logs, liftLogs, routines, quickTestSessions, resolvedUid]
   );
 
   const availableDisciplines = useMemo(() => {

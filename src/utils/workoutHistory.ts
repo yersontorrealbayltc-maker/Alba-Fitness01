@@ -12,6 +12,7 @@ import {
   normalizeSessionIntegrityStatus,
   type SessionIntegrityStatus,
 } from './sessionIntegrity';
+import type { FreeFormWorkoutRecord } from '../trainingEngine/freeFormWorkoutParser';
 
 export type WorkoutHistoryStatus = SessionIntegrityStatus;
 export type WorkoutHistoryDateRange = 'all' | '7d' | '30d' | '90d' | 'custom';
@@ -79,8 +80,8 @@ export interface WorkoutHistoryFilterOptions {
 
 const MAX_LOCAL_QUICK_TESTS = 50;
 
-function normalizeText(value: string): string {
-  return value
+function normalizeText(value?: string | null): string {
+  return String(value ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
@@ -195,13 +196,21 @@ export function buildWorkoutHistoryEntries(params: {
   liftLogs: LiftLog[];
   routines: WorkoutRoutine[];
   quickTestSessions?: QuickTestSessionRecord[];
+  freeFormWorkouts?: FreeFormWorkoutRecord[];
 }): WorkoutHistoryEntry[] {
-  const { logs, liftLogs, routines, quickTestSessions = [] } = params;
+  const { logs, liftLogs, routines, quickTestSessions = [], freeFormWorkouts = [] } = params;
   const routineById = new Map<string, WorkoutRoutine>();
   const routineByTitle = new Map<string, WorkoutRoutine>();
   for (const r of routines) {
     routineById.set(r.id, r);
     routineByTitle.set(normalizeText(r.title), r);
+  }
+
+  const freeByDateAndShortHash = new Map<string, FreeFormWorkoutRecord>();
+  const matchedFreeIds = new Set<string>();
+  for (const fw of freeFormWorkouts) {
+    const shortHash = fw.fingerprint.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12) || 'libre';
+    freeByDateAndShortHash.set(`${fw.dateKey}::free-workout-${shortHash}`, fw);
   }
 
   const attendanceCountByDate = new Map<string, number>();
@@ -219,10 +228,23 @@ export function buildWorkoutHistoryEntries(params: {
   const entries: WorkoutHistoryEntry[] = [];
 
   for (const log of logs) {
+    const matchedFree =
+      (log.routineId
+        ? freeByDateAndShortHash.get(`${log.dateKey}::${log.routineId}`)
+        : undefined) ||
+      freeFormWorkouts.find(
+        (fw) =>
+          fw.dateKey === log.dateKey &&
+          (log.notes || '').includes(fw.fingerprint.slice(0, 24))
+      );
+    if (matchedFree) matchedFreeIds.add(matchedFree.id);
+
     const matchedRoutine =
-      (log.routineId ? routineById.get(log.routineId) : undefined) ||
-      routineByTitle.get(normalizeText(log.routineName)) ||
-      null;
+      matchedFree
+        ? null
+        : (log.routineId ? routineById.get(log.routineId) : undefined) ||
+          routineByTitle.get(normalizeText(log.routineName)) ||
+          null;
 
     const discipline: RoutineDiscipline = matchedRoutine
       ? getDisciplineSpec(matchedRoutine.discipline, matchedRoutine.focus).id
@@ -236,21 +258,28 @@ export function buildWorkoutHistoryEntries(params: {
       (matchedRoutine?.exercises || []).map((ex) => normalizeText(ex.name))
     );
 
-    const matchedLiftLogs = dayLifts.filter((lift) => {
-      const noteNorm = normalizeText(lift.notes || '');
-      if (routineNameNorm && noteNorm.includes(routineNameNorm)) return true;
-      if (routineExerciseSet.has(normalizeText(lift.exerciseName))) return true;
-      if (sameDaySessionsCount === 1) {
-        const hasDifferentRoutineHint =
-          noteNorm.startsWith('desde rutina "') &&
-          routineNameNorm.length > 0 &&
-          !noteNorm.includes(routineNameNorm);
-        return !hasDifferentRoutineHint;
-      }
-      return false;
-    });
+    const matchedLiftLogs = matchedFree
+      ? []
+      : dayLifts.filter((lift) => {
+          const noteNorm = normalizeText(lift.notes || '');
+          if (routineNameNorm && noteNorm.includes(routineNameNorm)) return true;
+          if (routineExerciseSet.has(normalizeText(lift.exerciseName))) return true;
+          if (sameDaySessionsCount === 1) {
+            const hasDifferentRoutineHint =
+              noteNorm.startsWith('desde rutina "') &&
+              routineNameNorm.length > 0 &&
+              !noteNorm.includes(routineNameNorm);
+            return !hasDifferentRoutineHint;
+          }
+          return false;
+        });
 
     const exerciseNamesSet = new Set<string>();
+    if (matchedFree) {
+      for (const ex of matchedFree.exercises) {
+        if (ex.name.trim()) exerciseNamesSet.add(ex.name.trim());
+      }
+    }
     for (const lift of matchedLiftLogs) {
       if (lift.exerciseName.trim()) exerciseNamesSet.add(lift.exerciseName.trim());
     }
@@ -284,9 +313,12 @@ export function buildWorkoutHistoryEntries(params: {
 
     const parsedDone = incompleteMatch?.[1] ? Number(incompleteMatch[1]) : 0;
     const parsedTotal = incompleteMatch?.[2] ? Number(incompleteMatch[2]) : 0;
-    const resolvedCompletedSets = Math.max(completedSetsFromLifts, parsedDone || 0);
-    const resolvedTotalSets =
-      parsedTotal > 0
+    const resolvedCompletedSets = matchedFree
+      ? matchedFree.completedRounds * matchedFree.exercises.length
+      : Math.max(completedSetsFromLifts, parsedDone || 0);
+    const resolvedTotalSets = matchedFree
+      ? resolvedCompletedSets
+      : parsedTotal > 0
         ? parsedTotal
         : plannedSets > 0
         ? plannedSets
@@ -301,7 +333,7 @@ export function buildWorkoutHistoryEntries(params: {
       routineId: log.routineId || '',
       routineName: log.routineName,
       discipline: spec.id,
-      disciplineLabel: spec.label,
+      disciplineLabel: matchedFree ? 'Entrenamiento libre' : spec.label,
       durationMinutes: Math.max(1, Math.round(log.durationMinutes || 0)),
       durationSeconds: Math.max(60, Math.round((log.durationMinutes || 1) * 60)),
       feeling: log.feeling ? log.feeling : undefined,
@@ -311,6 +343,32 @@ export function buildWorkoutHistoryEntries(params: {
       exerciseNames: Array.from(exerciseNamesSet),
       completedSetsCount: resolvedCompletedSets,
       totalSetsCount: resolvedTotalSets,
+    });
+  }
+
+  // Add any locally stored free-form workouts not yet matched to an attendance log (e.g. offline)
+  for (const fw of freeFormWorkouts) {
+    if (matchedFreeIds.has(fw.id)) continue;
+    const rpeText = fw.rpe1To10 ? `RPE ${fw.rpe1To10}/10` : 'RPE sin indicar';
+    const painText = fw.painScore0To10 > 0 ? ` · Dolor ${fw.painScore0To10}/10` : '';
+    entries.push({
+      id: `free:${fw.id}`,
+      source: 'attendance',
+      status: 'verified',
+      dateKey: fw.dateKey,
+      createdAtMs: resolveCreatedAtMs(fw.createdAtIso, fw.dateKey),
+      routineId: `free-workout-${fw.id}`,
+      routineName: `Entrenamiento libre · ${fw.formatLabel} (${fw.durationMinutes} min)`,
+      discipline: 'fullbody',
+      disciplineLabel: 'Entrenamiento libre',
+      durationMinutes: Math.max(1, Math.round(fw.durationMinutes)),
+      durationSeconds: Math.max(60, Math.round(fw.durationMinutes * 60)),
+      notes: `[Entrenamiento libre · Sustituye hoy] ${fw.completedRounds} rondas · ${fw.totals.totalReps} reps · ${rpeText}${painText}`,
+      matchedRoutine: null,
+      matchedLiftLogs: [],
+      exerciseNames: fw.exercises.map((e) => e.name),
+      completedSetsCount: fw.completedRounds * fw.exercises.length,
+      totalSetsCount: fw.completedRounds * fw.exercises.length,
     });
   }
 

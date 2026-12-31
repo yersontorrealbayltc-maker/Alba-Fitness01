@@ -577,31 +577,33 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
             {activeTab === 'home' && (
               <ErrorBoundary variant="tab" tabId="home" tabName="Inicio">
                 <Suspense fallback={<ViewFallback />}>
-                  <HomeDashboardView
-                    profile={profile}
-                    effectiveTier={effectiveTier}
-                    proPriceUsd={resolvedMonetization.proPriceUsd}
-                    logs={logs}
-                    routines={routines}
-                    trainingPrograms={trainingPrograms}
-                    liftLogs={liftLogs}
-                    nutritionLogs={nutritionLogs}
-                    weights={weights}
-                    coachMemory={coachMemory}
-                    language={appPrefs.language}
-                    weightUnit={appPrefs.weightUnit}
-                    streakOptions={streakOptions}
-                    quickCheckInBusy={quickCheckInBusy}
-                    onQuickCheckIn={handleQuickTodayCheckIn}
-                    onGoToTraining={() => setActiveTab('training')}
-                    onGoToPrograms={() => openTrainingPrograms(null)}
-                    onGoToProgress={() => setActiveTab('progress')}
-                    onGoToProgressSection={openProgressSection}
-                    onOpenAiCoach={openAiCoach}
-                    onOpenNutritionScanner={openNutritionScanner}
-                    onGoToCommunity={() => setActiveTab('community')}
-                    onOpenMembership={openMembershipModal}
-                  />
+                  <div className="alba-view-enter">
+                    <HomeDashboardView
+                      profile={profile}
+                      effectiveTier={effectiveTier}
+                      proPriceUsd={resolvedMonetization.proPriceUsd}
+                      logs={logs}
+                      routines={routines}
+                      trainingPrograms={trainingPrograms}
+                      liftLogs={liftLogs}
+                      nutritionLogs={nutritionLogs}
+                      weights={weights}
+                      coachMemory={coachMemory}
+                      language={appPrefs.language}
+                      weightUnit={appPrefs.weightUnit}
+                      streakOptions={streakOptions}
+                      quickCheckInBusy={quickCheckInBusy}
+                      onQuickCheckIn={handleQuickTodayCheckIn}
+                      onGoToTraining={() => setActiveTab('training')}
+                      onGoToPrograms={() => openTrainingPrograms(null)}
+                      onGoToProgress={() => setActiveTab('progress')}
+                      onGoToProgressSection={openProgressSection}
+                      onOpenAiCoach={openAiCoach}
+                      onOpenNutritionScanner={openNutritionScanner}
+                      onGoToCommunity={() => setActiveTab('community')}
+                      onOpenMembership={openMembershipModal}
+                    />
+                  </div>
                 </Suspense>
               </ErrorBoundary>
             )}
@@ -609,7 +611,7 @@ export const AppTabContent: React.FC<AppTabContentProps> = ({ state }) => {
         {activeTab === 'nutrition' && (
           <ErrorBoundary variant="tab" tabId="nutrition" tabName="Nutrición">
           <Suspense fallback={<ViewFallback />}>
-            <div className="space-y-6">
+            <div className="alba-view-enter space-y-6">
               <ScreenHeader
                 testId="nutrition-screen-header"
                 title="Nutrición"

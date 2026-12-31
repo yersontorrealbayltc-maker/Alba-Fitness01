@@ -274,7 +274,7 @@ export const AppDesktopSidebar: React.FC<AppDesktopSidebarProps> = ({
           onClick={() => onToggleTheme(isDark ? 'light' : 'dark')}
           aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
           title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          className="w-9 h-9 rounded-xl flex items-center justify-center border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] text-[var(--alba-ink-secondary)] hover:text-[var(--alba-ink)] hover:border-[#F04E23]/45 transition-colors shrink-0"
+          className="alba-press min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] text-[var(--alba-ink-secondary)] hover:text-[var(--alba-ink)] hover:border-[var(--alba-accent)]/45 transition-colors shrink-0"
         >
           {isDark ? <Sun className="w-[17px] h-[17px]" /> : <Moon className="w-[17px] h-[17px]" />}
         </button>
@@ -285,17 +285,17 @@ export const AppDesktopSidebar: React.FC<AppDesktopSidebarProps> = ({
         <div
           role="tablist"
           aria-label="Cambiar espacio Alba"
-          className="grid grid-cols-2 p-1 rounded-xl bg-[#F2F2EE] dark:bg-[#151921] border border-black/[0.05] dark:border-white/[0.06]"
+          className="grid grid-cols-2 p-1 rounded-xl bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline)]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={appMode === 'fitness'}
             onClick={() => onSelectMode('fitness')}
-            className={`relative min-h-[36px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+            className={`alba-press relative min-h-[44px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               appMode === 'fitness'
                 ? 'text-white'
-                : 'text-zinc-600 dark:text-zinc-400 hover:text-[#0F1115] dark:hover:text-white'
+                : 'text-[var(--alba-ink-muted)] hover:text-[var(--alba-ink)]'
             }`}
           >
             {appMode === 'fitness' && (
@@ -304,10 +304,10 @@ export const AppDesktopSidebar: React.FC<AppDesktopSidebarProps> = ({
                 data-testid="shared-mode-pill-desktop"
                 transition={
                   reducedMotion
-                    ? { duration: 0.08 }
+                    ? { duration: 0.01 }
                     : { type: 'spring', stiffness: 420, damping: 32 }
                 }
-                className="absolute inset-0 rounded-lg bg-[#F04E23] shadow-sm"
+                className="absolute inset-0 rounded-lg bg-[var(--alba-accent)] shadow-sm"
               />
             )}
             <Sparkles className="w-3.5 h-3.5 shrink-0 relative z-10" />
@@ -318,10 +318,10 @@ export const AppDesktopSidebar: React.FC<AppDesktopSidebarProps> = ({
             role="tab"
             aria-selected={appMode === 'social'}
             onClick={() => onSelectMode('social')}
-            className={`relative min-h-[36px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+            className={`alba-press relative min-h-[44px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               appMode === 'social'
-                ? 'text-white dark:text-[#0F1115]'
-                : 'text-zinc-600 dark:text-zinc-400 hover:text-[#0F1115] dark:hover:text-white'
+                ? 'text-[var(--alba-canvas)]'
+                : 'text-[var(--alba-ink-muted)] hover:text-[var(--alba-ink)]'
             }`}
           >
             {appMode === 'social' && (
@@ -330,10 +330,10 @@ export const AppDesktopSidebar: React.FC<AppDesktopSidebarProps> = ({
                 data-testid="shared-mode-pill-desktop"
                 transition={
                   reducedMotion
-                    ? { duration: 0.08 }
+                    ? { duration: 0.01 }
                     : { type: 'spring', stiffness: 420, damping: 32 }
                 }
-                className="absolute inset-0 rounded-lg bg-[#0F1115] dark:bg-white shadow-sm"
+                className="absolute inset-0 rounded-lg bg-[var(--alba-ink)] shadow-sm"
               />
             )}
             <Users className="w-3.5 h-3.5 shrink-0 relative z-10" />

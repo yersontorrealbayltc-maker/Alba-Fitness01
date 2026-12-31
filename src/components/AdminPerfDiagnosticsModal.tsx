@@ -426,7 +426,7 @@ export const AdminPerfDiagnosticsModal: React.FC<AdminPerfDiagnosticsModalProps>
                   )}
                   <p>{aiProbeResult.message || aiProbeResult.error || 'Sin detalle adicional.'}</p>
                   {typeof aiProbeResult.remainingCalls === 'number' && (
-                    <p className={`text-[11px] ${ALBA_CLASSES.textMuted}`}>
+                    <p className={`text-xs ${ALBA_CLASSES.textMuted}`}>
                       Pruebas restantes en ventana actual: {aiProbeResult.remainingCalls}
                     </p>
                   )}
@@ -520,18 +520,18 @@ export const AdminPerfDiagnosticsModal: React.FC<AdminPerfDiagnosticsModalProps>
                             <span className={`px-2 py-0.5 rounded-md bg-[var(--alba-surface-subtle)] ${ALBA_CLASSES.textMuted}`}>
                               {err.activeTab}
                             </span>
-                            <span className={`text-[11px] font-mono-num ${ALBA_CLASSES.textMuted}`}>
+                            <span className={`text-xs font-mono-num ${ALBA_CLASSES.textMuted}`}>
                               v{err.appVersion}
                             </span>
                           </div>
                           <p className="text-[var(--alba-ink)] break-words">{err.message}</p>
                         </div>
-                        <span className={`text-[11px] font-mono-num shrink-0 ${ALBA_CLASSES.textMuted}`}>
+                        <span className={`text-xs font-mono-num shrink-0 ${ALBA_CLASSES.textMuted}`}>
                           {formatTimestamp(err.lastSeenAtMs)}
                         </span>
                       </div>
 
-                      <div className={`flex flex-wrap items-center justify-between gap-2 text-[11px] ${ALBA_CLASSES.textMuted}`}>
+                      <div className={`flex flex-wrap items-center justify-between gap-2 text-xs ${ALBA_CLASSES.textMuted}`}>
                         <span>
                           {err.deviceType === 'movil' ? 'Móvil' : 'Escritorio'} · Memoria {err.memoryBucket} ·{' '}
                           {err.lightModeActive ? 'Modo ligero activo' : 'Modo estándar'}
@@ -550,7 +550,7 @@ export const AdminPerfDiagnosticsModal: React.FC<AdminPerfDiagnosticsModalProps>
                       </div>
 
                       {isExpanded && err.stackLines.length > 0 && (
-                        <pre className="mt-1 rounded-xl bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline)] p-2.5 text-[11px] font-mono overflow-x-auto whitespace-pre-wrap break-words">
+                        <pre className="mt-1 rounded-xl bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline)] p-2.5 text-xs font-mono overflow-x-auto whitespace-pre-wrap break-words">
                           {err.stackLines.join('\n')}
                         </pre>
                       )}
@@ -572,12 +572,12 @@ export const AdminPerfDiagnosticsModal: React.FC<AdminPerfDiagnosticsModalProps>
                         <span className="font-mono-num font-bold text-[var(--alba-ink)]">
                           {rep.id}
                         </span>
-                        <span className={`text-[11px] font-mono-num ${ALBA_CLASSES.textMuted}`}>
+                        <span className={`text-xs font-mono-num ${ALBA_CLASSES.textMuted}`}>
                           {formatTimestamp(rep.createdAtMs)}
                         </span>
                       </div>
                       {rep.note && <p className="text-[var(--alba-ink)] break-words">{rep.note}</p>}
-                      <p className={`text-[11px] ${ALBA_CLASSES.textMuted}`}>
+                      <p className={`text-xs ${ALBA_CLASSES.textMuted}`}>
                         {rep.deviceType === 'movil' ? 'Móvil' : 'Escritorio'} · Memoria {rep.memoryBucket} ·{' '}
                         {rep.recentErrors.length} errores · {rep.recentPerf.length} mediciones · v{rep.appVersion}
                       </p>
@@ -610,7 +610,7 @@ export const AdminPerfDiagnosticsModal: React.FC<AdminPerfDiagnosticsModalProps>
                       key={cause}
                       className="rounded-xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] p-2.5 text-center"
                     >
-                      <p className={`text-[11px] font-semibold truncate ${ALBA_CLASSES.textMuted}`}>
+                      <p className={`text-xs font-semibold truncate ${ALBA_CLASSES.textMuted}`}>
                         {FOOD_CAUSE_LABELS[cause] || cause}
                       </p>
                       <p className="text-base font-extrabold font-mono-num text-[var(--alba-ink)]">
@@ -620,7 +620,7 @@ export const AdminPerfDiagnosticsModal: React.FC<AdminPerfDiagnosticsModalProps>
                   ))}
                 </div>
                 {foodStats.days.length > 1 && (
-                  <div className="flex flex-wrap gap-1.5 text-[11px] font-mono-num">
+                  <div className="flex flex-wrap gap-1.5 text-xs font-mono-num">
                     {foodStats.days.map((d) => (
                       <span
                         key={d.dayKey}

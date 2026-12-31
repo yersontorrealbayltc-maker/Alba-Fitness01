@@ -322,7 +322,9 @@ export function isCountableLiftLog(log: LiftLog): boolean {
   if (
     noteNorm.includes('exploracion') ||
     noteNorm.includes('prueba rapida') ||
-    noteNorm.includes('[estado: en revision]')
+    noteNorm.includes('[estado: en revision]') ||
+    noteNorm.includes('[no_1rm_circuit]') ||
+    noteNorm.includes('[entrenamiento libre')
   ) {
     return false;
   }

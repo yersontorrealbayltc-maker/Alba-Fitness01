@@ -2939,7 +2939,7 @@ export const AlbaFoodScanner: React.FC<AlbaFoodScannerProps> = ({
                           <span className="font-semibold block">
                             + {cand.name} ({defaultGrams}g)
                           </span>
-                          <span className={`font-mono-num text-[11px] ${ALBA_CLASSES.textMuted}`}>
+                          <span className={`font-mono-num text-xs ${ALBA_CLASSES.textMuted}`}>
                             {scaled.caloriesKcal} kcal · P {scaled.proteinG}g · C {scaled.carbsG}g · G {scaled.fatG}g
                           </span>
                         </button>
@@ -2972,7 +2972,7 @@ export const AlbaFoodScanner: React.FC<AlbaFoodScannerProps> = ({
                           <span className="font-semibold block">
                             + {cand.name} ({defaultGrams}g)
                           </span>
-                          <span className={`font-mono-num text-[11px] ${ALBA_CLASSES.textMuted}`}>
+                          <span className={`font-mono-num text-xs ${ALBA_CLASSES.textMuted}`}>
                             {scaled.caloriesKcal} kcal · P {scaled.proteinG}g · C {scaled.carbsG}g · G {scaled.fatG}g
                           </span>
                         </button>
@@ -3491,7 +3491,7 @@ export const AlbaFoodScanner: React.FC<AlbaFoodScannerProps> = ({
                 <p className={`text-xs font-bold ${ALBA_CLASSES.textPrimary}`}>
                   Datos nutricionales de esta comida
                 </p>
-                <p className={`text-[11px] font-mono-num ${ALBA_CLASSES.textMuted}`}>
+                <p className={`text-xs font-mono-num ${ALBA_CLASSES.textMuted}`}>
                   Fibra{' '}
                   {stagedTotals.unavailableFiberCount === stagedItems.length
                     ? 'n/d'
@@ -3525,28 +3525,28 @@ export const AlbaFoodScanner: React.FC<AlbaFoodScannerProps> = ({
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="rounded-xl border border-[#F04E23]/25 bg-[#F04E23]/[0.07] px-3 py-2">
-                <p className={`text-[11px] font-medium ${ALBA_CLASSES.textMuted}`}>Calorías</p>
+                <p className={`text-xs font-medium ${ALBA_CLASSES.textMuted}`}>Calorías</p>
                 <p className="font-mono-num text-base font-extrabold text-[#F04E23]">
                   {stagedTotals.caloriesKcal}{' '}
-                  <span className="text-[11px] font-semibold">kcal</span>
+                  <span className="text-xs font-semibold">kcal</span>
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] px-3 py-2">
-                <p className={`text-[11px] font-medium ${ALBA_CLASSES.textMuted}`}>Proteínas</p>
+                <p className={`text-xs font-medium ${ALBA_CLASSES.textMuted}`}>Proteínas</p>
                 <p className={`font-mono-num text-base font-extrabold ${ALBA_CLASSES.textPrimary}`}>
-                  {stagedTotals.proteinG} <span className="text-[11px] font-semibold">g</span>
+                  {stagedTotals.proteinG} <span className="text-xs font-semibold">g</span>
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] px-3 py-2">
-                <p className={`text-[11px] font-medium ${ALBA_CLASSES.textMuted}`}>Carbohidratos</p>
+                <p className={`text-xs font-medium ${ALBA_CLASSES.textMuted}`}>Carbohidratos</p>
                 <p className={`font-mono-num text-base font-extrabold ${ALBA_CLASSES.textPrimary}`}>
-                  {stagedTotals.carbsG} <span className="text-[11px] font-semibold">g</span>
+                  {stagedTotals.carbsG} <span className="text-xs font-semibold">g</span>
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] px-3 py-2">
-                <p className={`text-[11px] font-medium ${ALBA_CLASSES.textMuted}`}>Grasas</p>
+                <p className={`text-xs font-medium ${ALBA_CLASSES.textMuted}`}>Grasas</p>
                 <p className={`font-mono-num text-base font-extrabold ${ALBA_CLASSES.textPrimary}`}>
-                  {stagedTotals.fatG} <span className="text-[11px] font-semibold">g</span>
+                  {stagedTotals.fatG} <span className="text-xs font-semibold">g</span>
                 </p>
               </div>
             </div>
@@ -3578,7 +3578,7 @@ export const AlbaFoodScanner: React.FC<AlbaFoodScannerProps> = ({
                           <span className="font-semibold block">
                             + {cand.name} ({defaultGrams}g)
                           </span>
-                          <span className={`font-mono-num text-[11px] ${ALBA_CLASSES.textMuted}`}>
+                          <span className={`font-mono-num text-xs ${ALBA_CLASSES.textMuted}`}>
                             {scaled.caloriesKcal} kcal · P {scaled.proteinG}g · C {scaled.carbsG}g · G {scaled.fatG}g
                           </span>
                         </button>
@@ -3821,7 +3821,7 @@ export const AlbaFoodScanner: React.FC<AlbaFoodScannerProps> = ({
               </div>
               <div
                 data-testid="live-projected-daily-totals"
-                className={`text-[11px] ${ALBA_CLASSES.textMuted}`}
+                className={`text-xs ${ALBA_CLASSES.textMuted}`}
               >
                 Proyección diaria al guardar: <strong className="text-[var(--alba-ink)]">{liveProjectedDaily.caloriesKcal} kcal</strong>
                 {liveProjectedDaily.caloriesPct !== null ? ` (${liveProjectedDaily.caloriesPct}% objetivo)` : ''}

@@ -71,7 +71,7 @@ const ScaleSelector: React.FC<ScaleSelectorProps> = ({
         );
       })}
     </div>
-    <div className="flex items-center justify-between text-[11px] text-[var(--alba-ink-muted)]">
+    <div className="flex items-center justify-between text-xs text-[var(--alba-ink-muted)]">
       <span>{lowLabel}</span>
       <span>{highLabel}</span>
     </div>

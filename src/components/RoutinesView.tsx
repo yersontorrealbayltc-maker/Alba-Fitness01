@@ -145,6 +145,9 @@ import { isOwnerPilotGymActive } from '../trainingEngine/unifiedEngine';
 import { SmartWodTimersPanel } from './routines/SmartWodTimersPanel';
 import { TimedCountdownProgressRing } from './routines/TimedCountdownProgressRing';
 import { TrainingStatusBanners } from './routines/TrainingStatusBanners';
+import { TrainingTopTabBar, type TrainingMainTabId } from './routines/TrainingTopTabBar';
+import { CreatePlanChooserModal } from './routines/CreatePlanChooserModal';
+import { TrainingTodayTab } from './routines/TrainingTodayTab';
 import {
   buildTrainingExplorerItems,
   TrainingExclusiveArea,
@@ -583,12 +586,14 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
     };
   }, [profile.uid]);
 
-  // Organized 6-section Training Navigation (Hoy | Mis rutinas | Mis programas | Crear rutina | Biblioteca | Mi entrenamiento)
-  const [localTrainingSection, setLocalTrainingSection] = useState<TrainingSectionId>('routines');
+  // 4-tab Training Navigation: Hoy | Mi plan | Ejercicios | Historial
+  const [localTrainingSection, setLocalTrainingSection] = useState<TrainingSectionId>('today');
   const trainingSection: TrainingSectionId = controlledTrainingSection ?? localTrainingSection;
-  const [isExplorerHubOpen, setIsExplorerHubOpenState] = useState<boolean>(
-    () => (initialExplorerHubOpen !== undefined ? initialExplorerHubOpen : !controlledSelectedProgramId)
-  );
+  const [createPlanChooserOpen, setCreatePlanChooserOpen] = useState(false);
+  const [planSubTab, setPlanSubTab] = useState<'routines' | 'programs'>('routines');
+  const [liveWodTimersOpen, setLiveWodTimersOpen] = useState(false);
+
+  const [isExplorerHubOpen, setIsExplorerHubOpenState] = useState<boolean>(false);
   const setIsExplorerHubOpen = (next: boolean) => {
     setIsExplorerHubOpenState(next);
     onExplorerHubOpenChangeRef.current?.(next);
@@ -598,15 +603,40 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
     if (explorerResetSignal > 0) {
       setLocalSelectedProgramId(null);
       onSelectProgramId?.(null);
-      setIsExplorerHubOpenState(true);
-      onExplorerHubOpenChangeRef.current?.(true);
+      setLocalTrainingSection('today');
+      onChangeTrainingSection?.('today');
     }
-  }, [explorerResetSignal, onSelectProgramId]);
+  }, [explorerResetSignal, onSelectProgramId, onChangeTrainingSection]);
 
   const setTrainingSection = (sec: TrainingSectionId) => {
     setLocalTrainingSection(sec);
     onChangeTrainingSection?.(sec);
+    if (sec === 'programs') setPlanSubTab('programs');
+    if (sec === 'routines') setPlanSubTab('routines');
     setIsExplorerHubOpen(false);
+  };
+
+  const activeMainTab: TrainingMainTabId =
+    trainingSection === 'today'
+      ? 'today'
+      : trainingSection === 'library'
+        ? 'exercises'
+        : trainingSection === 'my_training'
+          ? 'history'
+          : 'plan';
+
+  const handleSelectMainTab = (tab: TrainingMainTabId) => {
+    setSelectedProgramId(null);
+    if (tab === 'today') {
+      setTrainingSection('today');
+    } else if (tab === 'plan') {
+      setTrainingSection(planSubTab === 'programs' ? 'programs' : 'routines');
+    } else if (tab === 'exercises') {
+      setTrainingSection('library');
+    } else {
+      setTrainingSection('my_training');
+      setMyTrainingSubTab('history');
+    }
   };
 
   const [localSelectedProgramId, setLocalSelectedProgramId] = useState<string | null>(null);
@@ -2806,280 +2836,183 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
         </div>
       )}
 
-      {/* EXPLORER PILL A PANTALLA COMPLETA O PANTALLA ÚNICA INDIVIDUAL */}
-      {isExplorerHubOpen ? (
-        <TrainingExplorerPillNav
-          items={explorerItems}
-          summaryText={explorerHubSummaryText}
-          onSelect={handleSelectExplorerPill}
+      {/* NUEVA ESTRUCTURA: 4 PESTAÑAS FIJAS (Hoy | Mi plan | Ejercicios | Historial) + Botón único Crear plan */}
+      <TrainingTopTabBar
+        activeTab={activeMainTab}
+        onSelectTab={handleSelectMainTab}
+        onOpenCreatePlan={() => setCreatePlanChooserOpen(true)}
+        planCount={uniquePrimaryRoutines.length + activeProgramsCount}
+        historyCount={logs.length}
+      />
+
+      {/* PESTAÑA 1: HOY (Un botón grande Empezar/Continuar + Temporizadores + Panel autónomo funcional) */}
+      {activeMainTab === 'today' && (
+        <TrainingTodayTab
+          profile={profile}
+          trainingPrograms={trainingPrograms}
+          routines={uniquePrimaryRoutines}
+          todayRoutines={todayRoutines}
+          logs={logs}
+          liftLogs={liftLogs}
+          weights={weights}
+          restDayCodes={userAppPrefs?.restDayCodes}
+          coachMemory={coachMemory}
+          hasPausedSession={Boolean(pausedRecoveryDraft)}
+          pausedRoutineTitle={
+            pausedRecoveryDraft
+              ? routines.find((r) => r.id === pausedRecoveryDraft.routineId)?.title
+              : undefined
+          }
+          todayDayLabel={DAY_LABELS[todayDayCode]}
+          currentStreak={currentStreak}
+          onPrimaryAction={() => {
+            if (pausedRecoveryDraft) {
+              const match = routines.find((r) => r.id === pausedRecoveryDraft.routineId);
+              if (match) {
+                startWorkout(match, pausedRecoveryDraft);
+                return;
+              }
+            }
+            if (todayRoutines.length > 0) {
+              startWorkout(todayRoutines[0]);
+              return;
+            }
+            if (uniquePrimaryRoutines.length > 0) {
+              handleSelectMainTab('plan');
+              return;
+            }
+            setCreatePlanChooserOpen(true);
+          }}
+          onStartRoutine={(r) => startWorkout(r)}
+          onOpenAlbaHub={() => setActiveDrawer('hub')}
+          onOpenPlanTab={() => {
+            setPlanSubTab('programs');
+            setTrainingSection('programs');
+          }}
+          onOpenCreatePlan={() => setCreatePlanChooserOpen(true)}
         />
-      ) : (
-      <TrainingExclusiveArea
-        activeMeta={activeExplorerMeta}
-        onBack={handleReturnToExplorerHub}
-      >
-      {/* SECCIÓN 1: HOY (Sesión del día + Alba Coach focalizado) */}
-      {activeExplorerId === 'today' && (
-        <div className="space-y-6">
-          {isActiveTab && (
-            <Suspense fallback={null}>
-              <MiniAlbaCoach3D
-                heroMode
-                heroGreeting={`Hola, ${profile.displayName.split(' ')[0] || 'Atleta'}`}
-                heroPhaseText={`${
-                  trainingPrograms[0]?.title || GOAL_LABELS[profile.goal]
-                } · ${LEVEL_LABELS[profile.level]} · Racha ${currentStreak}d`}
-                heroTodayText={`Hoy (${DAY_LABELS[todayDayCode]}): ${
-                  todayRoutines.length > 0
-                    ? todayRoutines.map((r) => r.title).join(' · ')
-                    : uniquePrimaryRoutines.length > 0
-                    ? 'Día de descanso activo'
-                    : 'Sin rutinas asignadas'
-                }`}
-                primaryActionLabel={
-                  pausedRecoveryDraft
-                    ? 'Reanudar sesión'
-                    : todayRoutines.length > 0
-                    ? 'Iniciar sesión de hoy'
-                    : uniquePrimaryRoutines.length > 0
-                    ? 'Elegir rutina'
-                    : 'Crear rutina con IA'
-                }
-                onPrimaryAction={() => {
-                  if (pausedRecoveryDraft) {
-                    const match = routines.find((r) => r.id === pausedRecoveryDraft.routineId);
-                    if (match) {
-                      startWorkout(match, pausedRecoveryDraft);
-                      return;
-                    }
-                  }
-                  if (todayRoutines.length > 0) {
-                    startWorkout(todayRoutines[0]);
-                    return;
-                  }
-                  if (uniquePrimaryRoutines.length > 0) {
-                    setTrainingSection('routines');
-                    return;
-                  }
-                  setAiRoutineWizardOpen(true);
-                }}
-                profile={profile}
-                routines={uniquePrimaryRoutines}
-                trainingPrograms={trainingPrograms}
-                logs={logs}
-                liftLogs={liftLogs}
-                weights={weights}
-                nutritionLogs={nutritionLogs}
-                coachMemory={coachMemory}
-                onOpenWizard={() => setAiRoutineWizardOpen(true)}
-                onOpenAlbaForm={() => setFormCheckOpen(true)}
-                onGoToProgress={onGoToProgress}
-                onOpenNutritionScanner={onOpenNutritionScanner}
-                onGoToTraining={() => setTrainingSection('routines')}
-                onStartActiveRoutine={(routineId) => {
-                  const target =
-                    uniquePrimaryRoutines.find((r) => r.id === routineId) ||
-                    routines.find((r) => r.id === routineId) ||
-                    uniquePrimaryRoutines[0];
-                  if (target) startWorkout(target);
-                }}
-                onSaveCoachMemory={onSaveCoachMemory}
-                onSaveLibraryItem={onSaveLibraryItem}
-                onOpenIntelligenceHub={() => setActiveDrawer('hub')}
-                onUpdateRoutine={async (updated) => {
-                  await onSaveRoutine(updated, false);
-                }}
-                onApplyAdaptation={onApplyProgramAdaptation}
-              />
-            </Suspense>
-          )}
-
-          <AutonomousTrainingCommandPanel
-            profile={profile}
-            trainingPrograms={trainingPrograms}
-            routines={uniquePrimaryRoutines}
-            logs={logs}
-            liftLogs={liftLogs}
-            weights={weights}
-            restDayCodes={userAppPrefs?.restDayCodes}
-            coachMemory={coachMemory}
-            onStartRoutine={(r) => startWorkout(r)}
-            onAskAlba={() => setActiveDrawer('hub')}
-            onOpenPrograms={() => setTrainingSection('programs')}
-          />
-        </div>
       )}
 
-      {/* Aviso opcional de copias duplicadas */}
-      {trainingSection === 'routines' && totalDuplicateCopiesCount > 0 && (
-        <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-amber-900 dark:text-amber-200 font-medium">
-            Agrupamos automáticamente <strong className="font-mono-num">{totalDuplicateCopiesCount}</strong>{' '}
-            copia{totalDuplicateCopiesCount === 1 ? '' : 's'} repetida{totalDuplicateCopiesCount === 1 ? '' : 's'}.
-          </span>
-          <button
-            type="button"
-            disabled={cleaningDuplicates}
-            onClick={() => void handleCleanDuplicateRoutines()}
-            className="min-h-[44px] px-3 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] font-semibold text-xs disabled:opacity-50"
-          >
-            {cleaningDuplicates ? 'Limpiando...' : 'Eliminar copias repetidas'}
-          </button>
-        </div>
-      )}
-
-      {/* SECCIÓN 2: MIS RUTINAS */}
-      {trainingSection === 'routines' && (
-        <div className="space-y-4">
+      {/* PESTAÑA 2: MI PLAN (Rutinas guardadas y Programas unificados) */}
+      {activeMainTab === 'plan' && (
+        <div data-testid="training-plan-tab" className="alba-view-enter space-y-4">
           <div
-            data-testid="routines-template-role-banner"
-            className="rounded-2xl border border-[var(--alba-hairline)] bg-[var(--alba-surface)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+            role="tablist"
+            aria-label="Subsecciones de Mi plan"
+            className="grid grid-cols-2 gap-1 p-1 rounded-[var(--alba-radius-md)] bg-[var(--alba-surface)] border border-[var(--alba-hairline)]"
           >
-            <p className="text-[var(--alba-ink-secondary)]">
-              <strong className="text-[var(--alba-ink)]">Biblioteca de plantillas de rutina:</strong>{' '}
-              reutiliza o edita sesiones sueltas. La planificación semanal y replanificación viven en{' '}
-              <strong className="text-[var(--alba-ink)]">Hoy</strong> y{' '}
-              <strong className="text-[var(--alba-ink)]">Mis programas</strong>.
-            </p>
-            <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={planSubTab === 'routines'}
+              data-testid="plan-subtab-routines"
+              onClick={() => {
+                setPlanSubTab('routines');
+                setSelectedProgramId(null);
+                setTrainingSection('routines');
+              }}
+              className={`min-h-[44px] px-3 rounded-[var(--alba-radius-sm)] text-xs font-bold transition-colors duration-200 ${
+                planSubTab === 'routines'
+                  ? 'bg-[var(--alba-ink)] text-[var(--alba-canvas)]'
+                  : 'text-[var(--alba-ink-secondary)] hover:text-[var(--alba-ink)]'
+              }`}
+            >
+              Rutinas ({uniquePrimaryRoutines.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={planSubTab === 'programs'}
+              data-testid="plan-subtab-programs"
+              onClick={() => {
+                setPlanSubTab('programs');
+                setTrainingSection('programs');
+              }}
+              className={`min-h-[44px] px-3 rounded-[var(--alba-radius-sm)] text-xs font-bold transition-colors duration-200 ${
+                planSubTab === 'programs'
+                  ? 'bg-[var(--alba-ink)] text-[var(--alba-canvas)]'
+                  : 'text-[var(--alba-ink-secondary)] hover:text-[var(--alba-ink)]'
+              }`}
+            >
+              Programas ({activeProgramsCount})
+            </button>
+          </div>
+
+          {planSubTab === 'routines' && totalDuplicateCopiesCount > 0 && (
+            <div className="rounded-[var(--alba-radius-md)] border border-[var(--alba-warning)] bg-[var(--alba-surface)] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-[var(--alba-warning)] font-medium">
+                Agrupamos automáticamente <strong className="font-mono-num">{totalDuplicateCopiesCount}</strong>{' '}
+                copia{totalDuplicateCopiesCount === 1 ? '' : 's'} repetida{totalDuplicateCopiesCount === 1 ? '' : 's'}.
+              </span>
               <button
                 type="button"
-                onClick={() => setTrainingSection('today')}
-                className="min-h-[44px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] font-semibold text-[var(--alba-ink)] hover:border-[var(--alba-accent)]"
+                disabled={cleaningDuplicates}
+                onClick={() => void handleCleanDuplicateRoutines()}
+                className="min-h-[44px] px-3 rounded-[var(--alba-radius-md)] bg-[var(--alba-ink)] text-[var(--alba-canvas)] font-semibold text-xs disabled:opacity-50"
               >
-                Ir a Hoy
-              </button>
-              <button
-                type="button"
-                onClick={() => setTrainingSection('programs')}
-                className="min-h-[44px] px-3 rounded-xl bg-[var(--alba-accent)] text-white font-semibold hover:bg-[var(--alba-accent-hover)]"
-              >
-                Ver programas ({activeProgramsCount})
+                {cleaningDuplicates ? 'Limpiando...' : 'Eliminar copias repetidas'}
               </button>
             </div>
-          </div>
-          <MyRoutinesSection
-          profile={profile}
-          routines={routines}
-          deduplicatedRoutines={deduplicatedRoutines}
-          folders={folders}
-          customExercises={customExercises}
-          liftLogs={liftLogs}
-          logs={logs}
-          restDayCodes={userAppPrefs?.restDayCodes}
-          duplicatingId={duplicatingId}
-          exportingPdf={exportingPdf}
-          onStartRoutine={(r) => startWorkout(r)}
-          onOpenNewRoutine={openCreateModal}
-          onEditRoutine={openEditModal}
-          onOpenAiWizard={() => setAiRoutineWizardOpen(true)}
-          onOpenLibrary={() => setTrainingSection('library')}
-          onOpenSettings={() => setActiveDrawer('hydration_settings')}
-          onOpenProgressAndRanks={(tab = 'progress', exName) => openExerciseProgress(tab, exName)}
-          onDuplicateRoutine={handleDuplicateRoutine}
-          onSaveRoutine={onSaveRoutine}
-          onDeleteRoutine={onDeleteRoutine}
-          onSaveFolder={handleSaveFolder}
-          onDeleteFolder={handleDeleteFolder}
-          onExportPdf={handleExportRoutinesPdf}
-          onShareToCommunity={onShareToCommunity}
-          onShareToChat={onShareToChat}
-        />
+          )}
+
+          {planSubTab === 'routines' ? (
+            <MyRoutinesSection
+              profile={profile}
+              routines={routines}
+              deduplicatedRoutines={deduplicatedRoutines}
+              folders={folders}
+              customExercises={customExercises}
+              liftLogs={liftLogs}
+              logs={logs}
+              restDayCodes={userAppPrefs?.restDayCodes}
+              duplicatingId={duplicatingId}
+              exportingPdf={exportingPdf}
+              onStartRoutine={(r) => startWorkout(r)}
+              onOpenNewRoutine={openCreateModal}
+              onEditRoutine={openEditModal}
+              onOpenAiWizard={() => setAiRoutineWizardOpen(true)}
+              onOpenLibrary={() => handleSelectMainTab('exercises')}
+              onOpenSettings={() => setActiveDrawer('hydration_settings')}
+              onOpenProgressAndRanks={(tab = 'progress', exName) => openExerciseProgress(tab, exName)}
+              onDuplicateRoutine={handleDuplicateRoutine}
+              onSaveRoutine={onSaveRoutine}
+              onDeleteRoutine={onDeleteRoutine}
+              onSaveFolder={handleSaveFolder}
+              onDeleteFolder={handleDeleteFolder}
+              onExportPdf={handleExportRoutinesPdf}
+              onShareToCommunity={onShareToCommunity}
+              onShareToChat={onShareToChat}
+            />
+          ) : selectedProgramRecord ? (
+            <TrainingProgramDetailView
+              program={selectedProgramRecord}
+              linkedRoutines={routines.filter((r) => r.programId === selectedProgramRecord.id)}
+              isOwner={Boolean(isAdmin)}
+              onBack={() => setSelectedProgramId(null)}
+              onStartSession={(routine) => startWorkout(routine)}
+              onEditSession={(routine) => openEditModal(routine)}
+              onDuplicateProgram={handleDuplicateTrainingProgram}
+              onArchiveProgram={handleArchiveTrainingProgram}
+              onRestoreProgram={handleRestoreTrainingProgram}
+            />
+          ) : (
+            <TrainingProgramsLibraryView
+              programs={trainingPrograms}
+              routines={routines}
+              isOnline={isOnline}
+              onOpenProgram={(programId) => setSelectedProgramId(programId)}
+              onDuplicateProgram={handleDuplicateTrainingProgram}
+              onArchiveProgram={handleArchiveTrainingProgram}
+              onRestoreProgram={handleRestoreTrainingProgram}
+              onOpenAiGenerator={() => setAiRoutineWizardOpen(true)}
+              onOpenPresetsLibrary={() => handleSelectMainTab('exercises')}
+            />
+          )}
         </div>
       )}
 
-      {/* SECCIÓN 2B: MIS PROGRAMAS (Biblioteca dedicada + Detalle completo independiente) */}
-      {trainingSection === 'programs' &&
-        (selectedProgramRecord ? (
-          <TrainingProgramDetailView
-            program={selectedProgramRecord}
-            linkedRoutines={routines.filter((r) => r.programId === selectedProgramRecord.id)}
-            isOwner={Boolean(isAdmin)}
-            onBack={() => setSelectedProgramId(null)}
-            onStartSession={(routine) => startWorkout(routine)}
-            onEditSession={(routine) => openEditModal(routine)}
-            onDuplicateProgram={handleDuplicateTrainingProgram}
-            onArchiveProgram={handleArchiveTrainingProgram}
-            onRestoreProgram={handleRestoreTrainingProgram}
-          />
-        ) : (
-          <TrainingProgramsLibraryView
-            programs={trainingPrograms}
-            routines={routines}
-            isOnline={isOnline}
-            onOpenProgram={(programId) => setSelectedProgramId(programId)}
-            onDuplicateProgram={handleDuplicateTrainingProgram}
-            onArchiveProgram={handleArchiveTrainingProgram}
-            onRestoreProgram={handleRestoreTrainingProgram}
-            onOpenAiGenerator={() => setAiRoutineWizardOpen(true)}
-            onOpenPresetsLibrary={() => setTrainingSection('library')}
-          />
-        ))}
-
-      {/* SECCIÓN 3: CREAR RUTINA (Dual Mode: Alba Intelligence vs Constructor Manual Asistido) */}
-      {trainingSection === 'create' && (
-        <section className="space-y-5">
-          <div className="space-y-1">
-            <h2 className="font-display text-2xl font-extrabold tracking-tight text-[var(--alba-ink)]">
-              ¿Cómo quieres crear tu rutina?
-            </h2>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              Elige diseñar tu programa guiado por Alba Intelligence con tus datos reales o construirlo manualmente con análisis de metodología, volumen y fatiga en vivo.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <button
-              type="button"
-              onClick={() => setAiRoutineWizardOpen(true)}
-              className="alba-hero-surface rounded-3xl p-6 text-left text-white flex flex-col justify-between gap-5 hover:opacity-95 transition-opacity group"
-            >
-              <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--alba-accent)]">
-                  <Sparkles className="w-4 h-4" />
-                  Recomendado · Datos reales
-                </span>
-                <h3 className="font-display text-xl font-extrabold text-white">
-                  Con ayuda de Alba Intelligence
-                </h3>
-                <p className="text-sm text-zinc-300 leading-relaxed">
-                  Recomienda ejercicios, metodología, volumen, periodización y criterios de avance según tu objetivo (hipertrofia, fuerza, calistenia, skills o deporte LA28), tu equipo y tu historial real.
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--alba-accent)] group-hover:translate-x-0.5 transition-transform">
-                Iniciar asistente guiado
-                <ChevronRight className="w-4 h-4" />
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] alba-card-hover rounded-[var(--alba-radius-lg)] p-6 text-left flex flex-col justify-between gap-5 group"
-            >
-              <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  <SlidersHorizontal className="w-4 h-4 text-[var(--alba-accent)]" />
-                  Control total + Análisis IA
-                </span>
-                <h3 className="font-display text-xl font-extrabold text-[var(--alba-ink)]">
-                  Quiero crearla manualmente
-                </h3>
-                <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                  Elige tus ejercicios, orden, series, RIR, RPE, tempo y técnicas de intensificación. Alba analiza el equilibrio empuje/tracción, sugiere la metodología ideal y alerta sobre exceso de carga.
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--alba-ink)] group-hover:text-[var(--alba-accent)] transition-colors">
-                Abrir constructor asistido
-                <ChevronRight className="w-4 h-4" />
-              </span>
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* SECCIÓN 4: BIBLIOTECA (Ejercicios, Atlas Anatómico-Biomecánico, Alba Form y Programas) */}
-      {trainingSection === 'library' && (
+      {/* PESTAÑA 3: EJERCICIOS (Catálogo, Atlas Anatómico-Biomecánico, Alba Form y Programas predefinidos) */}
+      {activeMainTab === 'exercises' && (
         <div className="space-y-5">
           <AnatomyBiomechanicsLibraryPanel />
           <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
@@ -3274,288 +3207,19 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
         </div>
       )}
 
-      {/* SECCIÓN EXCLUSIVA: TEMPORIZADORES */}
-      {activeExplorerId === 'timers' && <SmartWodTimersPanel />}
-
-      {/* SECCIÓN EXCLUSIVA: HISTORIAL */}
-      {activeExplorerId === 'history' && (
-        <WorkoutHistoryPanel
-          logs={logs}
-          liftLogs={liftLogs}
-          quickTestSessions={quickTestSessions}
-          routines={routines}
-          onRepeatRoutine={(routine) => startWorkout(routine)}
-          onGoToRoutines={() => setTrainingSection('routines')}
-          searchInputRef={historySearchInputRef}
-        />
-      )}
-
-      {/* SECCIÓN EXCLUSIVA: MI ENTRENAMIENTO (Estadísticas | Planificador | Hidratación) */}
-      {activeExplorerId === 'my_training' && (
-        <section className="space-y-5">
-          <div className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.06]">
-            <button
-              type="button"
-              onClick={() => setMyTrainingSubTab('stats')}
-              className={`min-h-[60px] p-4 sm:p-5 text-left transition-colors space-y-1 group ${
-                myTrainingSubTab === 'stats'
-                  ? 'bg-[var(--alba-accent)]/[0.08]'
-                  : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.03]'
-              }`}
-            >
-              <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1.5">
-                <BarChart3 className="w-4 h-4 text-[var(--alba-accent)]" />
-                Estadísticas
-              </p>
-              <p className="font-display text-lg font-bold font-mono-num text-[var(--alba-ink)] group-hover:text-[var(--alba-accent)] transition-colors">
-                {currentStreak > 0 ? `Racha ${currentStreak}d` : 'Sin racha'}
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Fuerza, volumen y método
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMyTrainingSubTab('planner')}
-              className={`min-h-[60px] p-4 sm:p-5 text-left transition-colors space-y-1 group ${
-                myTrainingSubTab === 'planner'
-                  ? 'bg-[var(--alba-accent)]/[0.08]'
-                  : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.03]'
-              }`}
-            >
-              <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1.5">
-                <CalendarDays className="w-4 h-4 text-[var(--alba-accent)]" />
-                Planificador
-              </p>
-              <p className="font-display text-lg font-bold font-mono-num text-[var(--alba-ink)] group-hover:text-[var(--alba-accent)] transition-colors">
-                {weeklyCompliance.plannedDaysCount > 0
-                  ? `${weeklyCompliance.compliancePct}% semana`
-                  : 'Sin plan'}
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Distribución semanal
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveDrawer('hydration_settings')}
-              className="min-h-[60px] p-4 sm:p-5 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors space-y-1 group"
-            >
-              <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1.5">
-                <Droplets className="w-4 h-4 text-[var(--alba-accent)]" />
-                Hidratación
-              </p>
-              <p className="font-display text-lg font-bold text-[var(--alba-ink)] group-hover:text-[var(--alba-accent)] transition-colors">
-                Ajustes
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Agua y volumen objetivo
-              </p>
-            </button>
-          </div>
-
-          {myTrainingSubTab === 'stats' && (
-            <div className="space-y-5">
-              <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-5 sm:p-6 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-[var(--alba-accent)]">
-                      Estadísticas · {contextStats.domainLabel}
-                    </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {contextStats.subtitle}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowStatsMethodExplanation((v) => !v)}
-                      aria-expanded={showStatsMethodExplanation}
-                      className="min-h-[44px] px-3 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1.5 hover:border-[var(--alba-accent)]/50"
-                    >
-                      <Info className="w-3.5 h-3.5 text-[var(--alba-accent)]" />
-                      ¿Cómo se calcula?
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveDrawer('stats')}
-                      className="min-h-[44px] px-3 rounded-xl bg-[var(--alba-ink)] text-[var(--alba-canvas)] text-xs font-semibold"
-                    >
-                      Ver disciplinas y desbloqueos
-                    </button>
-                  </div>
-                </div>
-
-                {showStatsMethodExplanation && (
-                  <div className="rounded-2xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] p-4 space-y-2 text-xs text-zinc-600 dark:text-zinc-300">
-                    <p className="font-bold text-[var(--alba-ink)]">
-                      Transparencia de métricas Alba Fitness
-                    </p>
-                    <ul className="space-y-1 list-disc pl-4">
-                      <li>
-                        <strong>e1RM estimado:</strong> calculado con fórmula Epley{' '}
-                        <span className="font-mono-num">peso × (1 + reps / 30)</span> únicamente a partir de series registradas en tu bitácora.
-                      </li>
-                      <li>
-                        <strong>Volumen y series semanales:</strong> suma estricta de series ejecutadas durante los últimos 7 días calendario.
-                      </li>
-                      <li>
-                        <strong>Sin datos registrados vs 0:</strong> si aún no registras sesiones o marcas en una categoría, mostramos «Sin datos» y nunca inventamos PRs, calorías ni puntuaciones artificiales.
-                      </li>
-                    </ul>
-                  </div>
-                )}
-
-                <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--alba-surface-subtle)] overflow-x-auto no-scrollbar">
-                  {(
-                    [
-                      ['auto', 'Contexto activo'],
-                      ['hypertrophy', 'Hipertrofia'],
-                      ['calisthenics_basic', 'Cal. Básica'],
-                      ['weighted_calisthenics', 'Cal. Lastrada'],
-                      ['calisthenics_skills', 'Skills'],
-                      ['gymnastics_skills', 'Gimnasia'],
-                      ['strength_weighted', 'Fuerza'],
-                      ['cardio_intervals', 'Cardio'],
-                    ] as const
-                  ).map(([domKey, domLabel]) => (
-                    <button
-                      key={domKey}
-                      type="button"
-                      onClick={() => setStatsDomainFilter(domKey)}
-                      className={`min-h-[44px] px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                        statsDomainFilter === domKey
-                          ? 'bg-[var(--alba-surface)] text-[var(--alba-ink)] shadow-sm'
-                          : 'text-zinc-600 dark:text-zinc-400 hover:text-[var(--alba-ink)] dark:hover:text-white'
-                      }`}
-                    >
-                      {domLabel}
-                    </button>
-                  ))}
-                </div>
-
-                {validLogs.length === 0 && liftLogs.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-[var(--alba-hairline-strong)] p-6 text-center space-y-2">
-                    <p className="font-display text-base font-bold text-[var(--alba-ink)]">
-                      Aún sin datos registrados
-                    </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">
-                      Completa tu primera sesión o guarda un registro de carga para calcular tu racha real, volumen efectivo y marcas personales.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-                    {contextStats.cards.map((card) => (
-                      <div
-                        key={card.id}
-                        className="rounded-2xl bg-[var(--alba-surface-subtle)] border border-[var(--alba-hairline)] p-3.5"
-                      >
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">{card.label}</p>
-                        <p className="mt-0.5 font-mono-num text-base font-extrabold text-[var(--alba-ink)]">
-                          {card.value}
-                        </p>
-                        <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400 truncate">
-                          {card.detail}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {contextStats.honestNotice}
-                </p>
-              </section>
-            </div>
-          )}
-
-          {myTrainingSubTab === 'planner' && (
-            <section className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] p-5 sm:p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <p className="font-mono-num text-xs font-bold text-[var(--alba-accent)]">
-                    Planificador semanal · Cumplimiento {weeklyCompliance.executedWeekdaysCount}/
-                    {weeklyCompliance.plannedDaysCount} ({weeklyCompliance.compliancePct}%)
-                  </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                    Hoy ({DAY_LABELS[todayDayCode]}):{' '}
-                    {todayRoutines.length > 0
-                      ? todayRoutines.map((r) => r.title).join(' · ')
-                      : 'Día de descanso activo'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {todayRoutines.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => startWorkout(todayRoutines[0])}
-                      className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-accent)] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--alba-accent-hover)]"
-                    >
-                      <Play className="w-3.5 h-3.5" />
-                      Iniciar hoy
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setActiveDrawer('planner')}
-                    className="min-h-[44px] px-3.5 rounded-xl border border-[var(--alba-hairline-strong)] text-xs font-semibold text-zinc-700 dark:text-zinc-200"
-                  >
-                    Reorganizar días
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
-                {DAY_CODES.map((code) => {
-                  const dayList = routinesByDay.get(code) || [];
-                  const isToday = code === todayDayCode;
-                  return (
-                    <div
-                      key={code}
-                      className={`rounded-2xl p-3 border space-y-2 ${
-                        isToday
-                          ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)]/[0.06]'
-                          : 'border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)]'
-                      }`}
-                    >
-                      <p className="text-xs font-bold text-[var(--alba-ink)] flex items-center justify-between">
-                        <span>{DAY_LABELS[code]}</span>
-                        {isToday && (
-                          <span className="text-xs font-bold uppercase text-[var(--alba-accent)]">Hoy</span>
-                        )}
-                      </p>
-                      {dayList.length === 0 ? (
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">Descanso</p>
-                      ) : (
-                        <div className="space-y-1.5">
-                          {dayList.map((rt) => (
-                            <button
-                              key={rt.id}
-                              type="button"
-                              onClick={() => startWorkout(rt)}
-                              className="w-full text-left rounded-xl bg-[var(--alba-surface)] border border-[var(--alba-hairline)] p-2 hover:border-[var(--alba-accent)]/50 transition-colors"
-                            >
-                              <p className="text-xs font-bold text-[var(--alba-ink)] truncate">
-                                {rt.title}
-                              </p>
-                              <p className="text-xs text-zinc-500 font-mono-num">
-                                {rt.exercises.length} ej · ~{rt.estimatedMinutes}m
-                              </p>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-        </section>
-      )}
-      </TrainingExclusiveArea>
+      {/* PESTAÑA 4: HISTORIAL */}
+      {activeMainTab === 'history' && (
+        <div data-testid="training-history-tab" className="alba-view-enter">
+          <WorkoutHistoryPanel
+            logs={logs}
+            liftLogs={liftLogs}
+            quickTestSessions={quickTestSessions}
+            routines={routines}
+            onRepeatRoutine={(routine) => startWorkout(routine)}
+            onGoToRoutines={() => handleSelectMainTab('plan')}
+            searchInputRef={historySearchInputRef}
+          />
+        </div>
       )}
 
       {/* DRAWER FOCALIZADO BAJO DEMANDA */}
@@ -3978,7 +3642,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                       type="button"
                       onClick={() => {
                         setActiveDrawer(null);
-                        setGeneratorOpen(true);
+                        setAiRoutineWizardOpen(true);
                       }}
                       className="min-h-[44px] px-4 rounded-xl bg-[var(--alba-accent)] text-white text-xs font-semibold hover:bg-[var(--alba-accent-hover)]"
                     >
@@ -4099,7 +3763,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                         type="button"
                         onClick={() => {
                           setActiveDrawer(null);
-                          setGeneratorOpen(true);
+                          setAiRoutineWizardOpen(true);
                         }}
                         className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--alba-hairline-strong)] px-3.5 py-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200"
                       >
@@ -4135,7 +3799,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                     coachLibrary={coachLibrary}
                     onOpenWizard={() => {
                       setActiveDrawer(null);
-                      setGeneratorOpen(true);
+                      setAiRoutineWizardOpen(true);
                     }}
                     onOpenAlbaForm={() => {
                       setActiveDrawer(null);
@@ -4159,6 +3823,24 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                     }}
                     onUpdateRoutine={async (updated) => {
                       await onSaveRoutine(updated, false);
+                    }}
+                    onSaveFreeFormAttendance={async (_dateKey, payload) => {
+                      await onCompleteWorkoutAttendance(
+                        {
+                          id: payload.routineId || `free-workout-${Date.now()}`,
+                          userId: profile.uid,
+                          title: payload.routineName,
+                          focus: 'fullbody',
+                          discipline: 'fullbody',
+                          scheduledDays: [],
+                          estimatedMinutes: payload.durationMinutes,
+                          exercises: [],
+                          assignedByCoach: false,
+                        },
+                        payload.durationMinutes,
+                        '',
+                        payload.notes
+                      );
                     }}
                     onSaveTrainingProgram={async (programRecord, routinesToSave) => {
                       if (onSaveTrainingProgram) {
@@ -4361,15 +4043,38 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                 </div>
               </div>
 
-              <button
-                type="button"
-                disabled={finishingWorkout}
-                onClick={() => void finishWorkout(false)}
-                className="min-h-[44px] px-3 sm:px-4 rounded-[var(--alba-radius-sm)] text-sm font-extrabold text-[var(--alba-accent)] hover:bg-[var(--alba-accent)]/10 transition-colors shrink-0 disabled:opacity-50"
-              >
-                {finishingWorkout ? 'Guardando...' : 'Terminar'}
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  data-testid="live-session-timers-btn"
+                  aria-expanded={liveWodTimersOpen}
+                  aria-label="Abrir temporizadores WOD"
+                  onClick={() => setLiveWodTimersOpen((prev) => !prev)}
+                  className={`min-h-[44px] px-2.5 rounded-[var(--alba-radius-sm)] border text-xs font-bold inline-flex items-center gap-1 transition-colors ${
+                    liveWodTimersOpen
+                      ? 'border-[var(--alba-accent)] bg-[var(--alba-accent)] text-white'
+                      : 'border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-[var(--alba-ink)]'
+                  }`}
+                >
+                  <Timer className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline">WOD</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={finishingWorkout}
+                  onClick={() => void finishWorkout(false)}
+                  className="min-h-[44px] px-3 sm:px-4 rounded-[var(--alba-radius-sm)] text-sm font-extrabold text-[var(--alba-accent)] hover:bg-[var(--alba-accent)]/10 transition-colors shrink-0 disabled:opacity-50"
+                >
+                  {finishingWorkout ? 'Guardando...' : 'Terminar'}
+                </button>
+              </div>
             </header>
+
+            {liveWodTimersOpen && (
+              <div data-testid="live-session-timers-panel" className="alba-panel-reveal shrink-0">
+                <SmartWodTimersPanel />
+              </div>
+            )}
 
             {isWorkoutPaused && (
               <Card
@@ -5728,38 +5433,13 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
         </Suspense>
       )}
 
-      {/* Alba Intelligence Training Wizard Modal */}
-      {generatorOpen && (
-        <Suspense fallback={null}>
-          <AlbaTrainingWizardModal
-            profile={profile}
-            isOwner={Boolean(isAdmin)}
-            latestWeightKg={latestWeightKg}
-            onClose={() => setGeneratorOpen(false)}
-            onSwitchToConversational={() => {
-              setGeneratorOpen(false);
-              setActiveDrawer('hub');
-            }}
-            onSaveProgram={async (programRecord, routinesToSave) => {
-              if (onSaveTrainingProgram) {
-                await onSaveTrainingProgram(programRecord, routinesToSave);
-              } else {
-                for (const r of routinesToSave) {
-                  await onSaveRoutine(r, true);
-                }
-              }
-              setLastSavedProgramNotice({
-                id: programRecord.id,
-                title: programRecord.title,
-                sessionsCount: routinesToSave.length,
-              });
-              setActionNotice(
-                `Programa "${programRecord.title}" guardado con ${routinesToSave.length} sesiones diferenciadas.`
-              );
-            }}
-          />
-        </Suspense>
-      )}
+      {/* Selector único de Crear plan: "Que Alba lo haga" vs "Hacerlo yo" */}
+      <CreatePlanChooserModal
+        open={createPlanChooserOpen}
+        onClose={() => setCreatePlanChooserOpen(false)}
+        onChooseAi={() => setAiRoutineWizardOpen(true)}
+        onChooseManual={openCreateModal}
+      />
 
       {progressRanksTab && (
         <Suspense fallback={null}>

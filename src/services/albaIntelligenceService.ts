@@ -58,6 +58,14 @@ import {
 } from '../coachDecisionEngine/index';
 import { buildAnatomyCoachSnippet } from '../anatomyEngine/index';
 import { buildBiomechanicsCoachSnippet } from '../biomechanicsEngine/index';
+import {
+  readLocalFreeFormWorkouts,
+  summarizeRecentFreeFormWorkoutsForContext,
+} from '../utils/freeFormWorkoutStorage';
+import {
+  computeAthleteProfileEngineAdjustments,
+  readAthletePerformanceMarks,
+} from '../trainingEngine/athletePerformanceProfile';
 import { solveFreeformSportsMathQuery } from '../sportsMath/index';
 
 export interface HybridCoachQuestion {
@@ -448,20 +456,42 @@ export function buildAthleteContextPayload(params: {
         exercises: r.exercises.slice(0, 10).map((e) => e.name),
       })),
       coachMemory,
-      alba2AutonomousBrief: buildCompactEngineContextForPrompt(
-        generateAutonomousTrainingBrief({
-          uid: profile.uid,
-          profile,
-          trainingPrograms,
-          routines,
-          logs: validAttendanceLogs,
-          liftLogs: validLiftLogs,
-          weightLogs: weights,
-          coachMemory,
-          weeklyTargetDays: profile.weeklyTargetDays || undefined,
-          calendarOverrides: loadCalendarOverrides(profile.uid),
-        })
-      ),
+      alba2AutonomousBrief: (() => {
+        const baseBrief = buildCompactEngineContextForPrompt(
+          generateAutonomousTrainingBrief({
+            uid: profile.uid,
+            profile,
+            trainingPrograms,
+            routines,
+            logs: validAttendanceLogs,
+            liftLogs: validLiftLogs,
+            weightLogs: weights,
+            coachMemory,
+            weeklyTargetDays: profile.weeklyTargetDays || undefined,
+            calendarOverrides: loadCalendarOverrides(profile.uid),
+          })
+        );
+        const recentFreeSummaries = summarizeRecentFreeFormWorkoutsForContext(
+          readLocalFreeFormWorkouts(profile.uid),
+          3
+        );
+        const athleteMarks = readAthletePerformanceMarks(profile.uid);
+        const guidance = computeAthleteProfileEngineAdjustments(athleteMarks, todayKey);
+        const parts: string[] = [baseBrief];
+        if (recentFreeSummaries.length > 0) {
+          parts.push(
+            `Entrenamientos libres recientes (sin deducción de 1RM/PR):\n- ${recentFreeSummaries.join('\n- ')}`
+          );
+        }
+        if (guidance.adjustments.length > 0) {
+          parts.push(
+            `Ajustes sugeridos desde perfil de marcas del atleta:\n- ${guidance.adjustments
+              .map((a) => `${a.summary} (${a.dataUsedExplanation})`)
+              .join('\n- ')}`
+          );
+        }
+        return parts.join('\n');
+      })(),
     },
     canonicalSourceData: {
       profile,

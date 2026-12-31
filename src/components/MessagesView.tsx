@@ -44,7 +44,7 @@ import {
 } from '../types';
 import { ALBA_CLASSES } from '../design/tokens';
 import { compressImageFile, resolveMediaSrc } from '../utils/mediaUtils';
-import { Button } from './ui';
+import { Button, OfflineBanner } from './ui';
 import { StreakCelebrationPayload } from './StreakCelebrationModal';
 import { SocialAvatar, VerifiedBadge } from './VerifiedBadge';
 import { VoiceRecorderButton } from './VoiceRecorderButton';
@@ -720,7 +720,13 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   const currentChatStreak = activeConversation?.streakCount || 0;
 
   return (
-    <div className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
+    <div className="alba-view-enter space-y-4">
+      <OfflineBanner
+        isOnline={isOnline}
+        testId="messages-offline-banner"
+        message="Estás sin conexión. Puedes leer conversaciones cargadas; enviar mensajes, audios o fotos requiere internet."
+      />
+      <div className="bg-[var(--alba-surface)] border border-[var(--alba-hairline)] shadow-[var(--alba-shadow-card)] rounded-[var(--alba-radius-lg)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
       {/* Left Conversations & Athlete Search Pane */}
       <aside
         className={`lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[var(--alba-hairline)] flex flex-col ${
@@ -1545,6 +1551,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   );
 };

@@ -138,7 +138,7 @@ export const ProgressMuscleVolumeMapCard: React.FC<ProgressMuscleVolumeMapCardPr
                   />
                   <div className="min-w-0">
                     <p className="font-semibold text-[var(--alba-ink)] truncate">{meta.label}</p>
-                    <p className="text-[11px] text-[var(--alba-ink-muted)] font-mono-num">
+                    <p className="text-xs text-[var(--alba-ink-muted)] font-mono-num">
                       {meta.rangeText}
                     </p>
                   </div>
