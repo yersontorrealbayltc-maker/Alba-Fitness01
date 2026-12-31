@@ -994,7 +994,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className="space-y-5 relative"
+      className="alba-view-enter space-y-5 relative"
     >
       <CommunityStatusBanner isOnline={isOnline} />
       {/* Stretchy Pull-to-Refresh Indicator (Point 8) */}

@@ -285,7 +285,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="alba-view-enter space-y-6">
       <OfflineBanner
         isOnline={isOnline}
         testId="notifications-offline-banner"
