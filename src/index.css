@@ -39,6 +39,9 @@
     --alba-radius-xl: 28px;
     --alba-text-min: 12px;
     --alba-touch-min: 48px;
+    --alba-motion-fast: 150ms;
+    --alba-motion-normal: 220ms;
+    --alba-motion-slow: 280ms;
   }
 
   .dark {
@@ -137,7 +140,7 @@
   background-color: var(--alba-accent);
   color: #ffffff;
   font-weight: 600;
-  transition: background-color 160ms var(--alba-ease), transform 140ms var(--alba-ease), opacity 140ms var(--alba-ease);
+  transition: background-color 160ms var(--alba-ease), transform 160ms var(--alba-ease), opacity 160ms var(--alba-ease);
 }
 
 .alba-btn-primary:hover:not(:disabled) {
@@ -155,7 +158,7 @@
   border: 1px solid var(--alba-hairline-strong);
   color: var(--alba-ink);
   font-weight: 600;
-  transition: border-color 160ms var(--alba-ease), background-color 160ms var(--alba-ease), transform 140ms var(--alba-ease);
+  transition: border-color 160ms var(--alba-ease), background-color 160ms var(--alba-ease), transform 160ms var(--alba-ease);
 }
 
 .alba-btn-secondary:hover:not(:disabled) {
@@ -438,12 +441,94 @@
 @keyframes albaSheetSlideUp {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(18px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+@keyframes albaViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes albaModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes albaBackdropEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes albaPanelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes albaCheckPop {
+  0% {
+    transform: scale(0.88);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.alba-view-enter {
+  animation: albaViewEnter var(--alba-motion-normal, 220ms) var(--alba-ease) both;
+}
+
+.alba-modal-enter {
+  animation: albaModalEnter var(--alba-motion-normal, 220ms) var(--alba-ease) both;
+}
+
+.alba-backdrop-enter {
+  animation: albaBackdropEnter 180ms ease-out both;
+}
+
+.alba-panel-reveal {
+  animation: albaPanelReveal 200ms var(--alba-ease) both;
+}
+
+.alba-check-pop {
+  animation: albaCheckPop 240ms var(--alba-ease) both;
+}
+
+.alba-press {
+  transition: transform var(--alba-motion-fast, 150ms) var(--alba-ease), opacity var(--alba-motion-fast, 150ms) var(--alba-ease);
+}
+
+.alba-press:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 @keyframes albaScanSweep {

@@ -22,9 +22,9 @@ export const CreatePlanChooserModal: React.FC<CreatePlanChooserModalProps> = ({
       aria-modal="true"
       aria-labelledby="create-plan-chooser-title"
       data-testid="create-plan-chooser-modal"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3 sm:p-4"
+      className="alba-backdrop-enter fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3 sm:p-4"
     >
-      <div className="w-full max-w-md rounded-[var(--alba-radius-lg)] border border-[var(--alba-hairline)] bg-[var(--alba-surface)] shadow-[var(--alba-shadow-card)] p-5 space-y-4">
+      <div className="alba-modal-enter w-full max-w-md rounded-[var(--alba-radius-lg)] border border-[var(--alba-hairline)] bg-[var(--alba-surface)] shadow-[var(--alba-shadow-card)] p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <h2

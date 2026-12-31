@@ -73,7 +73,7 @@ export const TrainingTodayTab: React.FC<TrainingTodayTabProps> = ({
         : 'Aún no tienes rutinas guardadas. Crea un plan con Alba o ármalo a tu medida.';
 
   return (
-    <div data-testid="training-today-tab" className="space-y-4">
+    <div data-testid="training-today-tab" className="alba-view-enter space-y-4">
       {/* Tarjeta principal de Hoy: un único botón grande principal */}
       <section className="rounded-[var(--alba-radius-lg)] border border-[var(--alba-hairline)] bg-[var(--alba-surface)] shadow-[var(--alba-shadow-card)] p-4 sm:p-5 space-y-4">
         <div className="space-y-1">
@@ -104,7 +104,7 @@ export const TrainingTodayTab: React.FC<TrainingTodayTabProps> = ({
           type="button"
           data-testid="today-primary-cta"
           onClick={routines.length === 0 && !hasPausedSession ? onOpenCreatePlan : onPrimaryAction}
-          className="w-full min-h-[52px] px-4 rounded-[var(--alba-radius-md)] bg-[var(--alba-accent)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-opacity duration-200 hover:opacity-95"
+          className="alba-press w-full min-h-[52px] px-4 rounded-[var(--alba-radius-md)] bg-[var(--alba-accent)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-opacity duration-200 hover:opacity-95"
         >
           <Play className="w-4 h-4 fill-current shrink-0" />
           <span className="truncate">{primaryLabel}</span>
@@ -117,7 +117,7 @@ export const TrainingTodayTab: React.FC<TrainingTodayTabProps> = ({
             data-testid="today-toggle-timers-btn"
             aria-expanded={timersOpen}
             onClick={() => setTimersOpen((prev) => !prev)}
-            className="min-h-[44px] px-3 rounded-[var(--alba-radius-md)] border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-xs font-bold text-[var(--alba-ink)] inline-flex items-center justify-center gap-1.5"
+            className="alba-press min-h-[44px] px-3 rounded-[var(--alba-radius-md)] border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-xs font-bold text-[var(--alba-ink)] inline-flex items-center justify-center gap-1.5"
           >
             <Timer className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
             <span>Temporizadores</span>
@@ -132,7 +132,7 @@ export const TrainingTodayTab: React.FC<TrainingTodayTabProps> = ({
             type="button"
             data-testid="today-open-alba-hub-btn"
             onClick={onOpenAlbaHub}
-            className="min-h-[44px] px-3 rounded-[var(--alba-radius-md)] border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-xs font-bold text-[var(--alba-ink)] inline-flex items-center justify-center gap-1.5"
+            className="alba-press min-h-[44px] px-3 rounded-[var(--alba-radius-md)] border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-xs font-bold text-[var(--alba-ink)] inline-flex items-center justify-center gap-1.5"
           >
             <Sparkles className="w-4 h-4 text-[var(--alba-accent)] shrink-0" />
             <span>Alba Coach</span>
@@ -142,7 +142,7 @@ export const TrainingTodayTab: React.FC<TrainingTodayTabProps> = ({
 
       {/* Herramienta de Temporizadores integrada en Hoy */}
       {timersOpen && (
-        <div data-testid="today-timers-drawer">
+        <div data-testid="today-timers-drawer" className="alba-panel-reveal">
           <SmartWodTimersPanel />
         </div>
       )}

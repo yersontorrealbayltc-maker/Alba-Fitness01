@@ -84,7 +84,9 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   return (
     <div
       data-testid={testId}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs sm:p-4"
+      className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs sm:p-4 ${
+        reducedMotion ? '' : 'alba-backdrop-enter'
+      }`}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -100,11 +102,11 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         className={[
           'w-full max-w-4xl max-h-[90dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden',
           'rounded-t-3xl sm:rounded-3xl',
-          'bg-[var(--alba-canvas)] dark:bg-[#0A0C0F] text-[var(--alba-ink)]',
+          'bg-[var(--alba-canvas)] text-[var(--alba-ink)]',
           'border-t sm:border border-[var(--alba-hairline-strong)] shadow-2xl',
           reducedMotion
             ? ''
-            : 'transition-transform duration-200 ease-out animate-[albaSheetSlideUp_180ms_ease-out]',
+            : 'transition-transform duration-200 ease-out animate-[albaSheetSlideUp_220ms_cubic-bezier(0.16,1,0.3,1)]',
         ]
           .filter(Boolean)
           .join(' ')}
@@ -134,7 +136,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Cerrar panel de detalle"
-            className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] dark:bg-[#0A0C0F] text-[var(--alba-ink)] hover:border-[#F04E23]/60 flex items-center justify-center shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F04E23]"
+            className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface-subtle)] text-[var(--alba-ink)] hover:border-[var(--alba-accent)]/60 flex items-center justify-center shrink-0 transition-colors alba-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--alba-accent)]"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
