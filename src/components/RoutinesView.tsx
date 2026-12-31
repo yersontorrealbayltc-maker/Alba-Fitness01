@@ -4160,6 +4160,24 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                     onUpdateRoutine={async (updated) => {
                       await onSaveRoutine(updated, false);
                     }}
+                    onSaveFreeFormAttendance={async (_dateKey, payload) => {
+                      await onCompleteWorkoutAttendance(
+                        {
+                          id: payload.routineId || `free-workout-${Date.now()}`,
+                          userId: profile.uid,
+                          title: payload.routineName,
+                          focus: 'fullbody',
+                          discipline: 'fullbody',
+                          scheduledDays: [],
+                          estimatedMinutes: payload.durationMinutes,
+                          exercises: [],
+                          assignedByCoach: false,
+                        },
+                        payload.durationMinutes,
+                        '',
+                        payload.notes
+                      );
+                    }}
                     onSaveTrainingProgram={async (programRecord, routinesToSave) => {
                       if (onSaveTrainingProgram) {
                         await onSaveTrainingProgram(programRecord, routinesToSave);

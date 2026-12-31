@@ -18,6 +18,9 @@ export * from './aiProgramProposalValidator.js';
 export * from './progressionAndAdaptationEngine.js';
 export * from './trainingAiService.js';
 export * from './intensificationTechniques.js';
+export * from './freeFormWorkoutParser.js';
+export * from './athletePerformanceProfile.js';
+export * from './universalWorkoutInterpreter.js';
 
 export function serializeProgramToRecord(
   userId: string,
