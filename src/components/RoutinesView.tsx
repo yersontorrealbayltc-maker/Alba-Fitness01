@@ -2895,7 +2895,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
 
       {/* PESTAÑA 2: MI PLAN (Rutinas guardadas y Programas unificados) */}
       {activeMainTab === 'plan' && (
-        <div data-testid="training-plan-tab" className="space-y-4">
+        <div data-testid="training-plan-tab" className="alba-view-enter space-y-4">
           <div
             role="tablist"
             aria-label="Subsecciones de Mi plan"
@@ -3209,7 +3209,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
 
       {/* PESTAÑA 4: HISTORIAL */}
       {activeMainTab === 'history' && (
-        <div data-testid="training-history-tab">
+        <div data-testid="training-history-tab" className="alba-view-enter">
           <WorkoutHistoryPanel
             logs={logs}
             liftLogs={liftLogs}
@@ -4071,7 +4071,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
             </header>
 
             {liveWodTimersOpen && (
-              <div data-testid="live-session-timers-panel" className="shrink-0">
+              <div data-testid="live-session-timers-panel" className="alba-panel-reveal shrink-0">
                 <SmartWodTimersPanel />
               </div>
             )}
