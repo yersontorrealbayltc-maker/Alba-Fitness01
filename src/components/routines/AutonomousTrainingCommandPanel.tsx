@@ -142,11 +142,11 @@ export const AutonomousTrainingCommandPanel: React.FC<AutonomousTrainingCommandP
 
   const stateTone =
     brief.safetyAlerts.length > 0
-      ? 'text-red-600 dark:text-red-400'
+      ? 'text-[var(--alba-error)]'
       : brief.periodization.recommendedPhase === 'descarga'
-        ? 'text-amber-600 dark:text-amber-400'
+        ? 'text-[var(--alba-warning)]'
         : brief.longitudinal.overallState === 'real_progression'
-          ? 'text-emerald-600 dark:text-emerald-400'
+          ? 'text-[var(--alba-success)]'
           : 'text-[var(--alba-accent)]';
 
   const handleConfirmReschedule = (option: RescheduleOptionEvaluation) => {
