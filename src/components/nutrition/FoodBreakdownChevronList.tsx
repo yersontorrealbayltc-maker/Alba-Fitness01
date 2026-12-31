@@ -344,14 +344,14 @@ export const FoodBreakdownChevronList: React.FC<FoodBreakdownChevronListProps> =
                         {item.name}
                       </span>
                       {item.preparationState && (
-                        <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-md border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] text-[var(--alba-ink-secondary)]">
+                        <span className="shrink-0 text-xs font-semibold px-1.5 py-0.5 rounded-md border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] text-[var(--alba-ink-secondary)]">
                           {PREPARATION_STATE_LABELS[item.preparationState]}
                         </span>
                       )}
                       {item.valueOrigin && (
                         <span
                           data-testid={`value-origin-badge-${item.id}`}
-                          className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${getOriginBadgeStyle(
+                          className={`shrink-0 text-xs font-bold px-1.5 py-0.5 rounded-md border ${getOriginBadgeStyle(
                             item.valueOrigin
                           )}`}
                         >
@@ -392,7 +392,7 @@ export const FoodBreakdownChevronList: React.FC<FoodBreakdownChevronListProps> =
                     </p>
                     <p
                       data-testid={`food-secondary-nutrients-${item.id}`}
-                      className={`text-[11px] font-mono-num ${ALBA_CLASSES.textMuted} truncate`}
+                      className={`text-xs font-mono-num ${ALBA_CLASSES.textMuted} truncate`}
                     >
                       Fibra {item.fiberG === null || item.fiberG === undefined ? 'n/d' : `${item.fiberG}g`}
                       {' · '}Azúcares {item.sugarsG}g · Na {item.sodiumMg}mg
@@ -695,7 +695,7 @@ export const FoodBreakdownChevronList: React.FC<FoodBreakdownChevronListProps> =
                             (item.confidenceMissingCriteria && item.confidenceMissingCriteria.length > 0)) && (
                             <div
                               data-testid={`portion-transparency-${item.id}`}
-                              className="rounded-xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] px-2.5 py-2 text-[11px] text-[var(--alba-ink-secondary)] space-y-1"
+                              className="rounded-xl border border-[var(--alba-hairline)] bg-[var(--alba-surface-subtle)] px-2.5 py-2 text-xs text-[var(--alba-ink-secondary)] space-y-1"
                             >
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                 <span className="inline-flex items-center gap-1 font-semibold text-[var(--alba-ink)]">
@@ -711,12 +711,12 @@ export const FoodBreakdownChevronList: React.FC<FoodBreakdownChevronListProps> =
                                 )}
                               </div>
                               {item.uncertaintyReason && (
-                                <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                                <p className="text-xs text-amber-700 dark:text-amber-300">
                                   {item.uncertaintyReason}
                                 </p>
                               )}
                               {item.confidenceMissingCriteria && item.confidenceMissingCriteria.length > 0 && (
-                                <p className="text-[11px] text-[var(--alba-ink-muted)]">
+                                <p className="text-xs text-[var(--alba-ink-muted)]">
                                   Para mayor certeza: {item.confidenceMissingCriteria.join(' · ')}.
                                 </p>
                               )}
@@ -1024,7 +1024,7 @@ export const FoodBreakdownChevronList: React.FC<FoodBreakdownChevronListProps> =
                                     className="w-24 h-9 rounded-lg border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-2 text-center font-mono-num font-bold text-[var(--alba-ink)]"
                                   />
                                 </label>
-                                <span className={`text-[11px] font-mono-num ${ALBA_CLASSES.textMuted}`}>
+                                <span className={`text-xs font-mono-num ${ALBA_CLASSES.textMuted}`}>
                                   Densidad: {(item.densityGPerMl ?? densityProfile?.densityGPerMl ?? 0).toFixed(2)} g/ml → {item.grams} g
                                 </span>
                               </div>
@@ -1068,7 +1068,7 @@ export const FoodBreakdownChevronList: React.FC<FoodBreakdownChevronListProps> =
                                     className="w-20 h-9 rounded-lg border border-[var(--alba-hairline-strong)] bg-[var(--alba-surface)] px-2 text-center font-mono-num font-bold text-[var(--alba-ink)]"
                                   />
                                 </label>
-                                <span className={`text-[11px] font-mono-num ${ALBA_CLASSES.textMuted}`}>
+                                <span className={`text-xs font-mono-num ${ALBA_CLASSES.textMuted}`}>
                                   1 u. ≈ {unitGrams} g → {item.grams} g
                                 </span>
                               </div>
@@ -1076,7 +1076,7 @@ export const FoodBreakdownChevronList: React.FC<FoodBreakdownChevronListProps> =
 
                             {/* Optional tactile slider for quick portion adjustment */}
                             <div className="flex items-center gap-2">
-                              <span className="text-[11px] font-mono-num text-[var(--alba-ink-muted)]">5g</span>
+                              <span className="text-xs font-mono-num text-[var(--alba-ink-muted)]">5g</span>
                               <input
                                 type="range"
                                 min={5}
@@ -1093,14 +1093,14 @@ export const FoodBreakdownChevronList: React.FC<FoodBreakdownChevronListProps> =
                                 }
                                 className="flex-1 accent-[#F04E23] cursor-pointer"
                               />
-                              <span className="text-[11px] font-mono-num text-[var(--alba-ink-muted)]">
+                              <span className="text-xs font-mono-num text-[var(--alba-ink-muted)]">
                                 {sliderMax}g
                               </span>
                             </div>
 
                             {/* Original AI estimate vs current value + Undo / Restore */}
                             {hasChangedFromAi && originalGrams !== null && (
-                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--alba-hairline)] text-[11px]">
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--alba-hairline)] text-xs">
                                 <span className={`font-mono-num ${ALBA_CLASSES.textMuted}`}>
                                   Estimación IA: <strong>{originalGrams} g</strong> → Actual:{' '}
                                   <strong className="text-[var(--alba-ink)]">{item.grams} g</strong>
@@ -1351,7 +1351,7 @@ export const MealChevronBreakdownCard: React.FC<MealChevronBreakdownCardProps> =
               {items.length} {items.length === 1 ? 'alimento' : 'alimentos'} · P {totalProteinG}g · C{' '}
               {totalCarbsG}g · G {totalFatG}g
             </p>
-            <p className={`text-[11px] font-mono-num ${ALBA_CLASSES.textMuted}`}>
+            <p className={`text-xs font-mono-num ${ALBA_CLASSES.textMuted}`}>
               Fibra {derivedFiberG === null ? 'n/d' : `${derivedFiberG}g`} · Azúcares {derivedSugarsG}g · Na{' '}
               {derivedSodiumMg}mg
             </p>

@@ -106,7 +106,7 @@ export const AlbaStrengthLevelsCard: React.FC<AlbaStrengthLevelsCardProps> = Rea
                   >
                     {tierCfg.tier}
                   </p>
-                  <p className="text-[11px] font-mono-num text-[var(--alba-ink-muted)]">
+                  <p className="text-xs font-mono-num text-[var(--alba-ink-muted)]">
                     ≥ {tierCfg.baseMinRatio.toFixed(1)}×
                   </p>
                 </div>

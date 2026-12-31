@@ -418,7 +418,7 @@ export const MobileInstallBanner: React.FC = () => {
             <p className="text-xs font-bold text-[var(--alba-ink)] truncate">
               {isIOS ? 'Instala Alba Fitness en tu iPhone' : 'Instala Alba Fitness en Android'}
             </p>
-            <p className="text-[11px] text-[var(--alba-ink-muted)] truncate">
+            <p className="text-xs text-[var(--alba-ink-muted)] truncate">
               {isInstallable
                 ? 'Un toque · Pantalla completa y acceso offline'
                 : isIOS

@@ -100,7 +100,7 @@ export const GuidedCaptureReferenceBar: React.FC<GuidedCaptureReferenceBarProps>
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
             Calibración visual de porciones
           </p>
           <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-0.5">
@@ -227,7 +227,7 @@ export const GuidedCaptureReferenceBar: React.FC<GuidedCaptureReferenceBarProps>
                 }}
                 className="w-20 h-9 px-2 rounded-lg border border-[var(--alba-hairline)] bg-[var(--alba-surface)] text-zinc-900 dark:text-white font-mono-num text-xs"
               />
-              <span className="text-[11px] text-zinc-500">12–40 cm</span>
+              <span className="text-xs text-zinc-500">12–40 cm</span>
             </label>
           )}
         </div>
@@ -264,7 +264,7 @@ export const GuidedCaptureReferenceBar: React.FC<GuidedCaptureReferenceBarProps>
               );
             })}
           </div>
-          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
             Referencia secundaria: el tamaño de la mano varía entre personas, así que mantendremos un rango orientativo editable.
           </p>
         </div>
@@ -273,7 +273,7 @@ export const GuidedCaptureReferenceBar: React.FC<GuidedCaptureReferenceBarProps>
       {calibration.kind === 'calibration_object' && (
         <div className="space-y-2 rounded-xl bg-[var(--alba-surface-subtle)] p-2.5 border border-[var(--alba-hairline)]">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <label className="text-[11px] text-zinc-600 dark:text-zinc-300 flex flex-col gap-1">
+            <label className="text-xs text-zinc-600 dark:text-zinc-300 flex flex-col gap-1">
               <span>Objeto</span>
               <input
                 type="text"
@@ -290,7 +290,7 @@ export const GuidedCaptureReferenceBar: React.FC<GuidedCaptureReferenceBarProps>
                 className="h-9 px-2 rounded-lg border border-[var(--alba-hairline)] bg-[var(--alba-surface)] text-xs text-zinc-900 dark:text-white"
               />
             </label>
-            <label className="text-[11px] text-zinc-600 dark:text-zinc-300 flex flex-col gap-1">
+            <label className="text-xs text-zinc-600 dark:text-zinc-300 flex flex-col gap-1">
               <span>Ancho (cm)</span>
               <input
                 type="number"
@@ -310,7 +310,7 @@ export const GuidedCaptureReferenceBar: React.FC<GuidedCaptureReferenceBarProps>
                 className="h-9 px-2 rounded-lg border border-[var(--alba-hairline)] bg-[var(--alba-surface)] font-mono-num text-xs text-zinc-900 dark:text-white"
               />
             </label>
-            <label className="text-[11px] text-zinc-600 dark:text-zinc-300 flex flex-col gap-1">
+            <label className="text-xs text-zinc-600 dark:text-zinc-300 flex flex-col gap-1">
               <span>Alto (cm)</span>
               <input
                 type="number"
@@ -367,7 +367,7 @@ export const GuidedCaptureReferenceBar: React.FC<GuidedCaptureReferenceBarProps>
             <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-100">
               2.ª foto lateral / 45° (opcional)
             </p>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Recomendada para bowls, sopas, arroz alto o filetes gruesos para estimar profundidad.
             </p>
           </div>
@@ -448,7 +448,7 @@ export const GuidedCaptureReferenceBar: React.FC<GuidedCaptureReferenceBarProps>
       )}
 
       {/* Phase 10: Explicit revocable consent for personal calibration & correction memory */}
-      <label className="flex items-start gap-2 pt-1 text-[11px] text-zinc-500 dark:text-zinc-400 cursor-pointer">
+      <label className="flex items-start gap-2 pt-1 text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer">
         <input
           type="checkbox"
           checked={personalLearningAuthorized}
